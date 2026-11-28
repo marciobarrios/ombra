@@ -220,10 +220,22 @@ function holdTrack(track: HTMLElement | null, held: boolean) {
   track.style.touchAction = held ? "none" : "";
 }
 
+/**
+ * Hides the peeking neighbours while the active photo is zoomed, so only that photo shows.
+ * A hand-off shows them again, since it scrolls the next slide into view.
+ */
+function hideNeighbours(track: HTMLElement | null, hidden: boolean) {
+  if (!track) return;
+
+  if (hidden) track.setAttribute("data-neighbours", "hidden");
+  else track.removeAttribute("data-neighbours");
+}
+
 function clearLayers(track: HTMLElement | null) {
   if (!track) return;
 
   publishZoom(track);
+  hideNeighbours(track, false);
 
   const layers = track.querySelectorAll<HTMLElement>("[data-slot=ombra-zoom]");
 
@@ -302,6 +314,11 @@ export function useZoom(
   slowRef.current = slow;
   reducedRef.current = reduced;
 
+  /** Neighbours hide while the photo is zoomed and no pan is handing off to one of them. */
+  const syncNeighbours = useCallback(() => {
+    hideNeighbours(trackRef.current, pose.current.scale > 1.02 && handoffHome.current === null);
+  }, [trackRef]);
+
   /**
    * Measures the zoom layer's resting box and the photo's zoom ceiling. Layout reads happen
    * here, on a press or a discrete zoom, never in a pointer move.
@@ -377,8 +394,10 @@ export function useZoom(
         // Absolute, not incremental: `overflow` is the whole excess since the pan began.
         track.scrollLeft = handoffHome.current - overflow;
       }
+
+      syncNeighbours();
     },
-    [gestureRef, layerRef, trackRef],
+    [gestureRef, layerRef, syncNeighbours, trackRef],
   );
 
   /** The pose's x as if the photo had not stopped at its edge: what a new pan starts from. */
@@ -447,6 +466,11 @@ export function useZoom(
       const finish = () => {
         track.scrollLeft = target;
         endHandoff();
+
+        // Back on the same photo, still zoomed. A move to a neighbour resets the zoom instead,
+        // and hiding first would fade out the slide that is about to become active.
+        if (direction === 0) syncNeighbours();
+
         onSettledRef.current();
       };
 
@@ -475,7 +499,7 @@ export function useZoom(
 
       settleFrame.current = requestAnimationFrame(tick);
     },
-    [endHandoff, trackRef],
+    [endHandoff, syncNeighbours, trackRef],
   );
 
   const stopSpring = useCallback(() => {
@@ -540,6 +564,8 @@ export function useZoom(
 
       if (target.scale > 1.02) sharpen(layer, sharpWidth.current, sharpened.current);
       holdTrack(trackRef.current, nowZoomed || pinching.current);
+      // From the target, so a zoom out shows the neighbours as it starts.
+      syncNeighbours();
       dispatchZoom({ type: nowZoomed ? "zoom-entered" : "zoom-left" });
 
       void animation.finished.then(
@@ -570,12 +596,13 @@ export function useZoom(
 
           current.dataset.zoomed = settled ? "true" : "false";
           holdTrack(trackRef.current, settled || pinching.current);
+          syncNeighbours();
           dispatchZoom({ type: settled ? "zoom-entered" : "zoom-left" });
         },
         () => undefined,
       );
     },
-    [apply, layerRef, stopSpring, trackRef],
+    [apply, layerRef, stopSpring, syncNeighbours, trackRef],
   );
 
   const animateRef = useRef(animatePose);

@@ -391,6 +391,9 @@ export function OmbraSlide({ itemId, ref, className, render, ...props }: OmbraSl
             // active one is raised: a zoomed photo spreads over the peeking neighbours, and
             // the next slide would otherwise paint on top of it.
             "flex h-full min-h-0 w-[86cqi] shrink-0 snap-center snap-always items-center justify-center [container-type:size] data-[active=true]:z-1",
+            // A zoomed photo shows alone: its neighbours fade out until it returns to its
+            // fitted size, or a pan past its edge hands off to one of them (MAR-163).
+            "transition-opacity duration-200 ease-out motion-reduce:transition-none in-data-[neighbours=hidden]:data-[active=false]:opacity-0",
             className,
           ),
         },
