@@ -162,6 +162,8 @@ test.describe("OmbraZoom", () => {
     page,
   }) => {
     await openBench(page, "all");
+    // With motion, so the assertions wait through the fades.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
 
     const track = page.locator("[data-slot=ombra-track]");
     const next = page.locator("[data-slot=ombra-slide]").nth(1);
