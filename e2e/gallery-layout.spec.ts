@@ -51,37 +51,40 @@ test.describe("gallery layouts", () => {
   });
 
   test("each photo goes to the shortest column, leftmost on a tie", () => {
-    // A tall photo, then three wide ones: the second column takes the wide ones until it
-    // passes the first.
-    expect(masonryLayout([0.5, 2, 2, 2, 2, 1], 2)).toEqual([
-      { column: 1, offset: 0, above: 0 },
-      { column: 2, offset: 0, above: 0 },
-      { column: 2, offset: 0.5, above: 1 },
-      { column: 2, offset: 1, above: 2 },
-      { column: 2, offset: 1.5, above: 3 },
-      { column: 1, offset: 2, above: 1 },
+    // A tall photo, then wide ones: the second column takes them until it passes the first.
+    expect(masonryLayout([0.5, 2, 2, 2, 2, 1], 2, 0)).toEqual([
+      { column: 1, top: 0 },
+      { column: 2, top: 0 },
+      { column: 2, top: 0.5 },
+      { column: 2, top: 1 },
+      { column: 2, top: 1.5 },
+      { column: 1, top: 2 },
     ]);
-    // Equal heights, but more gaps: the column with fewer tiles is shorter.
-    expect(masonryLayout([1, 2, 2, 1], 2).at(-1)).toEqual({ column: 1, offset: 1, above: 1 });
+    // Equal photo heights, but more gaps: the column with fewer tiles is shorter.
+    expect(masonryLayout([1, 2, 2, 1], 2, 0.1).at(-1)).toEqual({ column: 1, top: 1.1 });
   });
 
   test("tiles start in item order from the top, not one column after another", () => {
-    const ratios = [0.66, 1.5, 0.75, 1.78, 0.8, 1, 1.33, 0.66, 1.5, 2];
+    // MAR-73 review: with the gap counted as rendered, tile 4 cannot start below tile 5.
+    const sequences = [
+      [1 / 1.04, 2, 2, 1, 1],
+      [0.66, 1.5, 0.75, 1.78, 0.8, 1, 1.33, 0.66, 1.5, 2],
+    ];
 
-    for (const columns of [2, 3]) {
-      const tops = masonryLayout(ratios, columns).map((tile) => tile.offset + tile.above * 0.05);
+    for (const ratios of sequences) {
+      for (const columns of [2, 3]) {
+        const tops = masonryLayout(ratios, columns).map((tile) => tile.top);
 
-      for (let index = 1; index < tops.length; index += 1) {
-        expect(tops[index]).toBeGreaterThanOrEqual(tops[index - 1]!);
+        expect(tops).toEqual(tops.toSorted((a, b) => a - b));
       }
     }
   });
 
   test("keeps one column for a column count it cannot use, and a square for an unreadable ratio", () => {
-    expect(masonryLayout([1, 1], 0)).toEqual([
-      { column: 1, offset: 0, above: 0 },
-      { column: 1, offset: 1, above: 1 },
+    expect(masonryLayout([1, 1], 0, 0)).toEqual([
+      { column: 1, top: 0 },
+      { column: 1, top: 1 },
     ]);
-    expect(masonryLayout([Number.NaN, 1], 1)[1]).toEqual({ column: 1, offset: 1, above: 1 });
+    expect(masonryLayout([Number.NaN, 1], 1, 0)[1]).toEqual({ column: 1, top: 1 });
   });
 });

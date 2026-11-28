@@ -6,7 +6,7 @@ import { OmbraMasonry } from "@/components/ombra/ombra-masonry";
 export function PhotoColumns({ photos }: { photos: readonly OmbraGalleryItem[] }) {
   return (
     <OmbraGallery items={photos}>
-      <OmbraMasonry className="[--ombra-gap:0.75rem]" />
+      <OmbraMasonry className="max-w-3xl" />
     </OmbraGallery>
   );
 }

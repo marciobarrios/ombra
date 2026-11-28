@@ -54,46 +54,44 @@ export function photoRatio(photo: { width?: number; height?: number; frame: stri
 }
 
 /**
- * A masonry column's gap in column widths, for choosing the shortest column. The real ratio
- * depends on the rendered width; this one only breaks near ties, so a column of many small
- * tiles counts as a little taller than one of a few large tiles.
+ * The masonry's gap in column widths. The layout renders it as a share of the column too, so
+ * the placement here and the tops on screen agree at every width.
  */
-const GAP_ESTIMATE = 0.05;
+export const MASONRY_GAP = 0.04;
 
 export type MasonryTile = {
   /** The tile's column, from 1, as CSS `grid-column` counts. */
   column: number;
-  /** Height of the tiles above it in its column, in column widths. */
-  offset: number;
-  /** Number of tiles above it in its column, so the gaps between them add up. */
-  above: number;
+  /** Its top: the tiles above it in its column and their gaps, in column widths. */
+  top: number;
 };
 
 /**
  * Masonry placement for photos of the given width-over-height ratios, in `columns` columns of
- * equal width. Each photo goes to the shortest column, leftmost on a tie, in item order. The
- * shortest column only grows, so each tile starts no higher than the one before it, give or
- * take a gap: reading the page top to bottom meets the photos in item order, the order of the
- * DOM, the keyboard and the viewer's slides, rather than one column after another.
+ * equal width with `gap` between tiles, in column widths. Each photo goes to the shortest
+ * column, leftmost on a tie, in item order. The shortest column only grows, so each tile
+ * starts no higher than the one before it: reading the page top to bottom meets the photos in
+ * item order, the order of the DOM, the keyboard and the viewer's slides, rather than one
+ * column after another.
  */
-export function masonryLayout(ratios: readonly number[], columns: number): MasonryTile[] {
+export function masonryLayout(
+  ratios: readonly number[],
+  columns: number,
+  gap: number = MASONRY_GAP,
+): MasonryTile[] {
   const count = Math.max(1, Math.floor(columns) || 1);
-  const offsets: number[] = Array.from({ length: count }, () => 0);
-  const tiles: number[] = Array.from({ length: count }, () => 0);
+  const bottoms: number[] = Array.from({ length: count }, () => 0);
 
   return ratios.map((ratio) => {
     let shortest = 0;
 
     for (let column = 1; column < count; column += 1) {
-      const height = offsets[column]! + tiles[column]! * GAP_ESTIMATE;
-
-      if (height < offsets[shortest]! + tiles[shortest]! * GAP_ESTIMATE) shortest = column;
+      if (bottoms[column]! < bottoms[shortest]!) shortest = column;
     }
 
-    const tile = { column: shortest + 1, offset: offsets[shortest]!, above: tiles[shortest]! };
+    const tile = { column: shortest + 1, top: bottoms[shortest]! };
 
-    offsets[shortest] += 1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1);
-    tiles[shortest] += 1;
+    bottoms[shortest] += 1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1) + gap;
 
     return tile;
   });

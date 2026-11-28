@@ -166,7 +166,7 @@ export const masonryProps = [
   {
     name: "className",
     type: "string",
-    note: "Class on the masonry grid, merged after the defaults. Set `--ombra-gap` here or on an ancestor to change the gap between tiles.",
+    note: "Class on the masonry grid, merged after the defaults. The gap is `MASONRY_GAP` in `gallery-layout.ts`, a share of the column width, so the placement and the tiles on screen agree at every width.",
   },
 ] as const satisfies readonly SurfaceNote[];
 
@@ -1057,12 +1057,6 @@ export const apiGroups: readonly ApiGroup[] = [
         slot: "ombra-masonry",
         tables: [
           { kind: "object", title: "Props", of: "OmbraMasonryProps", entries: masonryProps },
-        ],
-        cssVariables: [
-          {
-            name: "--ombra-gap",
-            note: "Read, not set: the gap between tiles, across and down. Unset, it is 0.5rem.",
-          },
         ],
       },
       {

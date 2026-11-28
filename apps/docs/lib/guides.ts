@@ -368,7 +368,7 @@ export const recipes: Guide = {
           items: [
             '**`OmbraBento`** (`ombra-bento`): one large photo and up to four around it. Past `max` tiles, the last one dims its photo under a "+N" count and opens the first photo without a tile. While the viewer is open on a hidden photo, that tile takes it, so the close lands on the tile, and it shows the first hidden photo again once closed.',
             "**`OmbraMosaic`** (`ombra-mosaic`): justified rows of equal height that fill the width, in reading order. `--ombra-row-height` sets the target height.",
-            "**`OmbraMasonry`** (`ombra-masonry`): columns of equal width, each photo uncropped at its own aspect ratio. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the slides follow that order. `--ombra-gap` sets the gap.",
+            "**`OmbraMasonry`** (`ombra-masonry`): columns of equal width, each photo uncropped at its own aspect ratio. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the slides follow that order.",
           ],
         },
       ],

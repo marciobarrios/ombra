@@ -619,9 +619,9 @@ test.describe("thumbnail morph", () => {
       nodes.map((node) => node.getBoundingClientRect().top),
     );
 
-    // Three columns, each tile starting no higher than the one before it, give or take a gap.
+    // Three columns, each tile starting no higher than the one before it.
     for (const [index, top] of tops.entries()) {
-      expect(top).toBeGreaterThanOrEqual(tops[Math.max(0, index - 1)]! - 8);
+      expect(top).toBeGreaterThanOrEqual(tops[Math.max(0, index - 1)]! - 0.5);
     }
 
     expect(new Set(tops.slice(0, 3)).size).toBe(1);
