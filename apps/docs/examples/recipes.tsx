@@ -3,6 +3,7 @@ import type { OmbraAlbumPhoto } from "@/components/ombra/ombra-album";
 import { OmbraBento } from "@/components/ombra/ombra-bento";
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 import type { OmbraGalleryItem } from "@/components/ombra/ombra-gallery";
+import { OmbraMasonry } from "@/components/ombra/ombra-masonry";
 import { OmbraMosaic } from "@/components/ombra/ombra-mosaic";
 
 import { photos } from "./photos";
@@ -35,6 +36,14 @@ export function MosaicRecipe() {
   return (
     <OmbraGallery items={items}>
       <OmbraMosaic />
+    </OmbraGallery>
+  );
+}
+
+export function MasonryRecipe() {
+  return (
+    <OmbraGallery items={items}>
+      <OmbraMasonry />
     </OmbraGallery>
   );
 }

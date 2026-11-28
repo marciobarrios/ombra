@@ -42,8 +42,8 @@ export type OmbraGalleryProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
   thumbnails?: boolean;
   className?: string;
   /**
-   * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic` or
-   * your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
+   * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic`,
+   * `OmbraMasonry` or your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
    */
   children?: ReactNode;
 };

@@ -1,5 +1,5 @@
-// Layout decisions for the gallery's bento and mosaic layouts, kept free of React and the
-// DOM so a unit spec covers every case.
+// Layout decisions for the gallery's bento, mosaic and masonry layouts, kept free of React and
+// the DOM so a unit spec covers every case.
 
 /** The most tiles a bento shows, the overflow tile included. */
 export const BENTO_MAX_TILES = 5;
@@ -44,4 +44,57 @@ export function frameRatio(frame: string): number {
   const ratio = Number(width) / Number(height);
 
   return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+}
+
+/** Width over height of a photo: its intrinsic size when both sides are given, else its frame. */
+export function photoRatio(photo: { width?: number; height?: number; frame: string }): number {
+  const { width = 0, height = 0 } = photo;
+
+  return width > 0 && height > 0 ? width / height : frameRatio(photo.frame);
+}
+
+/**
+ * A masonry column's gap in column widths, for choosing the shortest column. The real ratio
+ * depends on the rendered width; this one only breaks near ties, so a column of many small
+ * tiles counts as a little taller than one of a few large tiles.
+ */
+const GAP_ESTIMATE = 0.05;
+
+export type MasonryTile = {
+  /** The tile's column, from 1, as CSS `grid-column` counts. */
+  column: number;
+  /** Height of the tiles above it in its column, in column widths. */
+  offset: number;
+  /** Number of tiles above it in its column, so the gaps between them add up. */
+  above: number;
+};
+
+/**
+ * Masonry placement for photos of the given width-over-height ratios, in `columns` columns of
+ * equal width. Each photo goes to the shortest column, leftmost on a tie, in item order. The
+ * shortest column only grows, so each tile starts no higher than the one before it, give or
+ * take a gap: reading the page top to bottom meets the photos in item order, the order of the
+ * DOM, the keyboard and the viewer's slides, rather than one column after another.
+ */
+export function masonryLayout(ratios: readonly number[], columns: number): MasonryTile[] {
+  const count = Math.max(1, Math.floor(columns) || 1);
+  const offsets: number[] = Array.from({ length: count }, () => 0);
+  const tiles: number[] = Array.from({ length: count }, () => 0);
+
+  return ratios.map((ratio) => {
+    let shortest = 0;
+
+    for (let column = 1; column < count; column += 1) {
+      const height = offsets[column]! + tiles[column]! * GAP_ESTIMATE;
+
+      if (height < offsets[shortest]! + tiles[shortest]! * GAP_ESTIMATE) shortest = column;
+    }
+
+    const tile = { column: shortest + 1, offset: offsets[shortest]!, above: tiles[shortest]! };
+
+    offsets[shortest] += 1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1);
+    tiles[shortest] += 1;
+
+    return tile;
+  });
 }

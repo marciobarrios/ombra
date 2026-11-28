@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 
-import { AlbumRecipe, BentoRecipe, GalleryRecipe, MosaicRecipe } from "../../../examples/recipes";
+import {
+  AlbumRecipe,
+  BentoRecipe,
+  GalleryRecipe,
+  MasonryRecipe,
+  MosaicRecipe,
+} from "../../../examples/recipes";
 import { recipes } from "../../../lib/guides";
 import { PhotoCredit } from "../../photo-credit";
 import { GuidePage } from "../guide-page";
@@ -24,6 +30,12 @@ function RecipesDemo() {
       <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraGallery with OmbraMosaic</h3>
         <MosaicRecipe />
+      </div>
+      <div>
+        <h3 className="mb-4 font-mono text-xs text-foreground/70">
+          OmbraGallery with OmbraMasonry
+        </h3>
+        <MasonryRecipe />
       </div>
       <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraAlbum</h3>

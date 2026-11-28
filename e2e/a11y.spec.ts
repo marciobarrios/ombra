@@ -31,6 +31,7 @@ const docsPages = [
   "/docs/ombra",
   "/docs/ombra-bento",
   "/docs/ombra-mosaic",
+  "/docs/ombra-masonry",
   "/docs/ombra-morph",
   "/docs/ombra-zoom",
   "/performance",

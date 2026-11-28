@@ -1,5 +1,6 @@
 import { OmbraBento } from "../../../../registry/ombra/ombra-bento";
 import { OmbraGallery } from "../../../../registry/ombra/ombra-gallery";
+import { OmbraMasonry } from "../../../../registry/ombra/ombra-masonry";
 import { OmbraMosaic } from "../../../../registry/ombra/ombra-mosaic";
 import { PhotoCredit } from "../photo-credit";
 import { photos } from "../spike/photos";
@@ -12,6 +13,10 @@ const demos = {
   },
   "ombra-mosaic": {
     intro: "The gallery recipe in the mosaic layout, opened from these ten photos.",
+    count: 10,
+  },
+  "ombra-masonry": {
+    intro: "The gallery recipe in the masonry layout, opened from these ten photos.",
     count: 10,
   },
 } as const;
@@ -35,6 +40,8 @@ export function GalleryDemo({ item = "ombra" }: { item?: GalleryDemoItem }) {
             <OmbraBento />
           ) : item === "ombra-mosaic" ? (
             <OmbraMosaic />
+          ) : item === "ombra-masonry" ? (
+            <OmbraMasonry />
           ) : null}
         </OmbraGallery>
       </div>

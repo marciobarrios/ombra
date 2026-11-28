@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-import { bentoLayout, frameRatio, overflowIndex } from "../registry/ombra/gallery-layout";
+import {
+  bentoLayout,
+  frameRatio,
+  masonryLayout,
+  overflowIndex,
+  photoRatio,
+} from "../registry/ombra/gallery-layout";
 
 // MAR-26: the bento's tiles and overflow, and the mosaic's row ratios.
+// MAR-73: the masonry's columns, in reading order.
 test.describe("gallery layouts", () => {
   test("every photo gets a tile while they fit", () => {
     expect(bentoLayout(0)).toEqual({ tiles: 0, regular: 0, hidden: 0 });
@@ -35,5 +42,46 @@ test.describe("gallery layouts", () => {
     expect(frameRatio("2")).toBe(2);
     expect(frameRatio("auto")).toBe(1);
     expect(frameRatio("3 / 0")).toBe(1);
+  });
+
+  test("reads a photo's shape from its size, and from its frame without one", () => {
+    expect(photoRatio({ width: 1600, height: 2400, frame: "1 / 1" })).toBeCloseTo(2 / 3);
+    expect(photoRatio({ frame: "16 / 9" })).toBeCloseTo(16 / 9);
+    expect(photoRatio({ width: 1600, height: 0, frame: "4 / 5" })).toBe(0.8);
+  });
+
+  test("each photo goes to the shortest column, leftmost on a tie", () => {
+    // A tall photo, then three wide ones: the second column takes the wide ones until it
+    // passes the first.
+    expect(masonryLayout([0.5, 2, 2, 2, 2, 1], 2)).toEqual([
+      { column: 1, offset: 0, above: 0 },
+      { column: 2, offset: 0, above: 0 },
+      { column: 2, offset: 0.5, above: 1 },
+      { column: 2, offset: 1, above: 2 },
+      { column: 2, offset: 1.5, above: 3 },
+      { column: 1, offset: 2, above: 1 },
+    ]);
+    // Equal heights, but more gaps: the column with fewer tiles is shorter.
+    expect(masonryLayout([1, 2, 2, 1], 2).at(-1)).toEqual({ column: 1, offset: 1, above: 1 });
+  });
+
+  test("tiles start in item order from the top, not one column after another", () => {
+    const ratios = [0.66, 1.5, 0.75, 1.78, 0.8, 1, 1.33, 0.66, 1.5, 2];
+
+    for (const columns of [2, 3]) {
+      const tops = masonryLayout(ratios, columns).map((tile) => tile.offset + tile.above * 0.05);
+
+      for (let index = 1; index < tops.length; index += 1) {
+        expect(tops[index]).toBeGreaterThanOrEqual(tops[index - 1]!);
+      }
+    }
+  });
+
+  test("keeps one column for a column count it cannot use, and a square for an unreadable ratio", () => {
+    expect(masonryLayout([1, 1], 0)).toEqual([
+      { column: 1, offset: 0, above: 0 },
+      { column: 1, offset: 1, above: 1 },
+    ]);
+    expect(masonryLayout([Number.NaN, 1], 1)[1]).toEqual({ column: 1, offset: 1, above: 1 });
   });
 });
