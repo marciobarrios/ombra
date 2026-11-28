@@ -613,6 +613,12 @@ export const apiGroups: readonly ApiGroup[] = [
             ],
           },
         ],
+        dataAttributes: [
+          {
+            name: "data-neighbours",
+            note: "`hidden` while the active photo is zoomed, which fades out the slides around it. A pan past the photo's edge removes it as the track starts to move.",
+          },
+        ],
       },
       {
         name: "OmbraSlide",

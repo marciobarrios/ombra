@@ -156,6 +156,44 @@ test.describe("OmbraZoom", () => {
     await expect(zoomOut).toBeDisabled();
   });
 
+  // MAR-163: a zoomed photo shows alone, and a pan past its edge (MAR-104) brings the next
+  // photo into view as the track starts to move.
+  test("a zoomed photo hides its neighbours until a pan hands off to the next one", async ({
+    page,
+  }) => {
+    await openBench(page, "all");
+    // With motion, so the assertions wait through the fades.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    const track = page.locator("[data-slot=ombra-track]");
+    const next = page.locator("[data-slot=ombra-slide]").nth(1);
+    const opacity = () => next.evaluate((node) => getComputedStyle(node).opacity);
+
+    await doubleTap(activeMedia(page));
+    await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
+    await expect.poll(opacity).toBe("0");
+
+    const box = await activeMedia(page).boundingBox();
+
+    if (!box) throw new Error("the media had no box");
+
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const home = await track.evaluate((node) => node.scrollLeft);
+
+    // Past the zoomed photo's right edge, so the track scrolls towards the next slide.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.width * 1.3, y, { steps: 16 });
+    await expect.poll(() => track.evaluate((node) => node.scrollLeft)).toBeGreaterThan(home);
+    await expect(track).not.toHaveAttribute("data-neighbours");
+    await expect.poll(opacity).toBe("1");
+    await page.mouse.up();
+
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", second.alt);
+    await expect(viewer(page)).toHaveAttribute("data-zoomed", "false");
+  });
+
   // MAR-21: without a `maxScale` hint, zoom stops where the photo shows at its natural width.
   test("zoom stops at the photo's natural size and asks for a sharper file", async ({ page }) => {
     await openBench(page, "all");
