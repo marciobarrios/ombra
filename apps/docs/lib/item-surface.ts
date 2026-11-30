@@ -199,7 +199,7 @@ export const galleryItemFields = [
     name: "frame",
     type: "string",
     required: true,
-    note: 'CSS aspect-ratio of the thumbnail, such as "3 / 2".',
+    note: 'Aspect ratio of the thumbnail as width over height, such as "3 / 2" or "1.5". The layouts place tiles by it, so a value they cannot read, such as a `var()`, lays out square.',
   },
   { name: "src", type: "string", required: true, note: "Full-size image URL." },
   {

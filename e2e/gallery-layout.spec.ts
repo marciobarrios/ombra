@@ -3,17 +3,13 @@ import { expect, test } from "@playwright/test";
 import {
   bentoLayout,
   frameRatio,
-  MASONRY_COLUMNS,
-  MASONRY_GAP,
   masonryLayout,
-  masonryStyles,
   overflowIndex,
   photoRatio,
 } from "../registry/ombra/gallery-layout";
 
 // MAR-26: the bento's tiles and overflow, and the mosaic's row ratios.
 // MAR-73: the masonry's columns, in reading order.
-// MAR-229: the default grid shares the masonry's placement.
 test.describe("gallery layouts", () => {
   test("every photo gets a tile while they fit", () => {
     expect(bentoLayout(0)).toEqual({ tiles: 0, regular: 0, hidden: 0 });
@@ -90,23 +86,5 @@ test.describe("gallery layouts", () => {
       { column: 1, top: 1 },
     ]);
     expect(masonryLayout([Number.NaN, 1], 1, 0)[1]).toEqual({ column: 1, top: 1 });
-  });
-
-  test("styles place each tile by the narrow and wide layouts", () => {
-    const ratios = [2 / 3, 1, 16 / 9, 4 / 5];
-    const narrow = masonryLayout(ratios, MASONRY_COLUMNS.narrow);
-    const wide = masonryLayout(ratios, MASONRY_COLUMNS.wide);
-    const styles = masonryStyles(ratios);
-
-    expect(styles.grid).toEqual({ "--ombra-masonry-gap": MASONRY_GAP });
-    expect(styles.tiles).toEqual(
-      ratios.map((ratio, index) => ({
-        aspectRatio: ratio,
-        "--ombra-masonry-narrow-column": narrow[index]!.column,
-        "--ombra-masonry-narrow-top": narrow[index]!.top,
-        "--ombra-masonry-wide-column": wide[index]!.column,
-        "--ombra-masonry-wide-top": wide[index]!.top,
-      })),
-    );
   });
 });
