@@ -337,8 +337,8 @@ only IDs.
   column order; its tiles are positioned by CSS alone (a grid row with a percentage top
   margin), so a reflow moves them before a close measures its target. The tile, count
   and column decisions live in `gallery-layout.ts`, with a unit spec. The core `ombra`
-  item ships that file, since the default grid uses it; the layout items take it from
-  their `ombra` dependency.
+  item ships that file, since the default grid uses it; the layout items list it too, so
+  they install against an `ombra` published before it moved.
 - **`OmbraAlbum`** (`ombra-album.tsx`) takes a `title` and `photos`
   (`OmbraAlbumPhoto`). One cover opens the whole album. Its header holds the visible
   title, the counter, previous, next and close; photos render through `<picture>`

@@ -238,6 +238,11 @@
           "path": "registry/ombra/ombra-bento.tsx",
           "type": "registry:component",
           "target": "components/ombra/ombra-bento.tsx"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/gallery-layout.ts"
         }
       ]
     },
@@ -253,6 +258,11 @@
           "path": "registry/ombra/ombra-mosaic.tsx",
           "type": "registry:component",
           "target": "components/ombra/ombra-mosaic.tsx"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/gallery-layout.ts"
         }
       ]
     },
@@ -268,6 +278,11 @@
           "path": "registry/ombra/ombra-masonry.tsx",
           "type": "registry:component",
           "target": "components/ombra/ombra-masonry.tsx"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/gallery-layout.ts"
         }
       ]
     },
