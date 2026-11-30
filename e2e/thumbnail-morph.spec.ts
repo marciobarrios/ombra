@@ -602,6 +602,63 @@ test.describe("thumbnail morph", () => {
     await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 8");
   });
 
+  // MAR-73: the masonry reads in item order, and a close after a reflow lands on the tile's
+  // new box.
+  test("the masonry's tiles read in item order, and a close after a reflow lands on the moved tile", async ({
+    page,
+  }) => {
+    await page.addInitScript(installProbe);
+    await page.setViewportSize({ width: 900, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/docs/ombra-masonry");
+
+    const tiles = page.locator("[data-slot=ombra-masonry] [data-slot=ombra-trigger]");
+    const tile = tiles.nth(4);
+
+    const tops = await tiles.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().top),
+    );
+
+    // Three columns, each tile starting no higher than the one before it.
+    for (const [index, top] of tops.entries()) {
+      expect(top).toBeGreaterThanOrEqual(tops[Math.max(0, index - 1)]! - 0.5);
+    }
+
+    expect(new Set(tops.slice(0, 3)).size).toBe(1);
+
+    await tile.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        tile.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))),
+      )
+      .toBe(true);
+    await tap(page, tile);
+    await waitOpen(page);
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 10");
+
+    // Two columns from here: the tile moves while the viewer covers it.
+    const before = await boxOf(tile.locator("img"));
+
+    await page.setViewportSize({ width: 600, height: 1000 });
+    await expect.poll(async () => (await boxOf(tile.locator("img"))).width).not.toBe(before.width);
+
+    await page.evaluate(() => {
+      window.morphProbe?.freezeFrames();
+    });
+
+    const closed = page.evaluate(() => window.morphProbe?.pauseFlight("end"));
+
+    await page.keyboard.press("Escape");
+    await closed;
+    expectSameBox(await boxOf(page.locator(flightSelector)), await boxOf(tile.locator("img")), 0.5);
+    await page.evaluate(() => {
+      window.morphProbe?.resume("end");
+      window.morphProbe?.thawFrames();
+    });
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(tile).toBeFocused();
+  });
+
   test("fades and focuses the nearest thumbnail when the trigger unmounts", async ({ page }) => {
     await openSpike(page, "engine=flip&slow=1");
     await tap(page, triggers(page).first());

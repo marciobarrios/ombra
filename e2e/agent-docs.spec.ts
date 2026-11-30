@@ -23,6 +23,7 @@ const goals = {
   ombra: "Add an Ombra lightbox to my React app.",
   "ombra-bento": "Show my Ombra gallery as a bento with a +N overflow tile.",
   "ombra-mosaic": "Show my Ombra gallery as a justified mosaic.",
+  "ombra-masonry": "Show my Ombra gallery as a masonry of columns.",
   "ombra-morph": "Use Ombra's morph helpers in my React app.",
   "ombra-zoom": "Add Ombra pinch and double-tap zoom to my React app.",
 } as const;
@@ -99,6 +100,7 @@ function goalFor(name: string): string {
     case "ombra":
     case "ombra-bento":
     case "ombra-mosaic":
+    case "ombra-masonry":
     case "ombra-morph":
     case "ombra-zoom":
       return goals[name];

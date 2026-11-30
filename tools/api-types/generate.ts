@@ -49,6 +49,7 @@ import type {
   OmbraGalleryTileProps,
   useOmbraGalleryItems,
 } from "${ombra}/ombra-gallery";
+import type { OmbraMasonryProps } from "${ombra}/ombra-masonry";
 import type { OmbraMosaicProps } from "${ombra}/ombra-mosaic";
 import type { OmbraRootProps, useOmbraState } from "${ombra}/ombra-root";
 import type { OmbraMediaProps, OmbraSlideProps, OmbraSlidesProps } from "${ombra}/ombra-slides";
@@ -96,6 +97,7 @@ export type Referenced = [
   OmbraGalleryProps,
   OmbraGalleryTileProps,
   typeof useOmbraGalleryItems,
+  OmbraMasonryProps,
   OmbraMosaicProps,
   OmbraRootProps,
   typeof useOmbraState,

@@ -5,6 +5,7 @@ import {
   bentoProps,
   galleryItemFields,
   galleryProps,
+  masonryProps,
   mosaicProps,
   morphParams,
   zoomParams,
@@ -58,6 +59,14 @@ const pageMeta = {
     props: mosaicProps,
     fields: [],
   },
+  "ombra-masonry": {
+    goal: "Show my Ombra gallery as a masonry of columns.",
+    exampleFile: "ombra-masonry.tsx",
+    usageFile: "photo-columns.tsx",
+    propsTitle: "Props",
+    props: masonryProps,
+    fields: [],
+  },
   "ombra-morph": {
     goal: "Use Ombra's morph helpers in my React app.",
     exampleFile: "ombra-morph.tsx",
@@ -102,6 +111,8 @@ function metaFor(name: string): PageMeta {
       return pageMeta["ombra-bento"];
     case "ombra-mosaic":
       return pageMeta["ombra-mosaic"];
+    case "ombra-masonry":
+      return pageMeta["ombra-masonry"];
     case "ombra-morph":
       return pageMeta["ombra-morph"];
     case "ombra-zoom":
