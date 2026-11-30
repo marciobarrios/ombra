@@ -7,12 +7,12 @@
  * added 571 bytes. The thumbnail strip's landmark and one-photo rule (MAR-18) added 56,
  * and the natural-size zoom ceiling (MAR-21) 298. `OmbraTitle` saved 6. Image loading (MAR-24)
  * added 740, and holding the pinched slide against a glide that escapes the pin (MAR-180) 70, and fading out a zoomed photo's neighbours
- * (MAR-163) 107.
+ * (MAR-163) 107. The default grid's gapless masonry placement (MAR-229) added 422.
  */
 export const CORE_GZIP_LIMIT_BYTES = 32 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 29_859;
+export const CORE_GZIP_MEASURED_BYTES = 30_281;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

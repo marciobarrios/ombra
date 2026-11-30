@@ -1,5 +1,5 @@
-// Layout decisions for the gallery's bento, mosaic and masonry layouts, kept free of React and
-// the DOM so a unit spec covers every case.
+// Layout decisions for the gallery's default grid and its bento, mosaic and masonry layouts,
+// kept free of React and the DOM so a unit spec covers every case.
 
 /** The most tiles a bento shows, the overflow tile included. */
 export const BENTO_MAX_TILES = 5;
@@ -95,4 +95,56 @@ export function masonryLayout(
 
     return tile;
   });
+}
+
+/**
+ * Column counts of the default grid and the masonry: below 768px, and from 768px. Edit both
+ * here and in `MASONRY_GRID` and `MASONRY_TILE`, which switch at the same width.
+ */
+export const MASONRY_COLUMNS = { narrow: 2, wide: 3 } as const;
+
+/**
+ * Classes of a masonry grid. Every tile sits in the first row of its column and is pushed down
+ * by a top margin: the height of the tiles above it plus their gaps. A percentage margin
+ * resolves against the column's width, so `top * 100%` is that height at any width, and the
+ * grid grows to the longest column by itself. The column gap is the same share of a column,
+ * written as a share of the grid's width. Plain CSS, no measuring: it renders on the server
+ * and reflows with the page, so a close lands on a tile wherever it moved.
+ */
+export const MASONRY_GRID =
+  "grid grid-cols-2 items-start gap-x-[calc(100%*var(--ombra-masonry-gap)/(2+var(--ombra-masonry-gap)))] md:grid-cols-3 md:gap-x-[calc(100%*var(--ombra-masonry-gap)/(3+2*var(--ombra-masonry-gap)))]";
+
+/** Classes of a masonry tile, placed by the custom properties `masonryStyles` gives it. */
+export const MASONRY_TILE =
+  "col-(--ombra-masonry-column) row-start-1 mt-[calc(var(--ombra-masonry-top)*100%)] [--ombra-masonry-column:var(--ombra-masonry-narrow-column)] [--ombra-masonry-top:var(--ombra-masonry-narrow-top)] md:[--ombra-masonry-column:var(--ombra-masonry-wide-column)] md:[--ombra-masonry-top:var(--ombra-masonry-wide-top)]";
+
+/** Inline style with custom properties, which a style object takes as they are. */
+export type MasonryStyle = { aspectRatio?: number } & Record<`--${string}`, number>;
+
+/** Inline styles of a masonry grid and its tiles. */
+export type MasonryStyles = {
+  /** The grid's gap. */
+  grid: MasonryStyle;
+  /** Each tile's ratio, and its column and top at both widths, in item order. */
+  tiles: MasonryStyle[];
+};
+
+/**
+ * Inline styles for a masonry of tiles with the given width-over-height ratios: the grid's
+ * gap, and each tile's ratio and its column and top at both widths.
+ */
+export function masonryStyles(ratios: readonly number[]): MasonryStyles {
+  const narrow = masonryLayout(ratios, MASONRY_COLUMNS.narrow);
+  const wide = masonryLayout(ratios, MASONRY_COLUMNS.wide);
+
+  return {
+    grid: { "--ombra-masonry-gap": MASONRY_GAP },
+    tiles: ratios.map((ratio, index) => ({
+      aspectRatio: ratio,
+      "--ombra-masonry-narrow-column": narrow[index]!.column,
+      "--ombra-masonry-narrow-top": narrow[index]!.top,
+      "--ombra-masonry-wide-column": wide[index]!.column,
+      "--ombra-masonry-wide-top": wide[index]!.top,
+    })),
+  };
 }

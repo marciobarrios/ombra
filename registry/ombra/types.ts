@@ -11,7 +11,10 @@ export type OmbraGalleryItem = {
   width?: number;
   /** Intrinsic height. Without both, the viewer measures the photo once it loads. */
   height?: number;
-  /** CSS aspect-ratio for the cover-cropped thumbnail, such as "3 / 4". */
+  /**
+   * Aspect ratio of the cover-cropped thumbnail, as width over height: "3 / 4" or "0.75". The
+   * layouts place tiles by it, so a value they cannot read, such as a `var()`, lays out square.
+   */
   frame: string;
   src: string;
   thumbSrc: string;
