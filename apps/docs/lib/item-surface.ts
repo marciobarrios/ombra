@@ -945,7 +945,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-gallery.tsx",
         summary:
-          "The gallery's default layout: a plain grid with one tile per item, each in its `frame`. Two columns, three from 768px.",
+          "The gallery's default layout: columns of equal width, two and three from 768px, each tile in its item's `frame`, stacked without gaps. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order. The same placement as `OmbraMasonry`, which shows each photo uncropped instead.",
         renders: "A `<div>` of `OmbraGalleryTile` triggers. Renders inside `OmbraGallery`.",
         slot: "ombra-gallery-grid",
         tables: [
@@ -1052,7 +1052,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra-masonry",
         file: "ombra-masonry.tsx",
         summary:
-          "A masonry gallery layout: two columns, three from 768px, each photo at its own aspect ratio (its `width` over `height`, or its `frame` without them), uncropped. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order rather than one column after another. Plain CSS grid with no measuring, so it reflows with the page and a close lands on the tile wherever it moved.",
+          "A masonry gallery layout: two columns, three from 768px, each photo at its own aspect ratio (its `width` over `height`, or its `frame` without them), uncropped. The default grid uses the same placement with each tile in its `frame`. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order rather than one column after another. Plain CSS grid with no measuring, so it reflows with the page and a close lands on the tile wherever it moved.",
         renders: "A `<div>` grid of `OmbraGalleryTile` triggers. Renders inside `OmbraGallery`.",
         slot: "ombra-masonry",
         tables: [

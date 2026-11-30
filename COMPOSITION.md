@@ -320,8 +320,8 @@ only IDs.
 
 - **`OmbraGallery`** (`ombra-gallery.tsx`) takes `items` (`OmbraGalleryItem`: id, alt,
   caption, size, thumbnail frame and sources) and the root's state props and `morph`.
-  It renders its children as the triggers' layout (`OmbraGalleryGrid`, a plain grid,
-  when there are none) and a viewer with a counter, zoom actions and close in the
+  It renders its children as the triggers' layout (`OmbraGalleryGrid` when there are
+  none: the masonry placement below, each tile in its item's `frame`, MAR-229) and a viewer with a counter, zoom actions and close in the
   header, previous and next over the photo, a caption, and the thumbnail strip. Photos
   are native `<img>` with zoom. It takes no debug props: the spike page wraps it in
   `OmbraDiagnostics`.
@@ -336,7 +336,9 @@ only IDs.
   photo in the shortest column, so Tab and the slides follow reading order, not
   column order; its tiles are positioned by CSS alone (a grid row with a percentage top
   margin), so a reflow moves them before a close measures its target. The tile, count
-  and column decisions live in `gallery-layout.ts`, with a unit spec.
+  and column decisions live in `gallery-layout.ts`, with a unit spec. The core `ombra`
+  item ships that file, since the default grid uses it; the layout items take it from
+  their `ombra` dependency.
 - **`OmbraAlbum`** (`ombra-album.tsx`) takes a `title` and `photos`
   (`OmbraAlbumPhoto`). One cover opens the whole album. Its header holds the visible
   title, the counter, previous, next and close; photos render through `<picture>`
