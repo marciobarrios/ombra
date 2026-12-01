@@ -137,6 +137,7 @@ export const anatomy: Guide = {
             "[Album](/docs/examples/album): `OmbraAlbum` written out from the parts. One cover opens the collection.",
             "[Changes in JSX](/docs/examples/jsx-changes): move the controls, swap the image renderer, and leave out zoom or the thumbnail strip.",
             "[Controlled state](/docs/examples/controlled): `open` and the active item held by the page around the lightbox.",
+            "[Video](/docs/examples/video): photos and videos in one gallery, with a play badge and autoplay once the viewer opens.",
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
           ],
         },
@@ -327,6 +328,47 @@ const controlled: Guide = {
   ],
 };
 
+const video: Guide = {
+  slug: "examples/video",
+  title: "Video",
+  description:
+    "Photos and videos in one gallery. A video tile shows a play badge, its poster morphs into the viewer, and the video plays once it lands.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [
+        {
+          kind: "text",
+          text: "The docs app typechecks this file against the registry source, and the demo above renders it. A `video` on an item makes it a video; its image fields are the poster.",
+        },
+        { kind: "file", file: "video-gallery.tsx" },
+      ],
+    },
+    {
+      id: "how-it-works",
+      title: "How it works",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "A video tile shows a play badge. Where a pointer can hover, it fades in on hover and on keyboard focus; on touch it always shows. The tile is named `Play video:` and the item's `alt`.",
+            "The poster is what morphs, so every engine opens a video as it opens a photo. `OmbraVideo` draws the video over the poster and stays transparent until playback starts.",
+            "Playback starts once the open lands: with sound when the browser allows it, muted when it does not. The browser's own controls unmute it.",
+            "A swipe to another slide pauses the video. A close pauses it too, and the FLIP close dissolves the frame on screen into the poster on the way back to the thumbnail.",
+            "A video slide has no `OmbraZoom`, so it does not zoom and the zoom buttons disable themselves.",
+            "The page cannot tell where native controls sit inside the video, so a drag that starts on the video seeks rather than swipes or pulls. Swipe or pull from the space around it, or use the arrows, the close button or Escape.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "The clips come from Sintel, © Blender Foundation (durian.blender.org), under Creative Commons Attribution 3.0. The photographs come from Unsplash.",
+        },
+      ],
+    },
+  ],
+};
+
 export const recipes: Guide = {
   slug: "recipes",
   title: "Recipes",
@@ -434,6 +476,7 @@ const guides: readonly Guide[] = [
   album,
   jsxChanges,
   controlled,
+  video,
   recipes,
   playground,
   styling,

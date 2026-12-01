@@ -7,6 +7,7 @@ import { ControlledLightbox } from "../../../../examples/controlled";
 import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
+import { VideoGallery } from "../../../../examples/video-gallery";
 import { exampleGuide, exampleNames } from "../../../../lib/guides";
 import { GuidePage } from "../../guide-page";
 
@@ -25,6 +26,8 @@ function demoFor(example: string): ComponentType | undefined {
       return JsxChanges;
     case "controlled":
       return ControlledLightbox;
+    case "video":
+      return VideoGallery;
     default:
       return undefined;
   }
