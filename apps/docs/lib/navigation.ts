@@ -53,6 +53,7 @@ const groups: readonly NavGroup[] = [
       exampleGuide("album"),
       exampleGuide("jsx-changes"),
       exampleGuide("controlled"),
+      exampleGuide("video"),
       recipes,
     ].map(guideEntry),
   },

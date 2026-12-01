@@ -41,6 +41,8 @@ export type Flight = {
   /** The clip box: `transform` places and crops the photo, `overflow: hidden` clips it. */
   element: HTMLDivElement;
   image: HTMLImageElement;
+  /** A video's frame over the image, fading into it. Null unless `coverWithFrame` added one. */
+  cover: HTMLCanvasElement | null;
   /** The clip box's animation. The image's runs beside it on the same timing. */
   animation: Animation | null;
   /** The flight as `transform` and `clip-path` keyframes, for a hand-off onto the real photo. */
@@ -50,6 +52,12 @@ export type Flight = {
   hold: () => FlipPose;
   finish: () => void;
   play: (from: FlipPose, to: FlipPose, timing: KeyframeAnimationOptions) => Animation;
+  /**
+   * Draws `video`'s current frame over the image and fades it out over `duration` ms, so a
+   * close dissolves the playing frame into the poster. Call it before `play`. Returns false
+   * when the video has no frame to draw.
+   */
+  coverWithFrame: (video: HTMLVideoElement, duration: number) => boolean;
 };
 
 /**
@@ -167,10 +175,12 @@ function clipRadius(parts: PoseParts): string {
   return `${FLIGHT_RADIUS / width}px / ${FLIGHT_RADIUS / height}px`;
 }
 
-function placeFlight(flight: Pick<Flight, "element" | "image">, parts: PoseParts) {
+function placeFlight(flight: Pick<Flight, "element" | "image" | "cover">, parts: PoseParts) {
   flight.element.style.transform = clipTransform(parts);
   flight.element.style.borderRadius = clipRadius(parts);
   flight.image.style.transform = imageTransform(parts);
+
+  if (flight.cover) flight.cover.style.transform = imageTransform(parts);
 }
 
 /** The pose on screen now, read back from the clip box and the image. */
@@ -245,10 +255,14 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
   // main thread with it (MAR-96). On its own, a stalled main thread only delays the
   // corners, never the flight.
   let cornerAnimation: Animation | null = null;
+  // The cover counter-scales with the image, and fades on an effect of its own.
+  let coverAnimation: Animation | null = null;
+  let coverFade: Animation | null = null;
 
   const flight: Flight = {
     element,
     image,
+    cover: null,
     animation: null,
     keyframes: [],
     home,
@@ -256,6 +270,8 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
       flight.animation?.cancel();
       imageAnimation?.cancel();
       cornerAnimation?.cancel();
+      coverAnimation?.cancel();
+      coverFade?.cancel();
       element.remove();
     },
     hold() {
@@ -264,9 +280,11 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
       flight.animation?.cancel();
       imageAnimation?.cancel();
       cornerAnimation?.cancel();
+      coverAnimation?.cancel();
       flight.animation = null;
       imageAnimation = null;
       cornerAnimation = null;
+      coverAnimation = null;
       placeFlight(flight, partsOf(poseNow));
 
       return poseNow;
@@ -274,7 +292,45 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
     finish() {
       imageAnimation?.finish();
       cornerAnimation?.finish();
+      coverAnimation?.finish();
+      coverFade?.finish();
       flight.animation?.finish();
+    },
+    coverWithFrame(video, duration) {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      if (!context || canvas.width === 0 || canvas.height === 0 || video.readyState < 2) {
+        return false;
+      }
+
+      // A cross-origin frame taints the canvas, which only stops reading its pixels back.
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.setAttribute("aria-hidden", "true");
+      Object.assign(canvas.style, {
+        position: "absolute",
+        inset: "0",
+        display: "block",
+        width: "100%",
+        height: "100%",
+        // The video shows its frame contained in the media box, so the cover does too.
+        objectFit: "contain",
+        transformOrigin: "center center",
+        transform: image.style.transform,
+        willChange: "transform, opacity",
+      });
+      element.append(canvas);
+      flight.cover = canvas;
+      coverFade = canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: Math.max(0, duration),
+        easing: "ease-out",
+        fill: "forwards",
+      });
+
+      return true;
     },
     play(fromPose, toPose, timing) {
       const from = partsOf(fromPose);
@@ -283,6 +339,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
       flight.animation?.cancel();
       imageAnimation?.cancel();
       cornerAnimation?.cancel();
+      coverAnimation?.cancel();
 
       const clipFrames: Keyframe[] = [];
       const imageFrames: Keyframe[] = [];
@@ -297,8 +354,9 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
         cornerFrames.push({ offset, borderRadius: clipRadius(parts) });
       }
 
-      // Started in the same task, so all three share a start time and stay in step.
+      // Started in the same task, so all of them share a start time and stay in step.
       imageAnimation = image.animate(imageFrames, timing);
+      coverAnimation = flight.cover?.animate(imageFrames, timing) ?? null;
       cornerAnimation = element.animate(cornerFrames, timing);
       flight.animation = element.animate(clipFrames, timing);
 

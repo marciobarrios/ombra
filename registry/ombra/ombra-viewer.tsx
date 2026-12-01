@@ -802,8 +802,11 @@ export function useOmbraViewer() {
         return;
       }
 
-      // Revealing it may have brought a thumbnail the page had not decoded yet.
-      if (thumb instanceof HTMLImageElement) void thumb.decode().catch(() => undefined);
+      // Revealing it may have brought a thumbnail the page had not decoded yet. A thumbnail
+      // element that wraps its image, such as a video's poster and badge, waits on that image.
+      const thumbImage = imageIn(thumb) ?? thumb;
+
+      if (thumbImage instanceof HTMLImageElement) void thumbImage.decode().catch(() => undefined);
 
       const slide = frameAt(itemIndex);
 
@@ -856,6 +859,12 @@ export function useOmbraViewer() {
       if (!flight) {
         flight = mountFlight(home, from, shownSrc(itemIndex));
         flightRef.current = flight;
+
+        // A video's frame does not match its poster, so the flight leaves with the frame on
+        // screen and dissolves it into the poster the thumbnail shows.
+        const video = hero.querySelector("video");
+
+        if (video && opacityOf(video) > 0) flight.coverWithFrame(video, timing.duration * 0.6);
       }
 
       let target = thumbBox;
@@ -864,7 +873,7 @@ export function useOmbraViewer() {
       const land = (completed: boolean) => {
         if (!alive || tokenRef.current !== token || !completed) return;
 
-        void whenDecoded(thumb, DECODE_WAIT_MS).then(() => {
+        void whenDecoded(thumbImage, DECODE_WAIT_MS).then(() => {
           if (!alive || tokenRef.current !== token) return;
 
           showThumb(itemIndex);
