@@ -66,8 +66,8 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 31,421 bytes, so the
-        enforced ceiling is 32 KB (32 × 1024 bytes). 1,347 bytes of headroom remain, for the v0.1
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 31,443 bytes, so the
+        enforced ceiling is 32 KB (32 × 1024 bytes). 1,325 bytes of headroom remain, for the v0.1
         and v1 features that go into the gallery bundle: deep links and windowing. Each one still
         records its growth here. The first ceiling was 27 KB, set when the core measured 26,252
         bytes; it moved to 32 KB once captions left 78 bytes. Zoom and track arbitration added 571
@@ -81,7 +81,7 @@ export default function PerformancePage() {
         failed photo, and media that measures itself) added 740, and fading out a zoomed
         photo&apos;s neighbours 107. The default grid&apos;s gapless masonry placement added 422,
         and video items (a play badge, playback over the poster, and the close&apos;s dissolve)
-        1,140.
+        1,162.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
