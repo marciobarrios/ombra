@@ -54,6 +54,8 @@ import type { OmbraMosaicProps } from "${ombra}/ombra-mosaic";
 import type { OmbraRootProps, useOmbraState } from "${ombra}/ombra-root";
 import type { OmbraMediaProps, OmbraSlideProps, OmbraSlidesProps } from "${ombra}/ombra-slides";
 import type { OmbraTriggerProps } from "${ombra}/ombra-trigger";
+import type { OmbraVideoProps } from "${ombra}/ombra-video";
+import type { OmbraVideoSource } from "${ombra}/types";
 import type { OmbraZoomActionProps, OmbraZoomProps } from "${ombra}/ombra-zoom";
 import type { useZoom, ZoomLimit } from "${ombra}/use-zoom";
 

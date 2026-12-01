@@ -30,6 +30,7 @@ import type { OmbraRootProps } from "./ombra-root";
 import { OmbraMedia, OmbraSlide, OmbraSlides } from "./ombra-slides";
 import { OmbraTrigger } from "./ombra-trigger";
 import type { OmbraTriggerProps } from "./ombra-trigger";
+import { OmbraVideo } from "./ombra-video";
 import { OmbraZoom, OmbraZoomIn, OmbraZoomOut, OmbraZoomReset } from "./ombra-zoom";
 import type { OmbraGalleryItem } from "./types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -73,9 +74,10 @@ function slideAnnouncement(
   position: number,
   count: number,
 ): string {
-  const caption = items.find((item) => item.id === itemId)?.caption;
+  const item = items.find((candidate) => candidate.id === itemId);
+  const slide = `${item?.video ? "Video" : "Image"} ${position} of ${count}`;
 
-  return caption ? `Image ${position} of ${count}. ${caption}` : `Image ${position} of ${count}`;
+  return item?.caption ? `${slide}. ${item.caption}` : slide;
 }
 
 function viewReducer(state: ViewState, action: ViewAction): ViewState {
@@ -115,7 +117,10 @@ export type OmbraGalleryTileProps = Omit<OmbraTriggerProps, "itemId" | "classNam
   children?: ReactNode;
 };
 
-/** One trigger: a button holding the item's cover-cropped thumbnail, named by its `alt`. */
+/**
+ * One trigger: a button holding the item's cover-cropped thumbnail, named by its `alt`. A video
+ * item's tile adds a play badge and says it plays the video.
+ */
 export function OmbraGalleryTile({
   item,
   sizes = "(min-width: 768px) 30vw, 50vw",
@@ -123,26 +128,62 @@ export function OmbraGalleryTile({
   children,
   ...props
 }: OmbraGalleryTileProps) {
+  // A video's poster and badge share a box, so the morph hides both while it flies.
+  const posterRef = useRef<HTMLSpanElement | null>(null);
+
+  const thumbnail = (
+    <img
+      src={item.thumbSrc}
+      srcSet={item.srcSet}
+      sizes={sizes}
+      alt={item.alt}
+      width={item.width}
+      height={item.height}
+      className="h-full w-full rounded-[inherit] object-cover"
+    />
+  );
+
   return (
     <OmbraTrigger
+      aria-label={item.video ? `Play video: ${item.alt}` : undefined}
       {...props}
+      mediaRef={item.video ? posterRef : props.mediaRef}
       itemId={item.id}
       className={cn(
-        "relative block min-w-0 overflow-hidden rounded-[6px] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+        "group/tile relative block min-w-0 overflow-hidden rounded-[6px] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
         className,
       )}
     >
-      <img
-        src={item.thumbSrc}
-        srcSet={item.srcSet}
-        sizes={sizes}
-        alt={item.alt}
-        width={item.width}
-        height={item.height}
-        className="h-full w-full rounded-[inherit] object-cover"
-      />
+      {item.video ? (
+        <span ref={posterRef} className="block h-full w-full rounded-[inherit]">
+          {thumbnail}
+          <PlayBadge />
+        </span>
+      ) : (
+        thumbnail
+      )}
       {children}
     </OmbraTrigger>
+  );
+}
+
+/**
+ * Where a pointer can hover, the badge fades and grows in on hover and on keyboard focus. On
+ * touch it always shows, so the tile still reads as a video. Reduced motion keeps the fade only.
+ */
+function PlayBadge() {
+  return (
+    <span
+      data-slot="ombra-play-badge"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
+      <span className="flex size-14 scale-90 items-center justify-center rounded-full bg-black/45 text-white opacity-0 shadow-lg ring-1 ring-white/25 backdrop-blur-sm transition-[opacity,scale] duration-200 ease-out group-hover/tile:scale-100 group-hover/tile:opacity-100 group-focus-visible/tile:scale-100 group-focus-visible/tile:opacity-100 motion-reduce:scale-100 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100">
+        <svg viewBox="0 0 20 20" className="ml-0.5 size-6" aria-hidden="true">
+          <path d="M6.5 4.2 L15.5 10 L6.5 15.8 Z" fill="currentColor" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </span>
   );
 }
 
@@ -272,40 +313,51 @@ function GalleryParts({
                   const sharp = sharpIds.has(item.id);
                   const current = itemIndex === index;
 
+                  const media = (
+                    <OmbraMedia
+                      width={item.width}
+                      height={item.height}
+                      className="group/media rounded-[6px] outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10 data-[status=error]:bg-(--ombra-ink)/5"
+                    >
+                      <img
+                        data-slot="ombra-image"
+                        data-active={current ? "true" : "false"}
+                        src={sharp ? item.src : item.thumbSrc}
+                        srcSet={sharp ? item.srcSet : undefined}
+                        sizes="100vw"
+                        alt={current ? item.alt : ""}
+                        width={item.width}
+                        height={item.height}
+                        draggable={false}
+                        fetchPriority={current ? "high" : "low"}
+                        className="rounded-[inherit] group-data-[status=error]/media:opacity-0"
+                      />
+                      {/* A failed photo keeps its box, and the viewer stays usable around it. */}
+                      <span
+                        data-slot="ombra-media-fallback"
+                        className="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex"
+                      >
+                        This photo could not load.
+                      </span>
+                      {/* A video plays over its poster, which is what the morph flies. */}
+                      {item.video && (
+                        <OmbraVideo>
+                          {item.video.map((source) => (
+                            <source key={source.src} src={source.src} type={source.type} />
+                          ))}
+                        </OmbraVideo>
+                      )}
+                    </OmbraMedia>
+                  );
+
                   return (
                     <OmbraSlide
                       key={item.id}
                       itemId={item.id}
                       aria-label={`${itemIndex + 1} of ${count}`}
                     >
-                      <OmbraZoom>
-                        <OmbraMedia
-                          width={item.width}
-                          height={item.height}
-                          className="group/media rounded-[6px] outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10 data-[status=error]:bg-(--ombra-ink)/5"
-                        >
-                          <img
-                            data-slot="ombra-image"
-                            data-active={current ? "true" : "false"}
-                            src={sharp ? item.src : item.thumbSrc}
-                            srcSet={sharp ? item.srcSet : undefined}
-                            sizes="100vw"
-                            alt={current ? item.alt : ""}
-                            width={item.width}
-                            height={item.height}
-                            draggable={false}
-                            fetchPriority={current ? "high" : "low"}
-                            className="rounded-[inherit] group-data-[status=error]/media:opacity-0"
-                          />
-                          {/* A failed photo keeps its box, and the viewer stays usable around it. */}
-                          <span
-                            data-slot="ombra-media-fallback"
-                            className="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex"
-                          >
-                            This photo could not load.
-                          </span>
-                        </OmbraMedia>
-                      </OmbraZoom>
+                      {/* A video slide does not zoom. */}
+                      {item.video ? media : <OmbraZoom>{media}</OmbraZoom>}
                     </OmbraSlide>
                   );
                 })}

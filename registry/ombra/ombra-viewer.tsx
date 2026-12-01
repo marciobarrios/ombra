@@ -856,6 +856,12 @@ export function useOmbraViewer() {
       if (!flight) {
         flight = mountFlight(home, from, shownSrc(itemIndex));
         flightRef.current = flight;
+
+        // A video's frame does not match its poster, so the flight leaves with the frame on
+        // screen and dissolves it into the poster the thumbnail shows.
+        const video = hero.querySelector("video");
+
+        if (video && opacityOf(video) > 0) flight.coverWithFrame(video, timing.duration * 0.6);
       }
 
       let target = thumbBox;

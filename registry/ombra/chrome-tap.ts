@@ -30,6 +30,9 @@ const KEEPS_CHROME = [
   "summary",
   "[role=button]",
   "[role=link]",
+  // A press on a video with controls plays, pauses or seeks it.
+  "video[controls]",
+  "audio[controls]",
   "[contenteditable]:not([contenteditable=false])",
 ].join(",");
 

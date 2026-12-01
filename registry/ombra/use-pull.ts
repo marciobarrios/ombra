@@ -11,6 +11,9 @@ import { judgeMomentum, startMomentumTail } from "./wheel-momentum";
 /** A drag picks its axis once it has moved this far, so a tap or a jitter never pulls. */
 const AXIS_LOCK_PX = 8;
 
+// Elements whose own controls take a drag: a press on one never starts a pull.
+const MEDIA_CONTROLS = "video[controls], audio[controls]";
+
 /** A release farther than this from where the photo started dismisses, however slow. */
 const DISMISS_DISTANCE = 110;
 
@@ -343,6 +346,9 @@ export function usePull(
       if (dismissed || !enabledRef.current) return;
 
       if (event.pointerType === "mouse" && event.button !== 0) return;
+
+      // Native media controls sit inside the element, where a drag may be on the seek bar.
+      if (event.target instanceof Element && event.target.closest(MEDIA_CONTROLS)) return;
 
       if (source === "pointer") {
         // A second finger before the drag picked its axis is a pinch, and the zoom

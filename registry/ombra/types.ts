@@ -2,6 +2,13 @@ export const MORPH_ENGINES = ["vt", "flip", "fade"] as const;
 
 export type MorphEngine = (typeof MORPH_ENGINES)[number];
 
+/** One file of a video. Browsers play the first source whose `type` they support. */
+export type OmbraVideoSource = {
+  src: string;
+  /** The MIME type, such as "video/webm" or "video/mp4", so a browser skips what it cannot play. */
+  type?: string;
+};
+
 /** The gallery recipe's photo shape. The root needs only the IDs. */
 export type OmbraGalleryItem = {
   id: string;
@@ -19,6 +26,11 @@ export type OmbraGalleryItem = {
   src: string;
   thumbSrc: string;
   srcSet: string;
+  /**
+   * Makes the item a video. `src`, `thumbSrc` and `srcSet` are then its poster: the grid
+   * shows it with a play badge, the morph flies it, and the video plays once the viewer opens.
+   */
+  video?: readonly OmbraVideoSource[];
 };
 
 export type Box = {
