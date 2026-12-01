@@ -31,5 +31,6 @@ test.describe("video playback", () => {
     expect(shown).toEqual({ shown: true });
     expect(videoReducer(shown, { type: "slide-opened" })).toBe(shown);
     expect(videoReducer(initialVideoState, { type: "slide-opened" })).toEqual({ shown: true });
+    expect(videoReducer(initialVideoState, { type: "playback-refused" })).toEqual({ shown: true });
   });
 });

@@ -19,16 +19,27 @@ export type OmbraVideoProps = Omit<useRender.ComponentProps<"video">, "autoPlay"
 
 /**
  * Plays `video`, with sound if the browser allows it, or else muted. `live` turns false once
- * the slide stops playing, so a refusal that arrives late never starts a muted retry.
+ * the slide stops playing, so a refusal that arrives late never starts a muted retry. When
+ * nothing plays, `refused` shows the controls so the person can start it.
  */
-function startPlayback(video: HTMLVideoElement, live: () => boolean) {
+function startPlayback(video: HTMLVideoElement, live: () => boolean, refused: () => void) {
   // `play()` rejects with a DOMException: NotAllowedError, AbortError or NotSupportedError.
+  // AbortError is the pause a swipe away or a close asked for, not a refusal.
+  const settle = (error: DOMException) => {
+    if (live() && error.name !== "AbortError") refused();
+  };
+
   video.play().catch((error: DOMException) => {
-    if (!live() || !retriesMuted(error.name, video.muted)) return;
+    if (!live()) return;
+
+    if (!retriesMuted(error.name, video.muted)) {
+      settle(error);
+
+      return;
+    }
 
     video.muted = true;
-    // A muted refusal too leaves the controls for the person to start it.
-    video.play().catch(() => undefined);
+    video.play().catch(settle);
   });
 }
 
@@ -88,7 +99,11 @@ export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }
 
     let live = true;
 
-    startPlayback(video, () => live);
+    startPlayback(
+      video,
+      () => live,
+      () => send({ type: "playback-refused" }),
+    );
 
     return () => {
       live = false;
@@ -106,6 +121,9 @@ export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }
       playsInline: true,
       // Out of the tab order while it is still transparent over the poster.
       tabIndex: shown ? undefined : -1,
+      // A slide the track has left is hidden from assistive technology, so its controls
+      // must not take focus or a press either.
+      inert: !active,
       // The active slide buffers during the morph, so playback can start as it lands.
       preload: active ? "auto" : "metadata",
       ...props,

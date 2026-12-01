@@ -147,7 +147,7 @@ export function OmbraGalleryTile({
     <OmbraTrigger
       aria-label={item.video ? `Play video: ${item.alt}` : undefined}
       {...props}
-      mediaRef={item.video ? posterRef : props.mediaRef}
+      mediaRef={props.mediaRef ?? (item.video ? posterRef : undefined)}
       itemId={item.id}
       className={cn(
         "group/tile relative block min-w-0 overflow-hidden rounded-[6px] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",

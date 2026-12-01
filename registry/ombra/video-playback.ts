@@ -26,17 +26,22 @@ export function retriesMuted(refusal: string, muted: boolean): boolean {
 
 export type VideoState = { shown: boolean };
 
-export type VideoAction = { type: "playback-started" } | { type: "slide-opened" };
+export type VideoAction =
+  | { type: "playback-started" }
+  | { type: "slide-opened" }
+  | { type: "playback-refused" };
 
 /**
  * The video stays transparent over its poster until it first plays, so the morph lands on the
- * poster and never on a blank frame. Without autoplay it shows once its slide opens, so its
- * controls can start it. It then stays shown: a paused frame is what the person left.
+ * poster and never on a blank frame. Without autoplay, or when the browser refuses even muted
+ * playback, it shows once its slide opens, so its controls can start it. It then stays shown:
+ * a paused frame is what the person left.
  */
 export function videoReducer(state: VideoState, action: VideoAction): VideoState {
   switch (action.type) {
     case "playback-started":
     case "slide-opened":
+    case "playback-refused":
       return state.shown ? state : { shown: true };
   }
 }
