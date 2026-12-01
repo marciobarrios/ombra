@@ -179,13 +179,14 @@ function PlayBadge() {
       className="pointer-events-none absolute inset-0 flex items-center justify-center"
     >
       <span className="flex size-11 scale-90 items-center justify-center rounded-full bg-white/90 text-neutral-900 opacity-0 shadow-[0_4px_12px_rgb(0_0_0/0.25)] ring-1 ring-black/5 backdrop-blur-md transition-[opacity,scale] duration-200 ease-out group-hover/tile:scale-100 group-hover/tile:opacity-100 group-focus-visible/tile:scale-100 group-focus-visible/tile:opacity-100 motion-reduce:scale-100 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100">
-        {/* The stroke rounds the triangle's corners; the nudge right centres it optically. */}
-        <svg viewBox="0 0 20 20" className="ml-0.5 size-5" aria-hidden="true">
+        {/* The stroke rounds the triangle's corners. Its box sits 1px right of centre: centred
+            exactly, its weight reads to the left, and centring its area pushes the tip too far. */}
+        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
           <path
-            d="M7 5.2 L15 10 L7 14.8 Z"
+            d="M8 6 L18 12 L8 18 Z"
             fill="currentColor"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="3"
             strokeLinejoin="round"
           />
         </svg>
