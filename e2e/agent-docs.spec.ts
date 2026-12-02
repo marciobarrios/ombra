@@ -120,6 +120,9 @@ const compositions = [
     title: "Reduced motion",
     file: "reduced-motion",
     next: "button",
+    // The second lightbox on the page, the one with the fade engine.
+    region: "Photos, fade",
+    engine: "fade",
   },
 ] as const satisfies readonly {
   path: string;
@@ -131,6 +134,10 @@ const compositions = [
   start?: number;
   /** The items change while the viewer is open, after it moved to the next photo. */
   whileOpen?: "load-more" | "live-feed";
+  /** The region whose first trigger opens the viewer, when the page has more than one. */
+  region?: string;
+  /** The engine the opened viewer runs. */
+  engine?: "fade";
 }[];
 
 /** The item that installs an example, such as `ombra-example-minimal`. */
@@ -432,13 +439,22 @@ test.describe("agent docs", () => {
       await waitForHydratedTrigger(page);
 
       if ("opener" in example) await page.getByRole("button", { name: example.opener }).click();
-      else await page.locator("[data-slot=ombra-trigger]").first().click();
+      else if ("region" in example) {
+        await page
+          .getByRole("region", { name: example.region })
+          .locator("[data-slot=ombra-trigger]")
+          .first()
+          .click();
+      } else await page.locator("[data-slot=ombra-trigger]").first().click();
 
       // The gallery recipe renames its content slot, so find the viewer by its role.
       const content = page.getByRole("dialog");
       const slides = content.locator("[data-slot=ombra-slide]");
 
       await expect(content).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+
+      if ("engine" in example) await expect(content).toHaveAttribute("data-engine", example.engine);
+
       const start = "start" in example ? example.start : 0;
 
       await expect(slides.nth(start)).toHaveAttribute("data-active", "true");

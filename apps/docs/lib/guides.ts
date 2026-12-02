@@ -622,7 +622,7 @@ const liveFeed: Guide = {
           items: [
             "The root knows items by ID, never by position. When the order changes, the viewer stays on the same photo and the counter shows its new position.",
             "When the photo on screen is removed, the viewer moves to the next one, or to the one before it at the end of the feed. Closing then lands on that photo's tile.",
-            "The two buttons in the header stand in for changes from a server, such as a post taken down while someone looks at it. Any change to the array passed as `itemIds` behaves the same.",
+            "The two buttons in the header stand in for changes from a server, such as a post taken down while someone looks at it. A change pushed from your server works the same way, as long as `itemIds`, the triggers and the slides all come from the updated feed.",
             "The page renders the triggers and the slides from the same array, so both follow each change. Remove is disabled on the last photo left.",
           ],
         },
@@ -651,7 +651,7 @@ const reducedMotion: Guide = {
           items: [
             "`morph` on `OmbraRoot` picks the engine for that lightbox. `flip` flies the thumbnail into place and crops or uncrops it on the way; `fade` fades the viewer in over the page and the photo with it.",
             "When the system asks for reduced motion (`prefers-reduced-motion: reduce`), every engine runs `fade`. You do not check the setting yourself.",
-            "Pull to dismiss, zoom and the swipe between photos follow the finger in both, since they are motion the person makes.",
+            "Pull to dismiss and the swipe between photos follow the finger in both, since they are motion the person makes.",
             "Each lightbox is a root of its own, so the two engines sit side by side on one page.",
           ],
         },
