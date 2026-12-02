@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { installation, introduction, quickStart } from "./getting-started";
-import { installCommand } from "./install";
+import { exampleItemName, installCommand } from "./install";
 import { apiGroups } from "./item-surface";
 import type { ApiPart } from "./item-surface";
 import { DOCS_ORIGIN } from "./origin";
@@ -148,6 +148,21 @@ export const anatomy: Guide = {
 
 const photosFile: GuideBlock = { kind: "file", file: "photos.ts" };
 
+/** The registry item that copies an example into a project, with the lightbox it needs. */
+function installSection(example: string): GuideSection {
+  return {
+    id: "install",
+    title: "Install",
+    blocks: [
+      {
+        kind: "text",
+        text: "Add the example to your project. The command copies its source into `components/ombra/examples` and installs the `ombra` item with it. Swap the example's photos for your own.",
+      },
+      { kind: "install", item: exampleItemName(example) },
+    ],
+  };
+}
+
 const sourceNote: GuideBlock = {
   kind: "text",
   text: "The docs app typechecks these files against the registry source, and the demo above renders them. The icons come from `lucide-react`; any icon works.",
@@ -159,6 +174,7 @@ const minimal: Guide = {
   description:
     "The smallest lightbox built from the parts: triggers, the dialog shell, slides, media and a close button.",
   sections: [
+    installSection("minimal"),
     {
       id: "source",
       title: "Source",
@@ -195,6 +211,7 @@ const fullGallery: Guide = {
   description:
     "The minimal lightbox plus zoom, previous and next, a counter, a caption, a thumbnail strip and chrome. This is OmbraGallery written out from the parts.",
   sections: [
+    installSection("full-gallery"),
     {
       id: "source",
       title: "Source",
@@ -237,6 +254,7 @@ const album: Guide = {
   description:
     "One cover opens the whole collection, with the title and every control in a custom header, photos in a picture element, and no zoom or thumbnail strip. This is OmbraAlbum written out from the parts.",
   sections: [
+    installSection("album"),
     {
       id: "source",
       title: "Source",
@@ -267,6 +285,7 @@ const jsxChanges: Guide = {
   description:
     "Moving a control, swapping the image renderer, or leaving out zoom or the thumbnail strip is an edit to your JSX, never a new prop. This example does all four to the full gallery.",
   sections: [
+    installSection("jsx-changes"),
     {
       id: "source",
       title: "Source",
@@ -300,6 +319,7 @@ const controlled: Guide = {
   description:
     "The page holds whether the viewer is open and which photo it shows, through the root's open and activeId props and their callbacks. Buttons outside the lightbox open it on any photo.",
   sections: [
+    installSection("controlled"),
     {
       id: "source",
       title: "Source",
@@ -334,6 +354,7 @@ const video: Guide = {
   description:
     "Photos and videos in one gallery. A video tile shows a play badge, its poster morphs into the viewer, and the video plays once it lands.",
   sections: [
+    installSection("video"),
     {
       id: "source",
       title: "Source",

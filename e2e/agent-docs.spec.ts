@@ -16,8 +16,18 @@ const afterInstall =
 // SAFETY: registry.json is validated against shadcn's schema by `pnpm registry:validate` in CI;
 // these fields are a subset of that schema.
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) as {
-  items: { name: string; title: string; description: string; docs: string }[];
+  items: {
+    name: string;
+    type: string;
+    title: string;
+    description: string;
+    docs: string;
+    files: { path: string }[];
+  }[];
 };
+
+/** The lightbox and its helpers, each with an API page. The docs examples install from theirs. */
+const items = registry.items.filter((item) => item.type !== "registry:example");
 
 const goals = {
   ombra: "Add an Ombra lightbox to my React app.",
@@ -61,6 +71,7 @@ const compositions = [
     // The parent opens the viewer on the second photo from a button outside the lightbox.
     opener: "Open ridge",
   },
+  { path: "/docs/examples/video", title: "Video", file: "video-gallery", next: "button" },
 ] as const satisfies readonly {
   path: string;
   title: string;
@@ -68,6 +79,11 @@ const compositions = [
   next: "keyboard" | "button";
   opener?: string;
 }[];
+
+/** The item that installs an example, such as `ombra-example-minimal`. */
+function exampleItem(path: string): string {
+  return `ombra-example-${path.slice("/docs/examples/".length)}`;
+}
 
 const guidePaths = [
   "/docs/introduction",
@@ -136,13 +152,20 @@ test.describe("agent docs", () => {
     expect(body).toContain(`${origin}/docs.md`);
     expect(body).toContain(afterInstall);
 
-    for (const item of registry.items) {
+    for (const item of items) {
       expect(body).toContain(`${origin}/docs/${item.name}.md`);
       expect(body).toContain(item.description);
       expect(body).toContain(item.docs);
     }
 
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}.md`);
+
+    // Every example item has its docs page, which shows the command that installs it.
+    for (const item of registry.items.filter((entry) => entry.type === "registry:example")) {
+      const example = item.name.slice("ombra-example-".length);
+
+      expect(body).toContain(`${origin}/docs/examples/${example}.md`);
+    }
   });
 
   test("the docs index has a markdown version", async ({ page, request }) => {
@@ -155,7 +178,7 @@ test.describe("agent docs", () => {
       await expect(main.locator(`a[href="${path}"]`)).toHaveCount(1);
     }
 
-    for (const item of registry.items) {
+    for (const item of items) {
       await expect(list.getByRole("link", { name: item.title, exact: true })).toHaveAttribute(
         "href",
         `/docs/${item.name}`,
@@ -173,7 +196,7 @@ test.describe("agent docs", () => {
     expect(body).not.toContain("<button");
     expect(body).not.toContain("<nav");
 
-    for (const item of registry.items) {
+    for (const item of items) {
       expect(body).toContain(item.title);
       expect(body).toContain(item.description);
     }
@@ -181,7 +204,7 @@ test.describe("agent docs", () => {
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}`);
   });
 
-  for (const item of registry.items) {
+  for (const item of items) {
     test(`${item.name} copies a prompt generated from the registry and the example`, async ({
       page,
       browserName,
@@ -275,7 +298,7 @@ test.describe("agent docs", () => {
 
     const markdown = await (await request.get("/docs/installation.md")).text();
 
-    for (const item of registry.items) {
+    for (const item of items) {
       const section = page.getByRole("region", { name: item.name, exact: true });
 
       await expect(section.getByRole("tabpanel", { name: "pnpm" })).toHaveText(
@@ -340,15 +363,25 @@ test.describe("agent docs", () => {
     test(`the ${example.file} example opens, navigates and closes`, async ({ page }) => {
       const source = exampleSource(example.file);
 
+      const item = exampleItem(example.path);
+      const built = await page.request.get(`/r/${item}.json`);
+
+      expect(built.ok(), item).toBe(true);
+      expect((await built.json()).files[0].content.trim()).toBe(source);
+
       await page.goto(example.path);
       await expect(page.getByRole("heading", { level: 1, name: example.title })).toBeVisible();
       await expect(page.locator("pre").filter({ hasText: "export function" })).toHaveText(source);
+      await expect(
+        page.getByRole("region", { name: "Install" }).getByRole("tabpanel", { name: "pnpm" }),
+      ).toHaveText(`pnpm dlx shadcn add ${origin}/r/${item}.json`);
       await waitForHydratedTrigger(page);
 
       if ("opener" in example) await page.getByRole("button", { name: example.opener }).click();
       else await page.locator("[data-slot=ombra-trigger]").first().click();
 
-      const content = page.locator("[data-slot=ombra-content]");
+      // The gallery recipe renames its content slot, so find the viewer by its role.
+      const content = page.getByRole("dialog");
       const slides = content.locator("[data-slot=ombra-slide]");
 
       await expect(content).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
@@ -373,6 +406,7 @@ test.describe("agent docs", () => {
 
       expect(body.startsWith(`# ${example.title}`)).toBe(true);
       expect(body).toContain(source);
+      expect(body).toContain(`npx shadcn add ${origin}/r/${item}.json`);
     });
   }
 });
