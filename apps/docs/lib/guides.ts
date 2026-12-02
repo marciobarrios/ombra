@@ -492,7 +492,7 @@ const bentoAndMosaic: Guide = {
           items: [
             '**The bento** shows `max` tiles, five by default. With more photos than tiles, the last tile dims its photo under a "+N" count and opens the first photo without a tile. `overflowLabel` words its accessible name.',
             "While the viewer is open on a photo without a tile, the overflow tile takes that photo, so the close lands on it. Once closed, it shows the first hidden photo again.",
-            "**The mosaic** fills each row's width with tiles of one height, each in its photo's `frame`, and shows every photo. The last row keeps the target height, set with `--ombra-row-height`. A wide photo alone in a row on a narrow screen stops at one and a half times that height, and its tile crops it.",
+            "**The mosaic** justifies each full row: its tiles share one height and fill the width, each in its photo's `frame`. The last row keeps the target height, set with `--ombra-row-height`, and every photo shows. A wide photo alone in a row on a narrow screen stops at one and a half times that height, and its tile crops it.",
             "Each layout is the child of its own `OmbraGallery`, and each gallery is a lightbox of its own: the viewer moves through all twelve photos from either one.",
           ],
         },
