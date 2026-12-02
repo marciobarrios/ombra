@@ -775,6 +775,134 @@
           "target": "components/ombra/examples/photos.ts"
         }
       ]
+    },
+    {
+      "name": "ombra-example-product-gallery",
+      "type": "registry:example",
+      "title": "Product gallery example",
+      "description": "A product page whose variant switch swaps the gallery's photos, and whose viewer zooms to show the detail.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/product-gallery.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/product-gallery.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-chat-attachments",
+      "type": "registry:example",
+      "title": "Chat attachments example",
+      "description": "Photos in chat message bubbles, inside a scrolling conversation, that open into one viewer for the whole thread.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/chat-attachments.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/chat-attachments.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-article",
+      "type": "registry:example",
+      "title": "Article example",
+      "description": "Inline images in an article's text that open into one shared viewer, in reading order.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/article.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/article.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-listing",
+      "type": "registry:example",
+      "title": "Listing example",
+      "description": "A listing with a large hero photo and a \"Show all photos\" button that reveals the rest in a grid.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/listing.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/listing.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-social-feed",
+      "type": "registry:example",
+      "title": "Social feed example",
+      "description": "A feed of posts, each with its own gallery, so every post's viewer moves through its own photos only.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-bento.json"
+      ],
+      "files": [
+        {
+          "path": "apps/docs/examples/social-feed.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/social-feed.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
     }
   ]
 }

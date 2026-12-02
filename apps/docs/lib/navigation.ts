@@ -6,6 +6,7 @@ import {
   guideMarkdownPath,
   guidePath,
   plannedExamples,
+  productExamples,
   recipes,
   scenarioExamples,
 } from "./guides";
@@ -63,6 +64,11 @@ const groups: readonly NavGroup[] = [
     id: "examples",
     title: "Examples",
     entries: [...scenarioExamples, plannedExamples].map(guideEntry),
+  },
+  {
+    id: "product-scenarios",
+    title: "Product scenarios",
+    entries: productExamples.map(guideEntry),
   },
   {
     id: "guides",

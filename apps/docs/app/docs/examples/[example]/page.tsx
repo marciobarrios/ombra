@@ -3,18 +3,23 @@ import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 
 import { Album } from "../../../../examples/album";
+import { Article } from "../../../../examples/article";
 import { BentoAndMosaic } from "../../../../examples/bento-and-mosaic";
+import { ChatAttachments } from "../../../../examples/chat-attachments";
 import { ControlledLightbox } from "../../../../examples/controlled";
 import { CroppedThumbnails } from "../../../../examples/cropped-thumbnails";
 import { CustomChrome } from "../../../../examples/custom-chrome";
 import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
+import { Listing } from "../../../../examples/listing";
 import { LiveFeed } from "../../../../examples/live-feed";
 import { LoadMore } from "../../../../examples/load-more";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
 import { OutsideControls } from "../../../../examples/outside-controls";
+import { ProductGallery } from "../../../../examples/product-gallery";
 import { ReducedMotion } from "../../../../examples/reduced-motion";
 import { SingleImage } from "../../../../examples/single-image";
+import { SocialFeed } from "../../../../examples/social-feed";
 import { ThumbnailsAndCaptions } from "../../../../examples/thumbnails-and-captions";
 import { VideoGallery } from "../../../../examples/video-gallery";
 import { ViewAllPhotos } from "../../../../examples/view-all-photos";
@@ -63,6 +68,11 @@ const demos = new Map<string, ComponentType>([
   ["load-more", LoadMore],
   ["live-feed", LiveFeed],
   ["reduced-motion", ReducedMotion],
+  ["product-gallery", ProductGallery],
+  ["chat-attachments", ChatAttachments],
+  ["article", Article],
+  ["listing", Listing],
+  ["social-feed", SocialFeed],
 ]);
 
 export function generateStaticParams() {
