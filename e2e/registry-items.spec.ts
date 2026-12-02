@@ -113,12 +113,14 @@ test.describe("registry items", () => {
         const source = readFileSync(join(root, file.path), "utf8");
 
         const imports = [
-          ...source.matchAll(/^import (type )?\{([^}]+)\} from "@\/components\/ombra\/([^"]+)";/gm),
+          ...source.matchAll(
+            /^import (type )?\{([^}]+)\}\s+from\s+"@\/components\/ombra\/([^"]+)";/gm,
+          ),
         ];
 
         // Default and namespace imports would get past the name checks below.
         expect(imports.length, `${item.name}: ${file.path}`).toBe(
-          source.split('from "@/components/ombra/').length - 1,
+          source.match(/from\s+"@\/components\/ombra\//g)?.length ?? 0,
         );
 
         for (const [, type, names, module] of imports) {
