@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 
-import { exampleSource, guideMarkdownPath } from "../../lib/guides";
+import { exampleSource, guideMarkdownPath, guidePath } from "../../lib/guides";
 import type { Guide, GuideBlock } from "../../lib/guides";
 import { ApiPartView } from "./api-part";
-import { CodeBlock, CodePre, linkClassName, panelClassName } from "./code";
+import { CodeBlock, CodePre, panelClassName } from "./code";
+import { DocsArticle } from "./docs-article";
 import { Inline } from "./inline";
 import { ItemInstall } from "./item-install";
+import { PageActions } from "./page-actions";
 
 function Block({ block }: { block: GuideBlock }) {
   switch (block.kind) {
@@ -52,15 +54,13 @@ function Block({ block }: { block: GuideBlock }) {
 /** A guide: title, description, an optional live demo, then its sections. */
 export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
   return (
-    <main>
+    <DocsArticle path={guidePath(guide)} toc={guide.sections}>
       <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
-      <h1 className="font-display mt-4 text-5xl leading-none">{guide.title}</h1>
+      <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
+        {guide.title}
+      </h1>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{guide.description}</p>
-      <p className="mt-4 text-sm">
-        <a href={guideMarkdownPath(guide)} className={`text-foreground/70 ${linkClassName}`}>
-          Markdown
-        </a>
-      </p>
+      <PageActions markdown={guideMarkdownPath(guide)} />
       {demo ? (
         <section aria-labelledby="demo" className="mt-10">
           <h2 id="demo" className="sr-only">
@@ -71,7 +71,7 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
       ) : null}
       {guide.sections.map((section) => (
         <section key={section.id} aria-labelledby={section.id} className="mt-14">
-          <h2 id={section.id} className="font-display text-2xl">
+          <h2 id={section.id} className="font-display scroll-mt-8 text-2xl">
             {section.title}
           </h2>
           <div className="mt-5 flex flex-col gap-5">
@@ -81,6 +81,6 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
           </div>
         </section>
       ))}
-    </main>
+    </DocsArticle>
   );
 }

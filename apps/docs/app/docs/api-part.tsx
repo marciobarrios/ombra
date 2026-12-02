@@ -1,4 +1,5 @@
 import type { ApiHook, ApiPart, ApiTable as ApiTableData } from "../../lib/item-surface";
+import { apiAnchor } from "../../lib/search";
 import { baseSentence } from "../../lib/surface-markdown";
 import { ApiTable } from "./api-table";
 import { InlineCode } from "./code";
@@ -12,11 +13,6 @@ const nameLabel = {
   "Photo fields": "Field",
 } as const satisfies Record<ApiTableData["title"], string>;
 
-/** `OmbraZoomIn` → `ombra-zoom-in`, the part's anchor. */
-function anchorFor(name: string): string {
-  return name.replaceAll(/(?<!^)([A-Z])/g, "-$1").toLowerCase();
-}
-
 function Heading({ id, title }: { id: string; title: string }) {
   return (
     <h4 id={id} className="text-sm font-medium">
@@ -26,7 +22,7 @@ function Heading({ id, title }: { id: string; title: string }) {
 }
 
 function TableSection({ partId, table }: { partId: string; table: ApiTableData }) {
-  const id = `${partId}-${anchorFor(table.title.replace(" ", ""))}`;
+  const id = `${partId}-${apiAnchor(table.title.replace(" ", ""))}`;
   const base = baseSentence(table);
 
   return (
@@ -65,7 +61,7 @@ function HookList({ id, title, hooks }: { id: string; title: string; hooks?: rea
 
 /** One public part: what it renders, its tables, then the attributes and variables it sets. */
 export function ApiPartView({ part }: { part: ApiPart }) {
-  const id = anchorFor(part.name);
+  const id = apiAnchor(part.name);
 
   return (
     <article

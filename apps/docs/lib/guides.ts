@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { images, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
 import { apiGroups } from "./item-surface";
@@ -144,7 +145,7 @@ export const anatomy: Guide = {
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
             "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
             "[Open from another element](/docs/examples/view-all-photos), [outside controls](/docs/examples/outside-controls) and [Next.js modal routes](/docs/examples/modal-routes): the viewer opened, moved and closed from outside it.",
-            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, and the `fade` engine beside `flip`. [Planned examples](/docs/planned-examples) wait on features that have not shipped.",
+            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, and the `fade` engine beside `flip`. [Planned pages](/docs/planned-examples) wait on features that have not shipped.",
           ],
         },
       ],
@@ -778,16 +779,16 @@ export const scenarioExamples: readonly Guide[] = [
   reducedMotion,
 ].map(withInstall);
 
-/** Scenarios that wait on a feature, each linked to the issue that blocks it. */
+/** Examples and guides that wait on a feature, each linked to the issue that blocks it. */
 export const plannedExamples: Guide = {
   slug: "planned-examples",
-  title: "Planned examples",
+  title: "Planned pages",
   description:
-    "Examples that wait on a feature Ombra has not shipped yet. Each links to the issue that blocks it.",
+    "Examples and guides that wait on a feature Ombra has not shipped yet. Each links to the issue that blocks it.",
   sections: [
     {
       id: "planned",
-      title: "Planned",
+      title: "Examples",
       blocks: [
         {
           kind: "list",
@@ -797,6 +798,21 @@ export const plannedExamples: Guide = {
             "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
             "**Deep links without a router**: a history entry per opening, so Back closes the viewer, and the active photo in a URL parameter, with no router. [Next.js modal routes](/docs/examples/modal-routes) does this with the App Router today. Blocked by [MAR-33: history entry and deep links](https://linear.app/marciobarrios/issue/MAR-33).",
             "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. Blocked by [MAR-32: RTL support](https://linear.app/marciobarrios/issue/MAR-32).",
+          ],
+        },
+      ],
+    },
+    {
+      id: "planned-guides",
+      title: "Guides",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**Content Security Policy**: running under a policy that forbids inline styles. Blocked by [MAR-85: work under a strict style CSP](https://linear.app/marciobarrios/issue/MAR-85).",
+            "**Low-end devices and Low Power Mode**: a lighter open and close where a device cannot hold the frame rate. Blocked by [MAR-34: low-end device and Low Power Mode fallback](https://linear.app/marciobarrios/issue/MAR-34).",
+            "**Large galleries**: windowing for galleries of hundreds of photos. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
+            "**Upgrading copied source**: finding out that a newer Ombra exists, and taking it into files you have edited. Blocked by [MAR-89: namespaced registry and upgrade path](https://linear.app/marciobarrios/issue/MAR-89). Until then, [run the add command again with `--overwrite`](/docs/troubleshooting#install).",
           ],
         },
       ],
@@ -997,8 +1013,11 @@ const guides: readonly Guide[] = [
   plannedExamples,
   ...productExamples,
   playground,
+  stateAndLifecycle,
+  images,
   styling,
   behaviour,
+  troubleshooting,
 ];
 
 export function guideBySlug(slug: string): Guide | undefined {

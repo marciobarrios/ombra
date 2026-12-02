@@ -31,8 +31,10 @@ export function GalleryDemo({ item = "ombra" }: { item?: GalleryDemoItem }) {
   const { intro, count } = demos[item];
 
   return (
-    <section className="mt-14">
-      <h2 className="font-display text-2xl">Gallery</h2>
+    <section aria-labelledby="gallery" className="mt-14">
+      <h2 id="gallery" className="font-display scroll-mt-8 text-2xl">
+        Gallery
+      </h2>
       <p className="mt-2 text-sm leading-6 text-foreground/70">{intro}</p>
       <div className="mt-6">
         <OmbraGallery items={photos.slice(0, count)}>

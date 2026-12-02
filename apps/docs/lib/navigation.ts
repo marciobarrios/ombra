@@ -1,3 +1,4 @@
+import { images, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import {
   anatomy,
@@ -73,7 +74,9 @@ const groups: readonly NavGroup[] = [
   {
     id: "guides",
     title: "Guides",
-    entries: [playground, styling, behaviour].map(guideEntry),
+    entries: [stateAndLifecycle, images, styling, behaviour, playground, troubleshooting].map(
+      guideEntry,
+    ),
   },
   {
     id: "api-reference",
