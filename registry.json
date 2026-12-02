@@ -611,6 +611,99 @@
       ]
     },
     {
+      "name": "ombra-example-view-all-photos",
+      "type": "registry:example",
+      "title": "Open from another element example",
+      "description": "A listing with three photo tiles and a \"View all photos\" button that opens the viewer on the first of twelve photos.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/view-all-photos.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/view-all-photos.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-outside-controls",
+      "type": "registry:example",
+      "title": "Outside controls example",
+      "description": "A radio list that selects the active photo and a keyboard shortcut that opens and closes the viewer, both driving a controlled root.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/outside-controls.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/outside-controls.tsx"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-modal-routes",
+      "type": "registry:example",
+      "title": "Next.js modal routes example",
+      "description": "A photo grid whose photos open as intercepted Next.js routes in the viewer, with a full page for each photo's URL opened directly.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and uses the Next.js App Router, so it installs next and belongs in a Next.js app. In a Next.js app it also writes the gallery's routes under app/gallery.",
+      "dependencies": ["lucide-react", "next"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/modal-routes.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/modal-routes.tsx"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        },
+        {
+          "path": "apps/docs/app/examples/modal-routes/layout.tsx",
+          "type": "registry:page",
+          "target": "app/gallery/layout.tsx"
+        },
+        {
+          "path": "apps/docs/app/examples/modal-routes/page.tsx",
+          "type": "registry:page",
+          "target": "app/gallery/page.tsx"
+        },
+        {
+          "path": "apps/docs/app/examples/modal-routes/@modal/default.tsx",
+          "type": "registry:page",
+          "target": "app/gallery/@modal/default.tsx"
+        },
+        {
+          "path": "apps/docs/app/examples/modal-routes/@modal/(.)photo/[id]/page.tsx",
+          "type": "registry:page",
+          "target": "app/gallery/@modal/(.)photo/[id]/page.tsx"
+        },
+        {
+          "path": "apps/docs/app/examples/modal-routes/photo/[id]/page.tsx",
+          "type": "registry:page",
+          "target": "app/gallery/photo/[id]/page.tsx"
+        }
+      ]
+    },
+    {
       "name": "ombra-example-load-more",
       "type": "registry:example",
       "title": "Load more example",

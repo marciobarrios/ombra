@@ -12,14 +12,37 @@ import { JsxChanges } from "../../../../examples/jsx-changes";
 import { LiveFeed } from "../../../../examples/live-feed";
 import { LoadMore } from "../../../../examples/load-more";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
+import { OutsideControls } from "../../../../examples/outside-controls";
 import { ReducedMotion } from "../../../../examples/reduced-motion";
 import { SingleImage } from "../../../../examples/single-image";
 import { ThumbnailsAndCaptions } from "../../../../examples/thumbnails-and-captions";
 import { VideoGallery } from "../../../../examples/video-gallery";
+import { ViewAllPhotos } from "../../../../examples/view-all-photos";
 import { exampleGuide, exampleNames } from "../../../../lib/guides";
+import { linkClassName } from "../../code";
 import { GuidePage } from "../../guide-page";
 
 type ExamplePageProps = PageProps<"/docs/examples/[example]">;
+
+/**
+ * The modal routes example is a folder of routes, at `/examples/modal-routes` outside the docs
+ * layout, so its page frames them.
+ */
+function ModalRoutesDemo() {
+  return (
+    <div className="flex flex-col gap-3">
+      <iframe
+        src="/examples/modal-routes"
+        title="Next.js modal routes demo"
+        loading="lazy"
+        className="h-96 w-full rounded-md sm:h-80"
+      />
+      <a href="/examples/modal-routes" target="_blank" className={`text-sm ${linkClassName}`}>
+        Open the demo in its own tab to see the URL change
+      </a>
+    </div>
+  );
+}
 
 /** The live demo for each example, rendered from the file the page lists. */
 const demos = new Map<string, ComponentType>([
@@ -34,6 +57,9 @@ const demos = new Map<string, ComponentType>([
   ["bento-and-mosaic", BentoAndMosaic],
   ["custom-chrome", CustomChrome],
   ["thumbnails-and-captions", ThumbnailsAndCaptions],
+  ["view-all-photos", ViewAllPhotos],
+  ["outside-controls", OutsideControls],
+  ["modal-routes", ModalRoutesDemo],
   ["load-more", LoadMore],
   ["live-feed", LiveFeed],
   ["reduced-motion", ReducedMotion],

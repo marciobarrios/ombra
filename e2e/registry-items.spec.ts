@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 
-type RegistryFile = { path: string; target?: string };
+type RegistryFile = { path: string; type: string; target?: string };
 
 type RegistryItem = {
   name: string;
@@ -42,6 +42,10 @@ const isExample = (item: RegistryItem) => item.type === "registry:example";
 function importedPath(file: string, specifier: string): string | undefined {
   if (specifier.startsWith(".")) return join(dirname(file), specifier);
 
+  if (specifier.startsWith("@/components/ombra/examples/")) {
+    return `apps/docs/examples/${specifier.slice("@/components/ombra/examples/".length)}`;
+  }
+
   if (specifier.startsWith("@/components/ombra/")) {
     return `registry/ombra/${specifier.slice("@/components/ombra/".length)}`;
   }
@@ -53,11 +57,17 @@ function importedPath(file: string, specifier: string): string | undefined {
 // registry files import each other relatively. These checks keep `shadcn add` compiling.
 test.describe("registry items", () => {
   // A docs example imports the lightbox through the `@/` alias, so it can sit in a folder of its own.
+  // Its Next.js routes are pages, which shadcn writes under `app` in a Next.js project only.
   test("every file installs into one folder", () => {
     for (const item of registry.items) {
       const folder = isExample(item) ? "components/ombra/examples" : "components/ombra";
 
       for (const file of item.files) {
+        if (isExample(item) && file.type === "registry:page") {
+          expect(file.target, `${item.name}: ${file.path}`).toMatch(/^app\/[^/]+\//);
+          continue;
+        }
+
         expect(file.target, `${item.name}: ${file.path}`).toBe(`${folder}/${basename(file.path)}`);
       }
     }
@@ -124,6 +134,9 @@ test.describe("registry items", () => {
         );
 
         for (const [, type, names, module] of imports) {
+          // A route file imports its own example, which the import check above covers.
+          if (module!.startsWith("examples/")) continue;
+
           for (const name of names!.split(",").map((entry) => entry.trim())) {
             if (name === "") continue;
 

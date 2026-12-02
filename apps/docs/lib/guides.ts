@@ -20,7 +20,10 @@ export type GuideBlock =
   | { kind: "text"; text: string }
   | { kind: "list"; items: readonly string[] }
   | { kind: "tree"; text: string }
-  /** A file under `apps/docs/examples`, shown with its name or the path a reader would save it at. */
+  /**
+   * A file under `apps/docs/examples`, shown with its name or the path a reader would save it
+   * at. A route file the docs frame is a path from there into `apps/docs/app`.
+   */
   | { kind: "file"; file: string; title?: string }
   /** The shadcn command that installs a registry item. */
   | { kind: "install"; item: string }
@@ -140,6 +143,7 @@ export const anatomy: Guide = {
             "[Video](/docs/examples/video): photos and videos in one gallery, with a play badge and autoplay once the viewer opens.",
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
             "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
+            "[Open from another element](/docs/examples/view-all-photos), [outside controls](/docs/examples/outside-controls) and [Next.js modal routes](/docs/examples/modal-routes): the viewer opened, moved and closed from outside it.",
             "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, and the `fade` engine beside `flip`. [Planned examples](/docs/planned-examples) wait on features that have not shipped.",
           ],
         },
@@ -564,14 +568,113 @@ const thumbnailsAndCaptions: Guide = {
   ],
 };
 
-/** Common layouts, each ready to install. */
-export const layoutExamples: readonly Guide[] = [
-  singleImage,
-  croppedThumbnails,
-  bentoAndMosaic,
-  customChrome,
-  thumbnailsAndCaptions,
-].map(withInstall);
+const viewAllPhotos: Guide = {
+  slug: "examples/view-all-photos",
+  title: "Open from another element",
+  description:
+    'A listing shows three of its twelve photos, and a "View all photos" button that is not a thumbnail opens the viewer on the first one.',
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "view-all-photos.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "The button is a plain `<button>`, not an `OmbraTrigger`. It sets `open` and `activeId` on the root, which the page controls, so the viewer opens on the first photo.",
+            "An opening with no pressed trigger morphs from the active photo's trigger when the page has one, as here. With none, it fades in.",
+            "The close lands on the thumbnail of the photo on screen. Nine of the twelve photos have no tile, so closing on one of those fades out, and focus goes back to the nearest trigger.",
+            "The thumbnail strip reaches every photo, including the ones the listing leaves out.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const outsideControls: Guide = {
+  slug: "examples/outside-controls",
+  title: "Outside controls",
+  description:
+    "A list beside the photos selects the active one, and a keyboard shortcut opens and closes the viewer on it. The page holds both values; the viewer follows.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "outside-controls.tsx" }, photosFile],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "The radio list sets `activeId`, and the selected tile shows a ring. The root keeps no copy, so the list and the viewer always agree.",
+            "V opens the viewer on the selected photo, and V again closes it. The shortcut changes `open` from an `onKeyDown` on the demo and another on `OmbraContent`, so it only listens while focus is in the list, the photos or the viewer. It ignores a V typed into a field or pressed with a modifier.",
+            "In the viewer, previous, next and the arrow keys ask for another photo through `onActiveIdChange`. The page accepts, so after a close the list shows the photo you ended on.",
+            "Escape, the close button and a pull ask through `onOpenChange`, the same request the shortcut answers itself.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** The route files, at the paths a reader saves them under in their app. */
+const routeFile = (route: string): GuideBlock => ({
+  kind: "file",
+  file: `../app/examples/modal-routes/${route}`,
+  title: `app/gallery/${route}`,
+});
+
+const modalRoutes: Guide = {
+  slug: "examples/modal-routes",
+  title: "Next.js modal routes",
+  description:
+    "Each photo has its own URL. From the grid it opens in the viewer as an intercepted route; opened directly, the same URL renders the photo's full page.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [
+        {
+          kind: "text",
+          text: `${typecheckNote} The example belongs in a Next.js App Router app, where the command also writes the route files under \`app/gallery\`. Rename the folder as you like; the components read it from the URL. The demo above frames the same files, served at \`/examples/modal-routes\`.`,
+        },
+        { kind: "file", file: "modal-routes.tsx" },
+        photosFile,
+        routeFile("layout.tsx"),
+        routeFile("page.tsx"),
+        routeFile("@modal/default.tsx"),
+        routeFile("@modal/(.)photo/[id]/page.tsx"),
+        routeFile("photo/[id]/page.tsx"),
+      ],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Each tile is an `OmbraTrigger` rendered as a Next.js `Link`, so it has a real URL: a press pushes it, and a middle click opens the full page in a new tab.",
+            "`@modal/(.)photo/[id]` intercepts that navigation from the grid, so the grid stays on screen. The route renders nothing: the layout reads the slot with `useSelectedLayoutSegments` and opens the viewer on its photo.",
+            "The viewer lives in the layout, not in the intercepted route, so it is still there to morph back once Back has removed the route.",
+            "Previous and next replace the URL rather than push it, so one Back closes the viewer from any photo. Escape, the close button and a pull go back.",
+            "A URL opened directly, reloaded or shared skips the interception and renders `photo/[id]`, the photo's own page.",
+            "With Cache Components on, Next.js prerenders the intercepted route before it knows the photo, so anything that reads the URL above it, `PhotoRoutes` included, needs a `Suspense` boundary. The layout has one; a component of yours that reads the URL in a parent layout needs one too.",
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 const loadMore: Guide = {
   slug: "examples/load-more",
@@ -660,8 +763,20 @@ const reducedMotion: Guide = {
   ],
 };
 
-/** Data and media, each ready to install. */
-export const dataExamples: readonly Guide[] = [loadMore, liveFeed, reducedMotion].map(withInstall);
+/** Common layouts, the viewer driven from outside it, and photos that change, each ready to install. */
+export const scenarioExamples: readonly Guide[] = [
+  singleImage,
+  croppedThumbnails,
+  bentoAndMosaic,
+  customChrome,
+  thumbnailsAndCaptions,
+  viewAllPhotos,
+  outsideControls,
+  modalRoutes,
+  loadMore,
+  liveFeed,
+  reducedMotion,
+].map(withInstall);
 
 /** Scenarios that wait on a feature, each linked to the issue that blocks it. */
 export const plannedExamples: Guide = {
@@ -680,6 +795,7 @@ export const plannedExamples: Guide = {
             "**Large gallery with windowing**: hundreds of photos, with only the slides near the active one mounted. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
             "**Next.js Image with blur placeholders and unknown sizes**: `next/image` triggers and slides, and photos whose size is not known before they load. Blocked by [MAR-216: a Next.js Image recipe](https://linear.app/marciobarrios/issue/MAR-216) and [MAR-38: unknown sizes and other edge cases](https://linear.app/marciobarrios/issue/MAR-38).",
             "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
+            "**Deep links without a router**: a history entry per opening, so Back closes the viewer, and the active photo in a URL parameter, with no router. [Next.js modal routes](/docs/examples/modal-routes) does this with the App Router today. Blocked by [MAR-33: history entry and deep links](https://linear.app/marciobarrios/issue/MAR-33).",
             "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. Blocked by [MAR-32: RTL support](https://linear.app/marciobarrios/issue/MAR-32).",
           ],
         },
@@ -792,8 +908,7 @@ const guides: readonly Guide[] = [
   apiReference,
   ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
   recipes,
-  ...layoutExamples,
-  ...dataExamples,
+  ...scenarioExamples,
   plannedExamples,
   playground,
   styling,
@@ -825,7 +940,7 @@ export function guideMarkdownPath(guide: Guide): string {
 
 const sources = new Map<string, string>();
 
-/** A file under `apps/docs/examples`, read once per server. */
+/** A file under `apps/docs/examples`, or a path from there, read once per server. */
 export function exampleSource(file: string): string {
   const cached = sources.get(file);
 
