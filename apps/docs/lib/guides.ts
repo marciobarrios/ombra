@@ -160,13 +160,18 @@ function withInstall(guide: Guide): Guide {
 
   if (!item) throw new Error(`No registry item ${name} for /docs/${guide.slug}`);
 
+  const { directory, dependencies } = itemContents(item);
+  const installs = ["the `ombra` item", ...dependencies.map((entry) => `\`${entry}\``)];
+  const last = installs.pop();
+  const installed = installs.length > 0 ? `${installs.join(", ")} and ${last}` : last;
+
   const install: GuideSection = {
     id: "install",
     title: "Install",
     blocks: [
       {
         kind: "text",
-        text: `Add the example to your project. The command copies its source into \`${itemContents(item).directory}\` and installs the \`ombra\` item with it. Its media are files on this site, so swap them for your own.`,
+        text: `Add the example to your project. The command copies its source into \`${directory}\` and installs ${installed} with it. Its media are files on this site, so swap them for your own.`,
       },
       { kind: "install", item: name },
     ],
