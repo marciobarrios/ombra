@@ -147,11 +147,9 @@ async function checkItem(item: RegistryItem, origin: string): Promise<void> {
     }
 
     if (item.type !== "registry:example") {
-      mkdirSync(path.join(dir, "src/usage"));
-      cpSync(
-        path.join(examples, `${item.name}.tsx`),
-        path.join(dir, "src/usage", `${item.name}.tsx`),
-      );
+      const usage = path.join(dir, "src/usage");
+      mkdirSync(usage);
+      cpSync(path.join(examples, `${item.name}.tsx`), path.join(usage, `${item.name}.tsx`));
     }
 
     for (const alias of Object.keys(compilers)) {

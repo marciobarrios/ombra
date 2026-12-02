@@ -16,14 +16,7 @@ const afterInstall =
 // SAFETY: registry.json is validated against shadcn's schema by `pnpm registry:validate` in CI;
 // these fields are a subset of that schema.
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) as {
-  items: {
-    name: string;
-    type: string;
-    title: string;
-    description: string;
-    docs: string;
-    files: { path: string }[];
-  }[];
+  items: { name: string; type: string; title: string; description: string; docs: string }[];
 };
 
 /** The lightbox and its helpers, each with an API page. The docs examples install from theirs. */
