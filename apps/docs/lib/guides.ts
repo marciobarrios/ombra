@@ -869,7 +869,7 @@ export const productExamples: readonly Guide[] = [
     [
       "The hero is the first item's `OmbraGalleryTile`. The button sits beside it, not inside it, so the trigger holds only its photo.",
       "The button reveals a grid of the other photos, with `aria-expanded` and `aria-controls` on it. The reveal lives in `useReducer`, with the actions `show-all-pressed` and `show-fewer-pressed`.",
-      "The viewer moves through every photo whether the grid shows or not, because `itemIds` lists them all. Closed from a photo with no tile on the page, it fades out instead of morphing.",
+      "The viewer moves through every photo whether the grid shows or not, because `items` lists them all. Closed from a photo with no tile on the page, it fades out instead of morphing.",
     ],
   ),
   scenario(
