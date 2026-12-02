@@ -1,0 +1,329 @@
+import type { Guide } from "./guides";
+
+/**
+ * Guides for one concern each: state and lifecycle, images, and troubleshooting. Each page
+ * documents only shipped behaviour; what waits on a feature links to its issue.
+ */
+
+export const stateAndLifecycle: Guide = {
+  slug: "state",
+  title: "State and lifecycle",
+  description:
+    "Who holds the open state and the active photo, how the viewer asks to change them, how it opens from code, and where focus goes.",
+  sections: [
+    {
+      id: "uncontrolled",
+      title: "Uncontrolled by default",
+      blocks: [
+        {
+          kind: "text",
+          text: "Left alone, `OmbraRoot` holds both values itself: whether the viewer is open, and which item it shows. `defaultOpen` and `defaultActiveId` set where they start. `onOpenChange` and `onActiveIdChange` still report every change, so a page can follow along without owning anything.",
+        },
+        {
+          kind: "text",
+          text: "`OmbraGallery` and `OmbraAlbum` take the same props and pass them to their root.",
+        },
+      ],
+    },
+    {
+      id: "controlled",
+      title: "Controlled",
+      blocks: [
+        {
+          kind: "text",
+          text: "Pass `open`, `activeId` or both to hold them in your own state. Each one is controlled on its own: a page can own the active item and leave open and close to the viewer.",
+        },
+        {
+          kind: "list",
+          items: [
+            "**The viewer asks, the parent decides.** A trigger press, a swipe, an arrow key or a close calls `onOpenChange` or `onActiveIdChange`. Nothing changes until the prop does. Ignore a request to refuse it.",
+            "**A parent may answer late.** A request made from a trigger is kept for about a second, so a parent that writes the active item to the URL and reads it back still opens the viewer. Silence past that is a refusal.",
+            "**Refusing the item refuses the open.** With `activeId` controlled and `open` not, pressing a trigger first asks for its item. The viewer opens only once the parent selects that item, so it never shows a photo the parent declined.",
+            "**A closing viewer already counts as closed.** `onOpenChange(false)` fires when the close starts, and `open` should turn false then. The viewer stays mounted until its close lands.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Write the two values as one piece of state with a reducer, as the [controlled state](/docs/examples/controlled) example does. The viewer's requests become events, and buttons of your own add more.",
+        },
+      ],
+    },
+    {
+      id: "programmatic-open",
+      title: "Opening from code",
+      blocks: [
+        {
+          kind: "text",
+          text: "Control `open` and set it to true, with `activeId` naming the item to open on. A button outside the lightbox can do it in one event, as [open from another element](/docs/examples/view-all-photos) and [outside controls](/docs/examples/outside-controls) show.",
+        },
+        {
+          kind: "list",
+          items: [
+            "**The item needs a trigger on the page.** The viewer opens from that item's `OmbraTrigger`, and its focus returns there. While no trigger for the item is mounted, the open waits, and it starts on the first render that has one.",
+            "**A trigger without an image fades.** A text button wrapped in `OmbraTrigger` opens the viewer with a fade, because there is no thumbnail to fly from. So does a thumbnail mostly cut off by a scroll container.",
+            "**`defaultOpen`** opens the viewer once, on `defaultActiveId` or the first item, as soon as the items have registered.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "phases",
+      title: "Phases",
+      blocks: [
+        {
+          kind: "text",
+          text: "The viewer moves through four phases: `closed`, `opening`, `open` and `closing`. A close during an opening, or a press on a trigger during a close, turns the morph around from the frame on screen, so a phase can go back as well as forward.",
+        },
+        {
+          kind: "list",
+          items: [
+            "`useOmbraState()` returns `open`, `phase`, `activeId`, `index` and `itemIds`. `open` is true while the viewer is mounted: opening, open or closing. Use it for titles, captions and announcements you render around the parts.",
+            "`data-phase` on `OmbraContent` reports the same phase for CSS: `[data-phase=closing] .caption { opacity: 0 }`.",
+            "With no viewer mounted, such as a root with triggers and no `OmbraPortal`, the phases still advance at once, so the state stays truthful.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "items",
+      title: "Items and registration",
+      blocks: [
+        {
+          kind: "text",
+          text: "`itemIds` is the collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns from `itemIds` what it can open on. Each `OmbraTrigger`, `OmbraSlide` and `OmbraThumbnail` names its item with `itemId`. [Anatomy](/docs/anatomy#item-ids) covers why the IDs are strings, not indices.",
+        },
+        {
+          kind: "list",
+          items: [
+            "**Changing the collection.** Add, remove or reorder `itemIds` while the viewer is open. The open photo stays open wherever it moves.",
+            "**Removing the open photo.** The viewer moves to its neighbour and reports it through `onActiveIdChange`. A controlled parent can pick another item in the same update instead.",
+            "**Emptying the collection.** The viewer closes.",
+            "**An unknown ID.** A trigger, `activeId` or `defaultActiveId` that names no item in `itemIds` does nothing, and logs a warning in development.",
+            "**A duplicate ID.** The first one counts, and a warning names it in development.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "focus",
+      title: "Focus",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**On open**, focus goes to the first enabled `OmbraClose`, without scrolling the page. With no enabled close button, it goes to the dialog itself. Pass `initialFocus` to `OmbraContent` to choose another element.",
+            "**On close**, focus returns to the trigger of the photo on screen, even after navigating, not the one that was pressed. With that trigger gone, it goes to the nearest trigger still rendered. Pass `finalFocus` to `OmbraContent` to choose another element.",
+            "**The active trigger** carries `aria-expanded` while the viewer is open, and it follows navigation.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const images: Guide = {
+  slug: "images",
+  title: "Images",
+  description:
+    "What the thumbnail and the full-size photo need, how sharper files load, and what happens while a photo is loading or fails.",
+  sections: [
+    {
+      id: "two-images",
+      title: "Two images per photo",
+      blocks: [
+        {
+          kind: "text",
+          text: "Each photo appears twice: a thumbnail inside its `OmbraTrigger` on the page, and the full-size media inside `OmbraMedia` in a slide. The morph flies from the one to the other, so the two need to show the same picture at the same aspect ratio.",
+        },
+        {
+          kind: "list",
+          items: [
+            "**The thumbnail** is the first `<img>` inside the trigger, or the element you pass as `mediaRef`. Give it a size in CSS and `object-fit: cover`. [What the trigger image needs](/docs/behaviour#trigger-image) lists the rest.",
+            "**The full-size media** is any image renderer inside `OmbraMedia`: a native `<img>`, a `<picture>`, or Next.js `Image`. The first `<img>` inside is the one Ombra watches.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "sizes",
+      title: "Width and height",
+      blocks: [
+        {
+          kind: "text",
+          text: "Give `OmbraMedia` the photo's intrinsic `width` and `height`. Any unit works if the two share the photo's ratio. They do three jobs:",
+        },
+        {
+          kind: "list",
+          items: [
+            "They reserve the media's box before the file loads, so the open morph has somewhere to land.",
+            "They set the crop the morph starts from, as `object-fit: cover` would crop the photo into the thumbnail's box.",
+            "Zoom stops where the media shows at this `width`, its natural size, unless `OmbraZoom` has a `maxScale`.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Without them, the media takes the image's natural size once it loads, and stays transparent until then, so it never paints at a guessed size and jumps. Fuller support for photos whose size is unknown is planned in [MAR-38](https://linear.app/marciobarrios/issue/MAR-38).",
+        },
+      ],
+    },
+    {
+      id: "slide-image",
+      title: "The slide's image",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            '**`alt=""` on the image, `aria-label` on the slide.** The slide is what assistive technology announces, so the name is read once.',
+            "**`draggable={false}`.** A mouse drag on the photo is a swipe or a pull, not the browser's image drag.",
+            '**`srcset` with `sizes="100vw"`.** The browser picks a file for the fitted photo. The first zoom past the fitted size raises `sizes` to the magnified width, so the browser fetches a sharper file.',
+            "**A `<picture>` with `<source>` elements** works the same way; the album recipe uses one.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "loading",
+      title: "Loading and decoding",
+      blocks: [
+        {
+          kind: "text",
+          text: "Every slide mounts when the viewer opens, so the browser starts loading each slide's image then. The morph covers the wait:",
+        },
+        {
+          kind: "list",
+          items: [
+            "The open morph flies the thumbnail, which has already loaded. Once it lands, the image under it shows the thumbnail's decoded file until its own has decoded, so the photo never flashes blank.",
+            "A slide a swipe reaches while its image is still loading does the same: the decoded thumbnail first, then the full-size file.",
+            "`OmbraGallery` decodes the full-size files itself: the active photo first, then one on each side. On a connection that asks to save data, or a 2G one, it decodes only the active photo.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Rendering only the slides near the active one, for galleries of hundreds of photos, is planned in [MAR-57](https://linear.app/marciobarrios/issue/MAR-57).",
+        },
+      ],
+    },
+    {
+      id: "errors",
+      title: "Failed images",
+      blocks: [
+        {
+          kind: "text",
+          text: "`OmbraMedia` sets `data-status` to `loading`, `loaded` or `error` from the first `<img>` inside it. A failed image keeps its box and the viewer stays usable, so style a fallback on `[data-status=error]`: a pattern, an icon, or a message in your own words.",
+        },
+      ],
+    },
+    {
+      id: "nextjs-image",
+      title: "Next.js Image",
+      blocks: [
+        {
+          kind: "text",
+          text: "`next/image` renders an `<img>`, so it works as a trigger's thumbnail and inside `OmbraMedia`. Pass the photo's `width` and `height` to both `Image` and `OmbraMedia`, and `sizes=\"100vw\"` on the slide's. A recipe with blur placeholders is planned in [MAR-216](https://linear.app/marciobarrios/issue/MAR-216).",
+        },
+      ],
+    },
+    {
+      id: "video",
+      title: "Video",
+      blocks: [
+        {
+          kind: "text",
+          text: "A slide can hold a video over a poster image with `OmbraVideo`. The poster is what the morph flies. The [video](/docs/examples/video) example mixes photos and videos in one gallery.",
+        },
+      ],
+    },
+  ],
+};
+
+export const troubleshooting: Guide = {
+  slug: "troubleshooting",
+  title: "Troubleshooting",
+  description:
+    "Fixes for the problems people hit most: imports that fail, styles that are missing, warnings in the console, a viewer that will not open or fades instead of morphing, and server rendering.",
+  sections: [
+    {
+      id: "install",
+      title: "Install and imports",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**`shadcn add` asks for `components.json`.** Run `npx shadcn init` once in the project, then add the item again.",
+            "**`@/components/ombra/…` cannot be found.** The examples import through shadcn's default `@/` alias. If your project names its alias differently, change the imports in your own files. The Ombra files import each other by relative path, so keep them together in one directory.",
+            "**A type error in a copied file.** The registry typechecks with TypeScript 5, 6 and 7, without `@types/node`. Check that your project uses React 19 types, and [open an issue](https://github.com/marciobarrios/ombra/issues) with the error if it persists.",
+            "**Taking a newer version.** Run the add command again with `--overwrite` and review the diff in version control. Your own edits to the files show up there too.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "styles",
+      title: "Missing styles",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            '**The parts render unstyled.** Tailwind generates only the classes it finds in the files it scans. It scans your project by default, but not a folder outside it, such as a package in a monorepo. Add that folder to your global CSS: `@source "../packages/ui/components/ombra";`.',
+            "**The pulled viewer does not shrink, or the controls never hide.** Those rules live in your global CSS, not in classes. `shadcn add` writes them into the stylesheet that `components.json` names under `tailwind.css`. If that file is not the one your app loads, copy the rules from [Global CSS](/docs/styling#global-css).",
+            '**The sheet does not scale while pulled.** The rule targets `[data-slot="ombra-sheet"]`. Wrap the content\'s children in an element with that attribute.',
+            "**The viewer's colours do not match the page.** The viewer takes `--color-background` and `--color-foreground`. Set `--ombra-surface` and `--ombra-ink` to give it others; see [Light and dark themes](/docs/styling#themes).",
+          ],
+        },
+      ],
+    },
+    {
+      id: "errors",
+      title: "Errors and warnings",
+      blocks: [
+        {
+          kind: "text",
+          text: "Ombra throws when a part is rendered where it cannot work, and warns in development when an ID does not match:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**`Ombra parts must be rendered inside <OmbraRoot>.`** A trigger, the portal or a control sits outside the root. Move it inside, or move the root up the tree.",
+            "**`<OmbraMedia> must be rendered inside <OmbraSlide>.`** The same holds for `OmbraZoom` and `OmbraVideo`: each one belongs to the slide around it.",
+            "**`a gallery layout must render inside OmbraGallery.`** `OmbraBento`, `OmbraMosaic`, `OmbraMasonry` and `OmbraGalleryGrid` read the gallery's items. Render them as its children.",
+            '**`nothing is registered as "…", so it cannot open.`** A trigger names an item missing from `itemIds`. Check that both use the same ID.',
+            '**`activeId "…" matches no registered item.`** The same, for `activeId` or `defaultActiveId`. The viewer shows the first item instead.',
+            '**`more than one item is registered as "…".`** Two items share an ID. Give each a unique, stable one, such as its database ID.',
+            "**`more than one <OmbraSlides> is mounted in one root.`** Render one track per root. A second gallery needs a root of its own.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "opening",
+      title: "Opening and closing",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**A trigger press does nothing.** With `open` controlled, the parent has to set it from `onOpenChange`. With `activeId` controlled, the parent has to accept the item from `onActiveIdChange` first. See [Controlled](/docs/state#controlled).",
+            "**Opening from code does nothing.** The viewer opens only on an item whose `OmbraTrigger` is on the page, and waits until one is. See [Opening from code](/docs/state#programmatic-open).",
+            "**The viewer fades instead of morphing.** The trigger of the photo on screen is gone, cut off by a scroll container, or has no image inside it. Reduced motion and the `fade` engine fade too. See [What the trigger image needs](/docs/behaviour#trigger-image).",
+            "**The morph starts from the wrong crop.** The thumbnail uses a fit other than `object-fit: cover`, or a file cropped to another ratio than the `width` and `height` given to `OmbraMedia`.",
+            "**The morph starts or lands in the wrong place.** An ancestor of the thumbnail is transformed or animating, or clips it with `overflow: hidden`. Round the image itself rather than a clipping wrapper.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "server-rendering",
+      title: "Server rendering",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            '**Every Ombra file starts with `"use client"`,** so a Server Component can render the parts directly, as long as every prop it passes can be serialised.',
+            '**Callbacks and hooks need a client component.** `onOpenChange`, `onActiveIdChange`, a `render` function and `useOmbraState()` cannot cross from the server. Put the lightbox in a file of your own that starts with `"use client"`, as every example here does.',
+            "**The server renders only the triggers.** The viewer mounts on open, so a closed lightbox adds no dialog markup to the page.",
+            "**Deep links with the App Router** work through intercepting routes; see [Next.js modal routes](/docs/examples/modal-routes).",
+          ],
+        },
+      ],
+    },
+  ],
+};

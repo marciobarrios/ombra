@@ -217,8 +217,11 @@ const guidePaths = [
   "/docs/api",
   "/docs/recipes",
   "/docs/playground",
+  "/docs/state",
+  "/docs/images",
   "/docs/styling",
   "/docs/behaviour",
+  "/docs/troubleshooting",
   "/docs/planned-examples",
   ...compositions.map((example) => example.path),
 ];
@@ -327,6 +330,35 @@ test.describe("agent docs", () => {
     }
 
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}`);
+  });
+
+  test("the search opens a section, and the page links the pages around it", async ({ page }) => {
+    await page.goto("/docs/introduction");
+
+    const search = page.getByRole("dialog", { name: "Search docs" });
+
+    // A press before hydration does nothing, so press until the dialog opens.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Search docs" }).click();
+      await expect(search).toBeVisible({ timeout: 1000 });
+    }).toPass();
+
+    await search.getByRole("combobox", { name: "Search docs" }).fill("opening from code");
+    await search.getByRole("option", { name: /^Opening from code/ }).click();
+
+    await expect(page).toHaveURL(/\/docs\/state#programmatic-open$/);
+    await expect(search).toBeHidden();
+
+    const pager = page.getByRole("navigation", { name: "Previous and next page" });
+
+    await expect(pager.getByRole("link", { name: /^Previous/ })).toHaveAttribute(
+      "href",
+      "/docs/examples/social-feed",
+    );
+    await expect(pager.getByRole("link", { name: /^Next/ })).toHaveAttribute(
+      "href",
+      "/docs/images",
+    );
   });
 
   for (const item of items) {

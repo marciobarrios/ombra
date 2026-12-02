@@ -48,9 +48,11 @@ function EntryList({
 
 export default function DocsIndexPage() {
   return (
-    <main>
+    <main className="max-w-3xl">
       <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
-      <h1 className="font-display mt-4 text-5xl leading-none">Ombra docs</h1>
+      <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
+        Ombra docs
+      </h1>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{DOCS_INTRO}</p>
       {docsNavigation().map((group) => (
         <EntryList key={group.id} id={group.id} title={group.title} entries={group.entries} />

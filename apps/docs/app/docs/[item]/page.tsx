@@ -16,6 +16,9 @@ import {
   panelHeaderClassName,
 } from "../code";
 import { CopyButton } from "../copy-button";
+import { DocsArticle } from "../docs-article";
+import type { TocEntry } from "../on-this-page";
+import { PageActions } from "../page-actions";
 import { GalleryDemo, hasGalleryDemo } from "../gallery-demo";
 import { ItemInstall } from "../item-install";
 
@@ -47,7 +50,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="mt-14">
-      <h2 id={id} className="font-display text-2xl">
+      <h2 id={id} className="font-display scroll-mt-8 text-2xl">
         {title}
       </h2>
       {intro ? <p className="mt-2 text-sm leading-6 text-foreground/70">{intro}</p> : null}
@@ -62,7 +65,7 @@ function Section({
  */
 function PromptPanel({ doc }: { doc: ItemDoc }) {
   return (
-    <section aria-labelledby="prompt" className={`mt-10 ${panelClassName}`}>
+    <section aria-labelledby="prompt" className={`mt-10 scroll-mt-8 ${panelClassName}`}>
       <div className={`${panelHeaderClassName} flex-wrap py-2`}>
         <div className="flex min-w-0 items-center gap-2 pl-1">
           <Sparkles aria-hidden="true" className="size-4 shrink-0 text-brand" />
@@ -104,6 +107,27 @@ function PromptPanel({ doc }: { doc: ItemDoc }) {
 
 const nameColumn = { Props: "Prop", Parameters: "Parameter", "Item fields": "Field" } as const;
 
+function apiListId(title: keyof typeof nameColumn): string {
+  return title.toLowerCase().replace(" ", "-");
+}
+
+/** The page's sections in order, for its table of contents. */
+function tocFor(doc: ItemDoc): TocEntry[] {
+  const lists = ([doc.propsTitle, "Item fields"] as const).flatMap((title) =>
+    (title === "Item fields" ? doc.fields : doc.props).length > 0
+      ? [{ id: apiListId(title), title }]
+      : [],
+  );
+
+  return [
+    { id: "prompt", title: "Prompt" },
+    { id: "installation", title: "Installation" },
+    { id: "usage", title: "Usage" },
+    ...lists,
+    ...(hasGalleryDemo(doc.name) ? [{ id: "gallery", title: "Gallery" }] : []),
+  ];
+}
+
 function ApiList({
   title,
   entries,
@@ -114,7 +138,7 @@ function ApiList({
   if (entries.length === 0) return null;
 
   return (
-    <Section id={title.toLowerCase().replace(" ", "-")} title={title}>
+    <Section id={apiListId(title)} title={title}>
       <ApiTable nameLabel={nameColumn[title]} entries={entries} />
     </Section>
   );
@@ -127,10 +151,13 @@ export default async function ItemDocsPage({ params }: ItemPageProps) {
   if (!doc) notFound();
 
   return (
-    <main>
+    <DocsArticle path={`/docs/${doc.name}`} toc={tocFor(doc)}>
       <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
-      <h1 className="font-display mt-4 text-5xl leading-none">{doc.title}</h1>
+      <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
+        {doc.title}
+      </h1>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{doc.description}</p>
+      <PageActions markdown={doc.markdownPath} />
       <PromptPanel doc={doc} />
       <Section
         id="installation"
@@ -149,6 +176,6 @@ export default async function ItemDocsPage({ params }: ItemPageProps) {
       <ApiList title={doc.propsTitle} entries={doc.props} />
       <ApiList title="Item fields" entries={doc.fields} />
       {hasGalleryDemo(doc.name) ? <GalleryDemo item={doc.name} /> : null}
-    </main>
+    </DocsArticle>
   );
 }
