@@ -139,6 +139,7 @@ export const anatomy: Guide = {
             "[Controlled state](/docs/examples/controlled): `open` and the active item held by the page around the lightbox.",
             "[Video](/docs/examples/video): photos and videos in one gallery, with a play badge and autoplay once the viewer opens.",
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
+            "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
           ],
         },
       ],
@@ -401,6 +402,174 @@ const video: Guide = {
   ],
 };
 
+const landscapesFile: GuideBlock = { kind: "file", file: "landscapes.ts" };
+
+const singleImage: Guide = {
+  slug: "examples/single-image",
+  title: "Single image",
+  description:
+    "One photo, such as an article hero, that opens into a viewer of its own. There is nowhere to go from it, so the viewer has no previous, next or thumbnail strip.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "single-image.tsx" }],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "`itemIds` holds one ID, and one `OmbraTrigger` opens it. The trigger crops the photo to the article's shape; the viewer shows all of it.",
+            "The viewer keeps what a single photo needs: close, `OmbraZoom` and the caption. The arrow keys and a sideways swipe have nowhere to go, so leaving out previous, next and the strip loses nothing.",
+            "`aria-label` on `OmbraContent` names the dialog after the photo, and `OmbraCaption` describes it. The image inside has empty `alt`, so the name is not read twice.",
+            "Each single photo on a page gets its own `OmbraRoot`: a second hero, or an avatar, is a second root with its own ID.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const croppedThumbnails: Guide = {
+  slug: "examples/cropped-thumbnails",
+  title: "Cropped thumbnails",
+  description:
+    "Square grid tiles that open landscape and portrait photos at their full shape. The crop belongs to the tile; the viewer always shows the whole photo.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [
+        {
+          kind: "text",
+          text: "The docs app typechecks these files against the registry source, and the demo above renders them.",
+        },
+        { kind: "file", file: "cropped-thumbnails.tsx" },
+        landscapesFile,
+        photosFile,
+      ],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Each tile is an `OmbraGalleryTile` with `aspect-square`, and its image covers the square. The road and the falls are portrait; the rest are landscape.",
+            "The morph flies the visible square and uncrops it on the way, so a portrait photo grows taller than its tile and a landscape one wider. On close it crops back into the square it left.",
+            "The grid is a layout of its own: `useOmbraGalleryItems()` reads the gallery's items and renders a tile for each, in item order. `OmbraGallery` still provides the viewer.",
+            "`frame` sets a tile's shape in the gallery's built-in layouts. A layout of your own decides its tiles' shape itself, as this one does.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const bentoAndMosaic: Guide = {
+  slug: "examples/bento-and-mosaic",
+  title: "Bento and mosaic",
+  description:
+    'Twelve photos twice: as a bento of five tiles whose last one reads "+8", and as a justified mosaic that shows them all.',
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [
+        {
+          kind: "text",
+          text: "The docs app typechecks these files against the registry source, and the demo above renders them. The example installs the `ombra-bento` and `ombra-mosaic` layouts with it.",
+        },
+        { kind: "file", file: "bento-and-mosaic.tsx" },
+        landscapesFile,
+        photosFile,
+      ],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            '**The bento** shows `max` tiles, five by default. With more photos than tiles, the last tile dims its photo under a "+N" count and opens the first photo without a tile. `overflowLabel` words its accessible name.',
+            "While the viewer is open on a photo without a tile, the overflow tile takes that photo, so the close lands on it. Once closed, it shows the first hidden photo again.",
+            "**The mosaic** fills the width with rows of equal height, each tile in its photo's `frame`, so nothing is cropped or left out. `--ombra-row-height` sets the target height.",
+            "Each layout is the child of its own `OmbraGallery`, and each gallery is a lightbox of its own: the viewer moves through all twelve photos from either one.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const customChrome: Guide = {
+  slug: "examples/custom-chrome",
+  title: "Custom chrome",
+  description:
+    "A viewer whose header reads the album's title and the count, with every control in one bar at the bottom and no thumbnail strip.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "custom-chrome.tsx" }, landscapesFile, photosFile],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "The header holds `OmbraTitle`, which names the dialog, and `OmbraCounter`, worded with a function child as `3 / 12`. It holds no buttons.",
+            "Previous, zoom out, zoom in, next and close sit in one pill at the bottom, within reach of a thumb. Each control works wherever it renders inside `OmbraContent`.",
+            "Both bars are `OmbraChrome`, so a tap on the photo hides them and a second tap shows them.",
+            "There is no `OmbraThumbnails`. Leaving it out is the whole change; nothing else refers to it.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const thumbnailsAndCaptions: Guide = {
+  slug: "examples/thumbnails-and-captions",
+  title: "Thumbnails and captions",
+  description:
+    "Captioned tiles on the page, and a viewer with the photo's caption, a counter and a thumbnail strip under the photo.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [
+        sourceNote,
+        { kind: "file", file: "thumbnails-and-captions.tsx" },
+        landscapesFile,
+        photosFile,
+      ],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Each tile is a `figure` whose `figcaption` sits outside the trigger, so only the photo morphs.",
+            "`OmbraCaption` shows the active photo's caption, read through `useOmbraState()`, and is the dialog's description. It holds one line and cuts a longer caption with an ellipsis.",
+            "`OmbraThumbnails` keeps the active thumbnail in view and snaps once the thumbnails overflow it. Each `OmbraThumbnail` here is wider than the default square, set with a class.",
+            "The caption, the count and the strip share one `OmbraChrome`, so a tap on the photo hides them together.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const recipes: Guide = {
   slug: "recipes",
   title: "Recipes",
@@ -505,6 +674,9 @@ const guides: readonly Guide[] = [
   apiReference,
   ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
   recipes,
+  ...[singleImage, croppedThumbnails, bentoAndMosaic, customChrome, thumbnailsAndCaptions].map(
+    withInstall,
+  ),
   playground,
   styling,
   behaviour,

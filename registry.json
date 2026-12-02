@@ -487,6 +487,128 @@
           "target": "components/ombra/examples/video-gallery.tsx"
         }
       ]
+    },
+    {
+      "name": "ombra-example-single-image",
+      "type": "registry:example",
+      "title": "Single image example",
+      "description": "One photo, such as an article hero, that opens into a viewer with zoom and a caption and no previous, next or thumbnail strip.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/single-image.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/single-image.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-cropped-thumbnails",
+      "type": "registry:example",
+      "title": "Cropped thumbnails example",
+      "description": "A grid of square tiles that open landscape and portrait photos at their full shape.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/cropped-thumbnails.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/cropped-thumbnails.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-bento-and-mosaic",
+      "type": "registry:example",
+      "title": "Bento and mosaic example",
+      "description": "The same photos as a bento with a \"+N\" overflow tile and as a justified mosaic.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-bento.json",
+        "https://www.useombra.dev/r/ombra-mosaic.json"
+      ],
+      "files": [
+        {
+          "path": "apps/docs/examples/bento-and-mosaic.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/bento-and-mosaic.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-custom-chrome",
+      "type": "registry:example",
+      "title": "Custom chrome example",
+      "description": "A viewer with the title and counter in its header, every control in one bar at the bottom, and no thumbnail strip.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/custom-chrome.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/custom-chrome.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-thumbnails-and-captions",
+      "type": "registry:example",
+      "title": "Thumbnails and captions example",
+      "description": "Captioned tiles that open a viewer with the caption, a counter and a thumbnail strip under the photo.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/thumbnails-and-captions.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/thumbnails-and-captions.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
+        }
+      ]
     }
   ]
 }

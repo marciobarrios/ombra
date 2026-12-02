@@ -58,6 +58,17 @@ const groups: readonly NavGroup[] = [
     ].map(guideEntry),
   },
   {
+    id: "examples",
+    title: "Examples",
+    entries: [
+      "single-image",
+      "cropped-thumbnails",
+      "bento-and-mosaic",
+      "custom-chrome",
+      "thumbnails-and-captions",
+    ].map((name) => guideEntry(exampleGuide(name))),
+  },
+  {
     id: "guides",
     title: "Guides",
     entries: [playground, styling, behaviour].map(guideEntry),

@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 
 import { Album } from "../../../../examples/album";
+import { BentoAndMosaic } from "../../../../examples/bento-and-mosaic";
 import { ControlledLightbox } from "../../../../examples/controlled";
+import { CroppedThumbnails } from "../../../../examples/cropped-thumbnails";
+import { CustomChrome } from "../../../../examples/custom-chrome";
 import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
+import { SingleImage } from "../../../../examples/single-image";
+import { ThumbnailsAndCaptions } from "../../../../examples/thumbnails-and-captions";
 import { VideoGallery } from "../../../../examples/video-gallery";
 import { exampleGuide, exampleNames } from "../../../../lib/guides";
 import { GuidePage } from "../../guide-page";
@@ -28,6 +33,16 @@ function demoFor(example: string): ComponentType | undefined {
       return ControlledLightbox;
     case "video":
       return VideoGallery;
+    case "single-image":
+      return SingleImage;
+    case "cropped-thumbnails":
+      return CroppedThumbnails;
+    case "bento-and-mosaic":
+      return BentoAndMosaic;
+    case "custom-chrome":
+      return CustomChrome;
+    case "thumbnails-and-captions":
+      return ThumbnailsAndCaptions;
     default:
       return undefined;
   }

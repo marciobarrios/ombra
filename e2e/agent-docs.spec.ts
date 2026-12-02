@@ -65,11 +65,42 @@ const compositions = [
     opener: "Open ridge",
   },
   { path: "/docs/examples/video", title: "Video", file: "video-gallery", next: "button" },
+  // One photo: there is no next one to go to.
+  {
+    path: "/docs/examples/single-image",
+    title: "Single image",
+    file: "single-image",
+    next: "none",
+  },
+  {
+    path: "/docs/examples/cropped-thumbnails",
+    title: "Cropped thumbnails",
+    file: "cropped-thumbnails",
+    next: "button",
+  },
+  {
+    path: "/docs/examples/bento-and-mosaic",
+    title: "Bento and mosaic",
+    file: "bento-and-mosaic",
+    next: "button",
+  },
+  {
+    path: "/docs/examples/custom-chrome",
+    title: "Custom chrome",
+    file: "custom-chrome",
+    next: "button",
+  },
+  {
+    path: "/docs/examples/thumbnails-and-captions",
+    title: "Thumbnails and captions",
+    file: "thumbnails-and-captions",
+    next: "button",
+  },
 ] as const satisfies readonly {
   path: string;
   title: string;
   file: string;
-  next: "keyboard" | "button";
+  next: "keyboard" | "button" | "none";
   opener?: string;
 }[];
 
@@ -383,10 +414,19 @@ test.describe("agent docs", () => {
 
       await expect(slides.nth(start)).toHaveAttribute("data-active", "true");
 
-      if (example.next === "button") await page.getByRole("button", { name: "Next photo" }).click();
-      else await page.keyboard.press("ArrowRight");
+      if (example.next === "none") {
+        await expect(slides).toHaveCount(1);
+        await expect(content.getByRole("button", { name: "Next photo" })).toHaveCount(0);
+      } else {
+        if (example.next === "button") {
+          await page.getByRole("button", { name: "Next photo" }).click();
+        } else {
+          await page.keyboard.press("ArrowRight");
+        }
 
-      await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
+        await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
+      }
+
       await page.keyboard.press("Escape");
       await expect(content).toHaveCount(0);
 
