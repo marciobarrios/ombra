@@ -1,6 +1,7 @@
 /**
  * Runs each registry item's install snippet in a fresh consumer project, then typechecks the
- * installed files and the item's docs example with TypeScript 5, 6 and 7.
+ * installed files and the item's docs example with TypeScript 5, 6 and 7. An example item is
+ * its own docs example.
  *
  * The snippet is `shadcn add <origin>/r/<item>.json`. Here the origin is a local server for a
  * fresh `shadcn build`, and the consumer mirrors create-vite's React template: no `@types/node`,
@@ -30,13 +31,7 @@ const examples = path.join(root, "apps/docs/examples");
 /** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
 const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
 
-/** Extra docs examples to typecheck per item, besides `examples/<item>.tsx`. */
-const extraExamples = new Map([
-  // The quick start's lightbox, built from the parts.
-  ["ombra", ["minimal-lightbox.tsx", "photos.ts"]],
-]);
-
-type RegistryItem = { name: string; files: { path: string; target: string }[] };
+type RegistryItem = { name: string; type: string; files: { path: string; target: string }[] };
 
 /** What the consumer's config files hold. */
 type JsonValue = string | number | boolean | readonly JsonValue[] | { [key: string]: JsonValue };
@@ -143,11 +138,10 @@ async function checkItem(item: RegistryItem, origin: string): Promise<void> {
       if (!existsSync(installed)) throw new Error(`${file.target} was not installed`);
     }
 
-    const usage = path.join(dir, "src/usage");
-    mkdirSync(usage);
-
-    for (const file of [`${item.name}.tsx`, ...(extraExamples.get(item.name) ?? [])]) {
-      cpSync(path.join(examples, file), path.join(usage, file));
+    if (item.type !== "registry:example") {
+      const usage = path.join(dir, "src/usage");
+      mkdirSync(usage);
+      cpSync(path.join(examples, `${item.name}.tsx`), path.join(usage, `${item.name}.tsx`));
     }
 
     for (const alias of Object.keys(compilers)) {

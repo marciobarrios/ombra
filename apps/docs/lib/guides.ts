@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { installation, introduction, quickStart } from "./getting-started";
-import { installCommand } from "./install";
+import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
 import { apiGroups } from "./item-surface";
 import type { ApiPart } from "./item-surface";
 import { DOCS_ORIGIN } from "./origin";
@@ -147,6 +147,38 @@ export const anatomy: Guide = {
 };
 
 const photosFile: GuideBlock = { kind: "file", file: "photos.ts" };
+
+const EXAMPLES = "examples/";
+
+/**
+ * An example page, opened by the command that installs it. The page names its item, so an
+ * example without one fails the build.
+ */
+function withInstall(guide: Guide): Guide {
+  const name = exampleItemName(guide.slug.slice(EXAMPLES.length));
+  const item = registryItem(name);
+
+  if (!item) throw new Error(`No registry item ${name} for /docs/${guide.slug}`);
+
+  const { directory, dependencies } = itemContents(item);
+  const installs = ["the `ombra` item", ...dependencies.map((entry) => `\`${entry}\``)];
+  const last = installs.pop();
+  const installed = installs.length > 0 ? `${installs.join(", ")} and ${last}` : last;
+
+  const install: GuideSection = {
+    id: "install",
+    title: "Install",
+    blocks: [
+      {
+        kind: "text",
+        text: `Add the example to your project. The command copies its source into \`${directory}\` and installs ${installed} with it. Its media are files on this site, so swap them for your own.`,
+      },
+      { kind: "install", item: name },
+    ],
+  };
+
+  return { ...guide, sections: [install, ...guide.sections] };
+}
 
 const sourceNote: GuideBlock = {
   kind: "text",
@@ -471,19 +503,12 @@ const guides: readonly Guide[] = [
   quickStart,
   anatomy,
   apiReference,
-  minimal,
-  fullGallery,
-  album,
-  jsxChanges,
-  controlled,
-  video,
+  ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
   recipes,
   playground,
   styling,
   behaviour,
 ];
-
-const EXAMPLES = "examples/";
 
 export function guideBySlug(slug: string): Guide | undefined {
   return guides.find((guide) => guide.slug === slug);

@@ -9,8 +9,14 @@ export type ItemName = RegistryItem["name"];
 
 export type InstallCommand = { manager: "pnpm" | "npm" | "yarn" | "bun"; command: string };
 
+/** The lightbox and its helpers. The docs examples install as items too, from their own pages. */
 export function registryItems(): readonly RegistryItem[] {
-  return registry.items;
+  return registry.items.filter((item) => item.type !== "registry:example");
+}
+
+/** The item that installs the docs example at `/docs/examples/<example>`. */
+export function exampleItemName(example: string): string {
+  return `ombra-example-${example}`;
 }
 
 export function registryItem(name: string): RegistryItem | undefined {

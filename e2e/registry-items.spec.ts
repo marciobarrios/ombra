@@ -9,6 +9,7 @@ type RegistryFile = { path: string; target?: string };
 
 type RegistryItem = {
   name: string;
+  type: string;
   title?: string;
   description?: string;
   docs?: string;
@@ -35,22 +36,36 @@ const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) a
 
 const core = registry.items.find((item) => item.name === "ombra");
 
+const isExample = (item: RegistryItem) => item.type === "registry:example";
+
+/** Where an import lands in the repo: a relative path, or a registry file by its `@/` alias. */
+function importedPath(file: string, specifier: string): string | undefined {
+  if (specifier.startsWith(".")) return join(dirname(file), specifier);
+
+  if (specifier.startsWith("@/components/ombra/")) {
+    return `registry/ombra/${specifier.slice("@/components/ombra/".length)}`;
+  }
+
+  return undefined;
+}
+
 // shadcn places files by type (components/, lib/, hooks/) unless they have a target, and the
 // registry files import each other relatively. These checks keep `shadcn add` compiling.
 test.describe("registry items", () => {
+  // A docs example imports the lightbox through the `@/` alias, so it can sit in a folder of its own.
   test("every file installs into one folder", () => {
     for (const item of registry.items) {
+      const folder = isExample(item) ? "components/ombra/examples" : "components/ombra";
+
       for (const file of item.files) {
-        expect(file.target, `${item.name}: ${file.path}`).toBe(
-          `components/ombra/${basename(file.path)}`,
-        );
+        expect(file.target, `${item.name}: ${file.path}`).toBe(`${folder}/${basename(file.path)}`);
       }
     }
   });
 
   // A layout item imports the core item's files, which `shadcn add` installs through its
-  // registry dependency on that item's URL.
-  test("every relative import is in the same item or an Ombra item it depends on", () => {
+  // registry dependency on that item's URL. A docs example does the same through the `@/` alias.
+  test("every Ombra import is in the same item or an Ombra item it depends on", () => {
     for (const item of registry.items) {
       const dependencies = registry.items.filter((other) =>
         item.registryDependencies?.includes(`https://www.useombra.dev/r/${other.name}.json`),
@@ -63,8 +78,11 @@ test.describe("registry items", () => {
       for (const file of item.files) {
         const source = readFileSync(join(root, file.path), "utf8");
 
-        for (const [, specifier] of source.matchAll(/from "(\.[^"]+)"/g)) {
-          const resolved = join(dirname(file.path), specifier!);
+        for (const [, specifier] of source.matchAll(/from "([^"]+)"/g)) {
+          const resolved = importedPath(file.path, specifier!);
+
+          if (resolved === undefined) continue;
+
           const found = [".ts", ".tsx"].some((ext) => shipped.has(resolved + ext));
           expect(found, `${item.name}: ${file.path} imports ${specifier}`).toBe(true);
         }
@@ -72,10 +90,55 @@ test.describe("registry items", () => {
     }
   });
 
+  // The docs examples draw their icons with lucide-react, and one renders Next.js Image.
   test("npm dependencies stay Base UI and cn", () => {
     for (const item of registry.items) {
+      const allowed = isExample(item)
+        ? ["@base-ui/react", "cn", "lucide-react", "next"]
+        : ["@base-ui/react", "cn"];
+
       for (const dependency of item.dependencies ?? []) {
-        expect(["@base-ui/react", "cn"]).toContain(dependency);
+        expect(allowed, item.name).toContain(dependency);
+      }
+    }
+  });
+
+  // A value is a documented part from the file it names. A type is one the API reference uses.
+  test("the docs examples import only public parts", () => {
+    const parts = listApiParts();
+    const surface = JSON.stringify(parts);
+
+    for (const item of registry.items.filter(isExample)) {
+      for (const file of item.files) {
+        const source = readFileSync(join(root, file.path), "utf8");
+
+        const imports = [
+          ...source.matchAll(
+            /^import (type )?\{([^}]+)\}\s+from\s+"@\/components\/ombra\/([^"]+)";/gm,
+          ),
+        ];
+
+        // Default and namespace imports would get past the name checks below.
+        expect(imports.length, `${item.name}: ${file.path}`).toBe(
+          source.match(/from\s+"@\/components\/ombra\//g)?.length ?? 0,
+        );
+
+        for (const [, type, names, module] of imports) {
+          for (const name of names!.split(",").map((entry) => entry.trim())) {
+            if (name === "") continue;
+
+            const where = `${item.name}: ${name} from ${module}`;
+
+            if (type) {
+              expect(new RegExp(`\\b${name}\\b`).test(surface), where).toBe(true);
+              continue;
+            }
+
+            const part = parts.find((entry) => entry.name === name);
+
+            expect(part?.file.replace(/\.tsx?$/, ""), where).toBe(module);
+          }
+        }
       }
     }
   });
