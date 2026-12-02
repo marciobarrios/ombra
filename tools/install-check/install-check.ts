@@ -1,7 +1,7 @@
 /**
  * Runs each registry item's install snippet in a fresh consumer project, then typechecks the
  * installed files and the item's docs example with TypeScript 5, 6 and 7. An example item is
- * its own docs example. Pass item names to check only those.
+ * its own docs example.
  *
  * The snippet is `shadcn add <origin>/r/<item>.json`. Here the origin is a local server for a
  * fresh `shadcn build`, and the consumer mirrors create-vite's React template: no `@types/node`,
@@ -41,14 +41,6 @@ type JsonValue = string | number | boolean | readonly JsonValue[] | { [key: stri
 const registry = JSON.parse(readFileSync(path.join(root, "registry.json"), "utf8")) as {
   items: RegistryItem[];
 };
-
-const only = process.argv.slice(2);
-
-const items =
-  only.length > 0 ? registry.items.filter((item) => only.includes(item.name)) : registry.items;
-
-if (items.length < only.length)
-  throw new Error(`Not every item is in registry.json: ${only.join(", ")}`);
 
 function run(command: string, args: readonly string[], cwd: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -187,7 +179,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address() as AddressInfo;
 
 try {
-  for (const item of items) await checkItem(item, `http://127.0.0.1:${port}`);
+  for (const item of registry.items) await checkItem(item, `http://127.0.0.1:${port}`);
 } finally {
   server.close();
   rmSync(out, { recursive: true, force: true });

@@ -103,24 +103,38 @@ test.describe("registry items", () => {
     }
   });
 
+  // A value is a documented part from the file it names. A type is one the API reference uses.
   test("the docs examples import only public parts", () => {
     const parts = listApiParts();
+    const surface = JSON.stringify(parts);
 
     for (const item of registry.items.filter(isExample)) {
       for (const file of item.files) {
         const source = readFileSync(join(root, file.path), "utf8");
 
-        for (const [, names, module] of source.matchAll(
-          /^import \{([^}]+)\} from "@\/components\/ombra\/([^"]+)";/gm,
-        )) {
+        const imports = [
+          ...source.matchAll(/^import (type )?\{([^}]+)\} from "@\/components\/ombra\/([^"]+)";/gm),
+        ];
+
+        // Default and namespace imports would get past the name checks below.
+        expect(imports.length, `${item.name}: ${file.path}`).toBe(
+          source.split('from "@/components/ombra/').length - 1,
+        );
+
+        for (const [, type, names, module] of imports) {
           for (const name of names!.split(",").map((entry) => entry.trim())) {
             if (name === "") continue;
 
+            const where = `${item.name}: ${name} from ${module}`;
+
+            if (type) {
+              expect(new RegExp(`\\b${name}\\b`).test(surface), where).toBe(true);
+              continue;
+            }
+
             const part = parts.find((entry) => entry.name === name);
 
-            expect(part?.file.replace(/\.tsx?$/, ""), `${item.name}: ${name} from ${module}`).toBe(
-              module,
-            );
+            expect(part?.file.replace(/\.tsx?$/, ""), where).toBe(module);
           }
         }
       }

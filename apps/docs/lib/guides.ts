@@ -166,7 +166,7 @@ function withInstall(guide: Guide): Guide {
     blocks: [
       {
         kind: "text",
-        text: `Add the example to your project. The command copies its source into \`${itemContents(item).directory}\` and installs the \`ombra\` item with it. Swap the example's photos for your own.`,
+        text: `Add the example to your project. The command copies its source into \`${itemContents(item).directory}\` and installs the \`ombra\` item with it. Its media are files on this site, so swap them for your own.`,
       },
       { kind: "install", item: name },
     ],
