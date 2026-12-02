@@ -19,6 +19,7 @@
       }
     ],
     "paths": {
+      "@/components/ombra/examples/*": ["./examples/*"],
       "@/components/ombra/*": ["../../registry/ombra/*"],
       "@/*": ["./*"]
     }

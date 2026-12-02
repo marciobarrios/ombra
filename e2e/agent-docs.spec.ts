@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 import { landscapes } from "../apps/docs/examples/landscapes";
+import { photos as examplePhotos } from "../apps/docs/examples/photos";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -63,7 +64,7 @@ const compositions = [
     file: "controlled",
     next: "button",
     // The parent opens the viewer on the second photo from a button outside the lightbox.
-    opener: "Open ridge",
+    open: (page) => page.getByRole("button", { name: "Open ridge" }).click(),
     start: 1,
   },
   { path: "/docs/examples/video", title: "Video", file: "video-gallery", next: "button" },
@@ -86,7 +87,7 @@ const compositions = [
     file: "bento-and-mosaic",
     next: "button",
     // The "+8" tile opens the first of the eight photos without a tile.
-    opener: "Show 8 more landscapes",
+    open: (page) => page.getByRole("button", { name: "Show 8 more landscapes" }).click(),
     start: 4,
   },
   {
@@ -124,13 +125,46 @@ const compositions = [
     region: "Photos, fade",
     engine: "fade",
   },
+  // A button that is not a trigger opens the viewer on the first photo.
+  {
+    path: "/docs/examples/view-all-photos",
+    title: "Open from another element",
+    file: "view-all-photos",
+    next: "button",
+    open: (page) => page.getByRole("button", { name: "View all 12 photos" }).click(),
+  },
+  // The list selects the second photo, and the V shortcut opens the viewer on it and closes it.
+  {
+    path: "/docs/examples/outside-controls",
+    title: "Outside controls",
+    file: "outside-controls",
+    next: "button",
+    open: async (page) => {
+      await page.getByRole("radio", { name: "ridge" }).check();
+      await page.keyboard.press("v");
+    },
+    close: (page) => page.keyboard.press("v"),
+    start: 1,
+  },
+  // Each photo is a URL: the viewer opens as an intercepted route and closes by going back.
+  {
+    path: "/docs/examples/modal-routes",
+    title: "Next.js modal routes",
+    file: "modal-routes",
+    next: "button",
+    // The docs page frames the routes, which run outside the docs layout.
+    demo: "/examples/modal-routes",
+  },
 ] as const satisfies readonly {
   path: string;
   title: string;
   file: string;
   next: "keyboard" | "button" | "thumbnail" | "none";
-  opener?: string;
-  /** The slide an opener starts on. */
+  /** Opens the viewer some other way than the first trigger. */
+  open?: (page: Page) => Promise<void>;
+  /** Closes the viewer some other way than Escape. */
+  close?: (page: Page) => Promise<void>;
+  /** The slide that opening starts on. */
   start?: number;
   /** The items change while the viewer is open, after it moved to the next photo. */
   whileOpen?: "load-more" | "live-feed";
@@ -138,6 +172,8 @@ const compositions = [
   region?: string;
   /** The engine the opened viewer runs. */
   engine?: "fade";
+  /** Routes the docs page frames: the open photo is in their URL, and opened directly it is a page. */
+  demo?: string;
 }[];
 
 /** The item that installs an example, such as `ombra-example-minimal`. */
@@ -432,13 +468,18 @@ test.describe("agent docs", () => {
 
       await page.goto(example.path);
       await expect(page.getByRole("heading", { level: 1, name: example.title })).toBeVisible();
-      await expect(page.locator("pre").filter({ hasText: "export function" })).toHaveText(source);
+      await expect(page.locator("pre").filter({ hasText: "export function" }).first()).toHaveText(
+        source,
+      );
       await expect(
         page.getByRole("region", { name: "Install" }).getByRole("tabpanel", { name: "pnpm" }),
       ).toHaveText(`pnpm dlx shadcn add ${origin}/r/${item}.json`);
+
+      if ("demo" in example) await page.goto(example.demo);
+
       await waitForHydratedTrigger(page);
 
-      if ("opener" in example) await page.getByRole("button", { name: example.opener }).click();
+      if ("open" in example) await example.open(page);
       else if ("region" in example) {
         await page
           .getByRole("region", { name: example.region })
@@ -478,6 +519,10 @@ test.describe("agent docs", () => {
 
         await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
 
+        if ("demo" in example) {
+          await expect(page).toHaveURL(`${example.demo}/photo/${examplePhotos[start + 1]!.id}`);
+        }
+
         // The caption follows the photo on screen.
         if (example.next === "thumbnail") {
           await expect(content.locator("[data-slot=ombra-caption]")).toHaveText(
@@ -511,8 +556,17 @@ test.describe("agent docs", () => {
         await expect(counter).toHaveText("11 / 11");
       }
 
-      await page.keyboard.press("Escape");
+      if ("close" in example) await example.close(page);
+      else await page.keyboard.press("Escape");
+
       await expect(content).toHaveCount(0);
+
+      if ("demo" in example) {
+        await expect(page).toHaveURL(example.demo);
+        await page.goto(`${example.demo}/photo/${examplePhotos[0]!.id}`);
+        await expect(page.getByRole("link", { name: "All photos" })).toBeVisible();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
 
       const markdown = await page.request.get(`${example.path}.md`);
 

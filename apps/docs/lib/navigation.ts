@@ -5,10 +5,9 @@ import {
   exampleGuide,
   guideMarkdownPath,
   guidePath,
-  dataExamples,
-  layoutExamples,
   plannedExamples,
   recipes,
+  scenarioExamples,
 } from "./guides";
 import type { Guide } from "./guides";
 import { registryItems } from "./install";
@@ -63,7 +62,7 @@ const groups: readonly NavGroup[] = [
   {
     id: "examples",
     title: "Examples",
-    entries: [...layoutExamples, ...dataExamples, plannedExamples].map(guideEntry),
+    entries: [...scenarioExamples, plannedExamples].map(guideEntry),
   },
   {
     id: "guides",
