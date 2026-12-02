@@ -804,6 +804,91 @@ export const plannedExamples: Guide = {
   ],
 };
 
+/** A product scenario's page: its source, at `examples/<slug>.tsx`, and what it shows. */
+function scenario(
+  slug: string,
+  title: string,
+  description: string,
+  shows: readonly string[],
+  sourceNote: GuideBlock = plainSourceNote,
+): Guide {
+  return {
+    slug: `${EXAMPLES}${slug}`,
+    title,
+    description,
+    sections: [
+      {
+        id: "source",
+        title: "Source",
+        blocks: [sourceNote, { kind: "file", file: `${slug}.tsx` }, ...landscapeFiles],
+      },
+      { id: "what-this-shows", title: "What this shows", blocks: [{ kind: "list", items: shows }] },
+    ],
+  };
+}
+
+/** Whole product pages, each built on the gallery recipe with a layout of its own. */
+export const productExamples: readonly Guide[] = [
+  scenario(
+    "product-gallery",
+    "Product gallery",
+    "A product page whose variant switch swaps the set of photos. The viewer zooms, so a shopper can check the detail.",
+    [
+      "Each variant holds its own items. Choosing one passes the other set to `OmbraGallery`, and the page, the viewer and the slides follow it. Build each set once, so a variant shown before gets the same items back.",
+      "The layout reads the variant's items with `useOmbraGalleryItems()`: the first is a large `OmbraGalleryTile`, the rest a row of smaller ones. Every tile is a trigger.",
+      "The gallery's viewer wraps each photo in `OmbraZoom`: pinch, double-tap or the zoom buttons magnify it, up to the photo's natural size.",
+      "The variant is a radio group in `useReducer`, with the action named after what happened: `variant-chosen`.",
+    ],
+  ),
+  scenario(
+    "chat-attachments",
+    "Chat attachments",
+    "Photos in message bubbles inside a scrolling conversation. Every attachment opens one viewer that moves through the whole thread.",
+    [
+      "One `OmbraGallery` holds the conversation, and its items are every attachment in the order it was sent, so the viewer moves from one message's photos to the next.",
+      "The messages scroll inside their own container. `flex-col-reverse` starts it at the newest message without any script.",
+      "The close lands on the bubble of the photo on screen. If that bubble has scrolled out of view, the viewer scrolls the conversation to it first; if it still cannot show it, the viewer fades out instead of flying to the wrong place.",
+      "A bubble lays out one photo wide and two or three as squares. Each is an `OmbraGalleryTile`, cropped by the bubble; the viewer shows the whole photo.",
+      "`thumbnails={false}` leaves out the strip, which would repeat the thread.",
+    ],
+  ),
+  scenario(
+    "article",
+    "Article",
+    "Images inline in an article's text, each opening the same viewer, which moves through them in reading order.",
+    [
+      "The article is the child of one `OmbraGallery`, so every image in it is a trigger of the same viewer. The items list the photos in reading order, which is the order the viewer moves through.",
+      "Each image is a `figure` whose `figcaption` sits outside the trigger, so only the photo morphs. A wide photo, a pair and a floated portrait each crop the photo to the text; the viewer shows all of it.",
+      "`thumbnails={false}` leaves out the strip. Previous, next and the counter are enough for a few photos.",
+    ],
+  ),
+  scenario(
+    "listing",
+    "Listing",
+    'A listing with one large hero photo and a "Show all photos" button that reveals the rest in a grid under it.',
+    [
+      "The hero is the first item's `OmbraGalleryTile`. The button sits beside it, not inside it, so the trigger holds only its photo.",
+      "The button reveals a grid of the other photos, with `aria-expanded` and `aria-controls` on it. The reveal lives in `useReducer`, with the actions `show-all-pressed` and `show-fewer-pressed`.",
+      "The viewer moves through every photo whether the grid shows or not, because `itemIds` lists them all. Closed from a photo with no tile on the page, it fades out instead of morphing.",
+    ],
+  ),
+  scenario(
+    "social-feed",
+    "Social feed",
+    "Several posts on one page, each with its own gallery. A post's viewer moves through that post's photos only.",
+    [
+      "Each post renders its own `OmbraGallery`, and so its own `OmbraRoot`. The roots know nothing of each other: opening one post's photos never shows another post's.",
+      "Item IDs only need to be unique within a root. Here they are unique across the page too, which keeps a photo's trigger and slide easy to find.",
+      'Each post lays out its photos with `OmbraBento`. `max={4}` caps a post at four tiles: the third post has six photos, so its fourth tile reads "+3" and opens the first photo without a tile, and that post\'s viewer still moves through all six.',
+      "A post with one photo has nowhere to go: its viewer leaves out the thumbnail strip, and previous and next stay disabled.",
+    ],
+    {
+      kind: "text",
+      text: `${typecheckNote} The example installs the \`ombra-bento\` layout with it.`,
+    },
+  ),
+].map(withInstall);
+
 export const recipes: Guide = {
   slug: "recipes",
   title: "Recipes",
@@ -910,6 +995,7 @@ const guides: readonly Guide[] = [
   recipes,
   ...scenarioExamples,
   plannedExamples,
+  ...productExamples,
   playground,
   styling,
   behaviour,

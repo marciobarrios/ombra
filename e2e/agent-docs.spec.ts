@@ -155,6 +155,30 @@ const compositions = [
     // The docs page frames the routes, which run outside the docs layout.
     demo: "/examples/modal-routes",
   },
+  {
+    path: "/docs/examples/product-gallery",
+    title: "Product gallery",
+    file: "product-gallery",
+    next: "button",
+    // The other variant swaps the photos, so the viewer opens on its first one.
+    variant: { label: "Peaks", first: "Snowy peaks under the Milky Way" },
+  },
+  {
+    path: "/docs/examples/chat-attachments",
+    title: "Chat attachments",
+    file: "chat-attachments",
+    next: "button",
+  },
+  { path: "/docs/examples/article", title: "Article", file: "article", next: "button" },
+  { path: "/docs/examples/listing", title: "Listing", file: "listing", next: "button" },
+  // The first post's viewer holds its three photos and none of the other posts'.
+  {
+    path: "/docs/examples/social-feed",
+    title: "Social feed",
+    file: "social-feed",
+    next: "button",
+    slides: 3,
+  },
 ] as const satisfies readonly {
   path: string;
   title: string;
@@ -174,6 +198,10 @@ const compositions = [
   engine?: "fade";
   /** Routes the docs page frames: the open photo is in their URL, and opened directly it is a page. */
   demo?: string;
+  /** A variant to choose before opening, and the photo the viewer then opens on. */
+  variant?: { label: string; first: string };
+  /** How many slides the opened viewer holds. */
+  slides?: number;
 }[];
 
 /** The item that installs an example, such as `ombra-example-minimal`. */
@@ -479,6 +507,10 @@ test.describe("agent docs", () => {
 
       await waitForHydratedTrigger(page);
 
+      if ("variant" in example) {
+        await page.getByRole("radio", { name: example.variant.label }).check();
+      }
+
       if ("open" in example) await example.open(page);
       else if ("region" in example) {
         await page
@@ -499,6 +531,10 @@ test.describe("agent docs", () => {
       const start = "start" in example ? example.start : 0;
 
       await expect(slides.nth(start)).toHaveAttribute("data-active", "true");
+
+      if ("variant" in example) await expect(content).toHaveAccessibleName(example.variant.first);
+
+      if ("slides" in example) await expect(slides).toHaveCount(example.slides);
 
       if (example.next === "none") {
         await expect(slides).toHaveCount(1);
