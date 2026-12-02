@@ -181,9 +181,14 @@ function withInstall(guide: Guide): Guide {
   return { ...guide, sections: [install, ...guide.sections] };
 }
 
+const typecheckNote =
+  "The docs app typechecks these files against the registry source, and the demo above renders them.";
+
+const plainSourceNote: GuideBlock = { kind: "text", text: typecheckNote };
+
 const sourceNote: GuideBlock = {
   kind: "text",
-  text: "The docs app typechecks these files against the registry source, and the demo above renders them. The icons come from `lucide-react`; any icon works.",
+  text: `${typecheckNote} The icons come from \`lucide-react\`; any icon works.`,
 };
 
 const minimal: Guide = {
@@ -195,14 +200,7 @@ const minimal: Guide = {
     {
       id: "source",
       title: "Source",
-      blocks: [
-        {
-          kind: "text",
-          text: "The docs app typechecks these files against the registry source, and the demo above renders them.",
-        },
-        { kind: "file", file: "minimal-lightbox.tsx" },
-        photosFile,
-      ],
+      blocks: [plainSourceNote, { kind: "file", file: "minimal-lightbox.tsx" }, photosFile],
     },
     {
       id: "what-it-does",
@@ -402,7 +400,8 @@ const video: Guide = {
   ],
 };
 
-const landscapesFile: GuideBlock = { kind: "file", file: "landscapes.ts" };
+/** The data files of the examples with twelve photos. */
+const landscapeFiles: readonly GuideBlock[] = [{ kind: "file", file: "landscapes.ts" }, photosFile];
 
 const singleImage: Guide = {
   slug: "examples/single-image",
@@ -443,13 +442,9 @@ const croppedThumbnails: Guide = {
       id: "source",
       title: "Source",
       blocks: [
-        {
-          kind: "text",
-          text: "The docs app typechecks these files against the registry source, and the demo above renders them.",
-        },
+        plainSourceNote,
         { kind: "file", file: "cropped-thumbnails.tsx" },
-        landscapesFile,
-        photosFile,
+        ...landscapeFiles,
       ],
     },
     {
@@ -482,11 +477,10 @@ const bentoAndMosaic: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The docs app typechecks these files against the registry source, and the demo above renders them. The example installs the `ombra-bento` and `ombra-mosaic` layouts with it.",
+          text: `${typecheckNote} The example installs the \`ombra-bento\` and \`ombra-mosaic\` layouts with it.`,
         },
         { kind: "file", file: "bento-and-mosaic.tsx" },
-        landscapesFile,
-        photosFile,
+        ...landscapeFiles,
       ],
     },
     {
@@ -516,7 +510,7 @@ const customChrome: Guide = {
     {
       id: "source",
       title: "Source",
-      blocks: [sourceNote, { kind: "file", file: "custom-chrome.tsx" }, landscapesFile, photosFile],
+      blocks: [sourceNote, { kind: "file", file: "custom-chrome.tsx" }, ...landscapeFiles],
     },
     {
       id: "what-this-shows",
@@ -548,8 +542,7 @@ const thumbnailsAndCaptions: Guide = {
       blocks: [
         sourceNote,
         { kind: "file", file: "thumbnails-and-captions.tsx" },
-        landscapesFile,
-        photosFile,
+        ...landscapeFiles,
       ],
     },
     {
@@ -569,6 +562,15 @@ const thumbnailsAndCaptions: Guide = {
     },
   ],
 };
+
+/** Common layouts, each ready to install. */
+export const layoutExamples: readonly Guide[] = [
+  singleImage,
+  croppedThumbnails,
+  bentoAndMosaic,
+  customChrome,
+  thumbnailsAndCaptions,
+].map(withInstall);
 
 export const recipes: Guide = {
   slug: "recipes",
@@ -674,9 +676,7 @@ const guides: readonly Guide[] = [
   apiReference,
   ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
   recipes,
-  ...[singleImage, croppedThumbnails, bentoAndMosaic, customChrome, thumbnailsAndCaptions].map(
-    withInstall,
-  ),
+  ...layoutExamples,
   playground,
   styling,
   behaviour,

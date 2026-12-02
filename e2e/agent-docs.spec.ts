@@ -418,11 +418,10 @@ test.describe("agent docs", () => {
         await expect(slides).toHaveCount(1);
         await expect(content.getByRole("button", { name: "Next photo" })).toHaveCount(0);
       } else {
-        if (example.next === "button") {
-          await page.getByRole("button", { name: "Next photo" }).click();
-        } else {
-          await page.keyboard.press("ArrowRight");
-        }
+        const next = page.getByRole("button", { name: "Next photo" });
+
+        if (example.next === "button") await next.click();
+        else await page.keyboard.press("ArrowRight");
 
         await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
       }

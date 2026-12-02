@@ -1,6 +1,7 @@
 import { photos } from "./photos";
 import type { Photo } from "./photos";
 
+/** The same file naming as `photos.ts`. */
 function photo(file: string, details: Omit<Photo, "src" | "thumbSrc" | "srcSet">): Photo {
   const base = `/photos/${file}`;
 

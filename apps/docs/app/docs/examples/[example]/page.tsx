@@ -19,34 +19,19 @@ import { GuidePage } from "../../guide-page";
 type ExamplePageProps = PageProps<"/docs/examples/[example]">;
 
 /** The live demo for each example, rendered from the file the page lists. */
-function demoFor(example: string): ComponentType | undefined {
-  switch (example) {
-    case "minimal":
-      return MinimalLightbox;
-    case "full-gallery":
-      return FullGallery;
-    case "album":
-      return Album;
-    case "jsx-changes":
-      return JsxChanges;
-    case "controlled":
-      return ControlledLightbox;
-    case "video":
-      return VideoGallery;
-    case "single-image":
-      return SingleImage;
-    case "cropped-thumbnails":
-      return CroppedThumbnails;
-    case "bento-and-mosaic":
-      return BentoAndMosaic;
-    case "custom-chrome":
-      return CustomChrome;
-    case "thumbnails-and-captions":
-      return ThumbnailsAndCaptions;
-    default:
-      return undefined;
-  }
-}
+const demos = new Map<string, ComponentType>([
+  ["minimal", MinimalLightbox],
+  ["full-gallery", FullGallery],
+  ["album", Album],
+  ["jsx-changes", JsxChanges],
+  ["controlled", ControlledLightbox],
+  ["video", VideoGallery],
+  ["single-image", SingleImage],
+  ["cropped-thumbnails", CroppedThumbnails],
+  ["bento-and-mosaic", BentoAndMosaic],
+  ["custom-chrome", CustomChrome],
+  ["thumbnails-and-captions", ThumbnailsAndCaptions],
+]);
 
 export function generateStaticParams() {
   return exampleNames().map((example) => ({ example }));
@@ -63,7 +48,7 @@ export async function generateMetadata({ params }: ExamplePageProps): Promise<Me
 export default async function ExamplePage({ params }: ExamplePageProps) {
   const { example } = await params;
   const guide = exampleGuide(example);
-  const Demo = demoFor(example);
+  const Demo = demos.get(example);
 
   if (!guide || !Demo) notFound();
 

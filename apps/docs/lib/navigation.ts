@@ -5,6 +5,7 @@ import {
   exampleGuide,
   guideMarkdownPath,
   guidePath,
+  layoutExamples,
   recipes,
 } from "./guides";
 import type { Guide } from "./guides";
@@ -60,13 +61,7 @@ const groups: readonly NavGroup[] = [
   {
     id: "examples",
     title: "Examples",
-    entries: [
-      "single-image",
-      "cropped-thumbnails",
-      "bento-and-mosaic",
-      "custom-chrome",
-      "thumbnails-and-captions",
-    ].map((name) => guideEntry(exampleGuide(name))),
+    entries: layoutExamples.map(guideEntry),
   },
   {
     id: "guides",
