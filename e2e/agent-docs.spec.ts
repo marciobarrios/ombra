@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
+import { landscapes } from "../apps/docs/examples/landscapes";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -63,6 +64,7 @@ const compositions = [
     next: "button",
     // The parent opens the viewer on the second photo from a button outside the lightbox.
     opener: "Open ridge",
+    start: 1,
   },
   { path: "/docs/examples/video", title: "Video", file: "video-gallery", next: "button" },
   // One photo: there is no next one to go to.
@@ -83,6 +85,9 @@ const compositions = [
     title: "Bento and mosaic",
     file: "bento-and-mosaic",
     next: "button",
+    // The "+8" tile opens the first of the eight photos without a tile.
+    opener: "Show 8 more landscapes",
+    start: 4,
   },
   {
     path: "/docs/examples/custom-chrome",
@@ -94,14 +99,16 @@ const compositions = [
     path: "/docs/examples/thumbnails-and-captions",
     title: "Thumbnails and captions",
     file: "thumbnails-and-captions",
-    next: "button",
+    next: "thumbnail",
   },
 ] as const satisfies readonly {
   path: string;
   title: string;
   file: string;
-  next: "keyboard" | "button" | "none";
+  next: "keyboard" | "button" | "thumbnail" | "none";
   opener?: string;
+  /** The slide an opener starts on. */
+  start?: number;
 }[];
 
 /** The item that installs an example, such as `ombra-example-minimal`. */
@@ -409,8 +416,7 @@ test.describe("agent docs", () => {
       const slides = content.locator("[data-slot=ombra-slide]");
 
       await expect(content).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
-      // An outside opener names the second photo, so it starts one slide later.
-      const start = "opener" in example ? 1 : 0;
+      const start = "start" in example ? example.start : 0;
 
       await expect(slides.nth(start)).toHaveAttribute("data-active", "true");
 
@@ -418,12 +424,27 @@ test.describe("agent docs", () => {
         await expect(slides).toHaveCount(1);
         await expect(content.getByRole("button", { name: "Next photo" })).toHaveCount(0);
       } else {
-        const next = page.getByRole("button", { name: "Next photo" });
+        const strip = content.getByRole("navigation", { name: "Thumbnails" });
 
-        if (example.next === "button") await next.click();
-        else await page.keyboard.press("ArrowRight");
+        if (example.next === "button") {
+          await page.getByRole("button", { name: "Next photo" }).click();
+        } else if (example.next === "thumbnail") {
+          await strip
+            .getByRole("button")
+            .nth(start + 1)
+            .click();
+        } else {
+          await page.keyboard.press("ArrowRight");
+        }
 
         await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
+
+        // The caption follows the photo on screen.
+        if (example.next === "thumbnail") {
+          await expect(content.locator("[data-slot=ombra-caption]")).toHaveText(
+            landscapes[start + 1]!.caption,
+          );
+        }
       }
 
       await page.keyboard.press("Escape");
