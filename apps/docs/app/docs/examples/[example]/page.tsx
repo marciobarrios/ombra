@@ -9,7 +9,10 @@ import { CroppedThumbnails } from "../../../../examples/cropped-thumbnails";
 import { CustomChrome } from "../../../../examples/custom-chrome";
 import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
+import { LiveFeed } from "../../../../examples/live-feed";
+import { LoadMore } from "../../../../examples/load-more";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
+import { ReducedMotion } from "../../../../examples/reduced-motion";
 import { SingleImage } from "../../../../examples/single-image";
 import { ThumbnailsAndCaptions } from "../../../../examples/thumbnails-and-captions";
 import { VideoGallery } from "../../../../examples/video-gallery";
@@ -31,6 +34,9 @@ const demos = new Map<string, ComponentType>([
   ["bento-and-mosaic", BentoAndMosaic],
   ["custom-chrome", CustomChrome],
   ["thumbnails-and-captions", ThumbnailsAndCaptions],
+  ["load-more", LoadMore],
+  ["live-feed", LiveFeed],
+  ["reduced-motion", ReducedMotion],
 ]);
 
 export function generateStaticParams() {
