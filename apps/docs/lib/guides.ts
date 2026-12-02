@@ -140,6 +140,7 @@ export const anatomy: Guide = {
             "[Video](/docs/examples/video): photos and videos in one gallery, with a play badge and autoplay once the viewer opens.",
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
             "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
+            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, and the `fade` engine beside `flip`. [Planned examples](/docs/planned-examples) wait on features that have not shipped.",
           ],
         },
       ],
@@ -572,6 +573,121 @@ export const layoutExamples: readonly Guide[] = [
   thumbnailsAndCaptions,
 ].map(withInstall);
 
+const loadMore: Guide = {
+  slug: "examples/load-more",
+  title: "Load more",
+  description:
+    "A gallery that loads its photos a page at a time, from a button on the page or by reaching the last photo in the viewer. New photos join the open viewer.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "load-more.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "`itemIds` grows as each page arrives. The root registers the new items while the viewer is open, and their slides mount next to the one on screen, so a swipe carries on into them.",
+            "The viewer reads `useOmbraState()` to tell when it shows the last photo, and asks for the next page there. A timer stands in for the request to your API.",
+            '`OmbraCounter` counts the photos loaded so far. Its function child adds a "+" while more remain.',
+            "The page keeps its own Load more button. Both ask the same reducer, which ignores a request while a page is on its way.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const liveFeed: Guide = {
+  slug: "examples/live-feed",
+  title: "Live feed",
+  description:
+    "A feed that changes under an open viewer: it reverses its order, and the photo on screen can be removed. The viewer keeps its place by item ID.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "live-feed.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "The root knows items by ID, never by position. When the order changes, the viewer stays on the same photo and the counter shows its new position.",
+            "When the photo on screen is removed, the viewer moves to the next one, or to the one before it at the end of the feed. Closing then lands on that photo's tile.",
+            "The two buttons in the header stand in for changes from a server, such as a post taken down while someone looks at it. Any change to the array passed as `itemIds` behaves the same.",
+            "The page renders the triggers and the slides from the same array, so both follow each change. Remove is disabled on the last photo left.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const reducedMotion: Guide = {
+  slug: "examples/reduced-motion",
+  title: "Reduced motion",
+  description:
+    "The same photos in two lightboxes, one with the flip morph and one with fade, to compare them. With reduced motion turned on, both fade.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "reduced-motion.tsx" }, photosFile],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "`morph` on `OmbraRoot` picks the engine for that lightbox. `flip` flies the thumbnail into place and crops or uncrops it on the way; `fade` fades the viewer in over the page and the photo with it.",
+            "When the system asks for reduced motion (`prefers-reduced-motion: reduce`), every engine runs `fade`. You do not check the setting yourself.",
+            "Pull to dismiss, zoom and the swipe between photos follow the finger in both, since they are motion the person makes.",
+            "Each lightbox is a root of its own, so the two engines sit side by side on one page.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** Data and media, each ready to install. */
+export const dataExamples: readonly Guide[] = [loadMore, liveFeed, reducedMotion].map(withInstall);
+
+/** Scenarios that wait on a feature, each linked to the issue that blocks it. */
+export const plannedExamples: Guide = {
+  slug: "planned-examples",
+  title: "Planned examples",
+  description:
+    "Examples that wait on a feature Ombra has not shipped yet. Each links to the issue that blocks it.",
+  sections: [
+    {
+      id: "planned",
+      title: "Planned",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**Large gallery with windowing**: hundreds of photos, with only the slides near the active one mounted. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
+            "**Next.js Image with blur placeholders and unknown sizes**: `next/image` triggers and slides, and photos whose size is not known before they load. Blocked by [MAR-216: a Next.js Image recipe](https://linear.app/marciobarrios/issue/MAR-216) and [MAR-38: unknown sizes and other edge cases](https://linear.app/marciobarrios/issue/MAR-38).",
+            "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
+            "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. Blocked by [MAR-32: RTL support](https://linear.app/marciobarrios/issue/MAR-32).",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const recipes: Guide = {
   slug: "recipes",
   title: "Recipes",
@@ -677,6 +793,8 @@ const guides: readonly Guide[] = [
   ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
   recipes,
   ...layoutExamples,
+  ...dataExamples,
+  plannedExamples,
   playground,
   styling,
   behaviour,

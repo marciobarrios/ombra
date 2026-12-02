@@ -101,6 +101,26 @@ const compositions = [
     file: "thumbnails-and-captions",
     next: "thumbnail",
   },
+  {
+    path: "/docs/examples/load-more",
+    title: "Load more",
+    file: "load-more",
+    next: "button",
+    whileOpen: "load-more",
+  },
+  {
+    path: "/docs/examples/live-feed",
+    title: "Live feed",
+    file: "live-feed",
+    next: "button",
+    whileOpen: "live-feed",
+  },
+  {
+    path: "/docs/examples/reduced-motion",
+    title: "Reduced motion",
+    file: "reduced-motion",
+    next: "button",
+  },
 ] as const satisfies readonly {
   path: string;
   title: string;
@@ -109,6 +129,8 @@ const compositions = [
   opener?: string;
   /** The slide an opener starts on. */
   start?: number;
+  /** The items change while the viewer is open, after it moved to the next photo. */
+  whileOpen?: "load-more" | "live-feed";
 }[];
 
 /** The item that installs an example, such as `ombra-example-minimal`. */
@@ -126,6 +148,7 @@ const guidePaths = [
   "/docs/playground",
   "/docs/styling",
   "/docs/behaviour",
+  "/docs/planned-examples",
   ...compositions.map((example) => example.path),
 ];
 
@@ -445,6 +468,31 @@ test.describe("agent docs", () => {
             landscapes[start + 1]!.caption,
           );
         }
+      }
+
+      if ("whileOpen" in example && example.whileOpen === "load-more") {
+        // The last loaded photo asks for the next page, and its slides join the open viewer.
+        await page.keyboard.press("End");
+        await expect(slides).toHaveCount(8);
+        await expect(slides.nth(3)).toHaveAttribute("data-active", "true");
+        await page.getByRole("button", { name: "Next photo" }).click();
+        await expect(slides.nth(4)).toHaveAttribute("data-active", "true");
+      } else if ("whileOpen" in example && example.whileOpen === "live-feed") {
+        const counter = content.locator("[data-slot=ombra-counter]");
+        const second = landscapes[1]!;
+
+        // Reversed, the feed moves the photo on screen near the end; the viewer stays on it.
+        await page.getByRole("button", { name: "Show oldest first" }).click();
+        await expect(slides.nth(10)).toHaveAttribute("data-active", "true");
+        await expect(slides.nth(10).getByRole("img")).toHaveAttribute("alt", second.alt);
+        await expect(counter).toHaveText("11 / 12");
+
+        // Removed, it hands over to the next photo: the newest, now last.
+        await page.getByRole("button", { name: "Remove photo" }).click();
+        await expect(slides).toHaveCount(11);
+        await expect(slides.nth(10)).toHaveAttribute("data-active", "true");
+        await expect(slides.nth(10).getByRole("img")).toHaveAttribute("alt", landscapes[0]!.alt);
+        await expect(counter).toHaveText("11 / 11");
       }
 
       await page.keyboard.press("Escape");
