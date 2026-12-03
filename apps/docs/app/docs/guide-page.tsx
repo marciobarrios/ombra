@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { exampleSource, guideMarkdownPath, guidePath, sourceFiles } from "../../lib/guides";
+import { demoSource, exampleSource, guideMarkdownPath, guidePath } from "../../lib/guides";
 import type { FileBlock, Guide, GuideBlock } from "../../lib/guides";
 import { ApiPartView } from "./api-part";
 import { CodeBlock, CodePre, HighlightedCode, panelClassName, panelHeaderClassName } from "./code";
@@ -59,8 +59,8 @@ function Block({ block }: { block: GuideBlock }) {
 }
 
 /** The live demo. When the guide lists its source, a switch shows those files in its place. */
-function Demo({ guide, demo }: { guide: Guide; demo: ReactNode }) {
-  const files = sourceFiles(guide).map(fileCode);
+function Demo({ blocks, demo }: { blocks: readonly FileBlock[]; demo: ReactNode }) {
+  const files = blocks.map(fileCode);
   const only = files.length === 1 ? files[0] : undefined;
 
   if (files.length === 0) return <div className={`${panelClassName} p-4 sm:p-6`}>{demo}</div>;
@@ -92,8 +92,14 @@ function Demo({ guide, demo }: { guide: Guide; demo: ReactNode }) {
 
 /** A guide: title, description, an optional live demo, then its sections. */
 export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
+  const source = demo ? demoSource(guide) : undefined;
+
+  const sections = source
+    ? guide.sections.filter((section) => section.id !== "source")
+    : guide.sections;
+
   return (
-    <DocsArticle path={guidePath(guide)} toc={guide.sections}>
+    <DocsArticle path={guidePath(guide)} toc={sections}>
       <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
       <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
         {guide.title}
@@ -105,10 +111,17 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
           <h2 id="demo" className="sr-only">
             Demo
           </h2>
-          <Demo guide={guide} demo={demo} />
+          <Demo blocks={source?.files ?? []} demo={demo} />
+          {source && source.notes.length > 0 ? (
+            <div className="mt-5 flex flex-col gap-5">
+              {source.notes.map((block, index) => (
+                <Block key={index} block={block} />
+              ))}
+            </div>
+          ) : null}
         </section>
       ) : null}
-      {guide.sections.map((section) => (
+      {sections.map((section) => (
         <section key={section.id} aria-labelledby={section.id} className="mt-14">
           <h2 id={section.id} className="font-display scroll-mt-8 text-2xl">
             {section.title}

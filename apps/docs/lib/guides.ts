@@ -1045,11 +1045,20 @@ export function guideMarkdownPath(guide: Guide): string {
 
 export type FileBlock = Extract<GuideBlock, { kind: "file" }>;
 
-/** The files a guide's Source section lists: what its demo renders. */
-export function sourceFiles(guide: Guide): readonly FileBlock[] {
+/**
+ * A guide's Source section, split for its demo: the files the demo's Code view shows, and the
+ * notes about them. The page shows both with the demo instead of under a heading of their own,
+ * so the files appear once. The Markdown, which has no demo, keeps the section.
+ */
+export function demoSource(
+  guide: Guide,
+): { files: readonly FileBlock[]; notes: readonly GuideBlock[] } | undefined {
   const source = guide.sections.find((section) => section.id === "source");
+  const files = source?.blocks.flatMap((block) => (block.kind === "file" ? [block] : [])) ?? [];
 
-  return source?.blocks.flatMap((block) => (block.kind === "file" ? [block] : [])) ?? [];
+  if (!source || files.length === 0) return undefined;
+
+  return { files, notes: source.blocks.filter((block) => block.kind !== "file") };
 }
 
 const sources = new Map<string, string>();
