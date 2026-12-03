@@ -253,6 +253,13 @@ function goalFor(name: string): string {
   }
 }
 
+/** Whether the page scrolls sideways. */
+function pageOverflows(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+}
+
 async function promptText(page: Page): Promise<string> {
   return page.locator("[data-agent-prompt]").evaluate((node) => node.textContent ?? "");
 }
@@ -534,6 +541,30 @@ test.describe("agent docs", () => {
       await expect(
         page.getByRole("region", { name: "Install" }).getByRole("tabpanel", { name: "pnpm" }),
       ).toHaveText(`pnpm dlx shadcn add ${origin}/r/${item}.json`);
+
+      // The demo's frame switches to its files from the keyboard, and fits a 375 px screen.
+      const frame = page.getByRole("region", { name: "Demo" });
+      const preview = frame.getByRole("tab", { name: "Preview" });
+      const viewport = page.viewportSize();
+
+      await expect(preview).toHaveAttribute("aria-selected", "true");
+      await page.setViewportSize({ width: 375, height: viewport?.height ?? 812 });
+      await preview.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await expect(frame.getByRole("tab", { name: "Code" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(frame.getByRole("tabpanel", { name: "Code" }).locator("pre").first()).toHaveText(
+        source,
+      );
+      expect(await pageOverflows(page)).toBe(false);
+      await preview.click();
+      await expect(preview).toHaveAttribute("aria-selected", "true");
+      expect(await pageOverflows(page)).toBe(false);
+
+      if (viewport) await page.setViewportSize(viewport);
 
       if ("demo" in example) await page.goto(example.demo);
 

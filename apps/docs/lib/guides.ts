@@ -1043,6 +1043,15 @@ export function guideMarkdownPath(guide: Guide): string {
   return `/docs/${guide.slug}.md`;
 }
 
+export type FileBlock = Extract<GuideBlock, { kind: "file" }>;
+
+/** The files a guide's Source section lists: what its demo renders. */
+export function sourceFiles(guide: Guide): readonly FileBlock[] {
+  const source = guide.sections.find((section) => section.id === "source");
+
+  return source?.blocks.flatMap((block) => (block.kind === "file" ? [block] : [])) ?? [];
+}
+
 const sources = new Map<string, string>();
 
 /** A file under `apps/docs/examples`, or a path from there, read once per server. */
