@@ -87,6 +87,7 @@ function Viewer() {
                         width={photo.width}
                         height={photo.height}
                         draggable={false}
+                        className="rounded-[6px]"
                         fetchPriority={photo.id === active?.id ? "high" : "low"}
                       />
                     </OmbraMedia>

@@ -159,6 +159,7 @@ function Viewer({ photos, order, dispatch }: ViewerProps) {
                     width={photo.width}
                     height={photo.height}
                     draggable={false}
+                    className="rounded-[6px]"
                   />
                 </OmbraMedia>
               </OmbraSlide>
