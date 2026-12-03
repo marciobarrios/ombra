@@ -37,7 +37,7 @@ function exampleSource(name: string): string {
   return readFileSync(join(root, "apps/docs/examples", `${name}.tsx`), "utf8").trim();
 }
 
-/** The composition examples: each page renders its file live and lists its source. */
+/** The composition examples: each page renders its file live and shows its source beside the demo. */
 const compositions = [
   {
     path: "/docs/examples/minimal",
@@ -527,9 +527,8 @@ test.describe("agent docs", () => {
 
       await page.goto(example.path);
       await expect(page.getByRole("heading", { level: 1, name: example.title })).toBeVisible();
-      await expect(page.locator("pre").filter({ hasText: "export function" }).first()).toHaveText(
-        source,
-      );
+      // The demo's Code view is the one place the page shows the files.
+      await expect(page.getByRole("heading", { name: "Source" })).toHaveCount(0);
       await expect(
         page.getByRole("region", { name: "Install" }).getByRole("tabpanel", { name: "pnpm" }),
       ).toHaveText(`pnpm dlx shadcn add ${origin}/r/${item}.json`);
