@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { highlight, highlightFragment } from "../../lib/highlight";
 import type { CodeLanguage, CodeLine } from "../../lib/highlight";
+import { codeClassName } from "./classes";
 import { CopyButton } from "./copy-button";
 
 type TokenStyle = CSSProperties & { "--shiki-light": string; "--shiki-dark": string };
@@ -57,11 +58,20 @@ export async function InlineCode({ code, position }: { code: string; position: "
   );
 }
 
-export function CodePre({ children, wrap }: { children: ReactNode; wrap?: boolean }) {
+export function CodePre({
+  children,
+  wrap,
+  className = "",
+}: {
+  children: ReactNode;
+  wrap?: boolean;
+  /** Extra classes, such as a maximum height. */
+  className?: string;
+}) {
   return (
     <pre
       tabIndex={0}
-      className={`code-tokens px-4 py-3.5 font-mono text-[13px] leading-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${wrap ? "break-words whitespace-pre-wrap" : "overflow-x-auto"}`}
+      className={`${codeClassName} ${wrap ? "break-words whitespace-pre-wrap" : "overflow-x-auto"} ${className}`}
     >
       <code>{children}</code>
     </pre>
@@ -73,18 +83,24 @@ export async function CodeBlock({
   code,
   lang,
   title,
+  className = panelClassName,
+  scrollClassName,
 }: {
   code: string;
   lang: CodeLanguage;
   title: string;
+  /** The surface; empty inside a panel that already has one. */
+  className?: string;
+  /** Extra classes for the code, such as a maximum height. */
+  scrollClassName?: string;
 }) {
   return (
-    <figure className={panelClassName}>
+    <figure className={className}>
       <figcaption className={panelHeaderClassName}>
         <span className="truncate pl-1 font-mono text-xs text-foreground/70">{title}</span>
         <CopyButton text={code} variant="code" />
       </figcaption>
-      <CodePre>
+      <CodePre className={scrollClassName}>
         <HighlightedCode code={code} lang={lang} />
       </CodePre>
     </figure>

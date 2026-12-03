@@ -1,13 +1,27 @@
 import type { ReactNode } from "react";
 
-import { exampleSource, guideMarkdownPath, guidePath } from "../../lib/guides";
-import type { Guide, GuideBlock } from "../../lib/guides";
+import { exampleSource, guideMarkdownPath, guidePath, sourceFiles } from "../../lib/guides";
+import type { FileBlock, Guide, GuideBlock } from "../../lib/guides";
 import { ApiPartView } from "./api-part";
-import { CodeBlock, CodePre, panelClassName } from "./code";
+import { CodeBlock, CodePre, HighlightedCode, panelClassName, panelHeaderClassName } from "./code";
+import { CodeTabs } from "./code-tabs";
+import { DemoFrame } from "./demo-frame";
 import { DocsArticle } from "./docs-article";
 import { Inline } from "./inline";
 import { ItemInstall } from "./item-install";
 import { PageActions } from "./page-actions";
+
+/** An example file's name and text. TSX highlighting covers plain TypeScript too. */
+function fileCode(block: FileBlock) {
+  return {
+    title: block.title ?? block.file,
+    code: exampleSource(block.file),
+    lang: "tsx",
+  } as const;
+}
+
+/** The demo's code view stays about as tall as a demo. */
+const demoCodeHeight = "max-h-[32rem] overflow-y-auto";
 
 function Block({ block }: { block: GuideBlock }) {
   switch (block.kind) {
@@ -34,14 +48,7 @@ function Block({ block }: { block: GuideBlock }) {
         </div>
       );
     case "file":
-      return (
-        <CodeBlock
-          code={exampleSource(block.file)}
-          // TSX highlighting covers plain TypeScript too.
-          lang="tsx"
-          title={block.title ?? block.file}
-        />
-      );
+      return <CodeBlock {...fileCode(block)} />;
     case "install":
       return <ItemInstall item={block.item} />;
     case "api":
@@ -49,6 +56,38 @@ function Block({ block }: { block: GuideBlock }) {
     case "code":
       return <CodeBlock code={block.text} lang={block.lang} title={block.title} />;
   }
+}
+
+/** The live demo. When the guide lists its source, a switch shows those files in its place. */
+function Demo({ guide, demo }: { guide: Guide; demo: ReactNode }) {
+  const files = sourceFiles(guide).map(fileCode);
+  const only = files.length === 1 ? files[0] : undefined;
+
+  if (files.length === 0) return <div className={`${panelClassName} p-4 sm:p-6`}>{demo}</div>;
+
+  return (
+    <DemoFrame
+      demo={demo}
+      className={panelClassName}
+      headerClassName={panelHeaderClassName}
+      code={
+        only ? (
+          <CodeBlock {...only} className="" scrollClassName={demoCodeHeight} />
+        ) : (
+          <CodeTabs
+            label="Files"
+            headerClassName={panelHeaderClassName}
+            scrollClassName={demoCodeHeight}
+            tabs={files.map((file) => ({
+              name: file.title,
+              text: file.code,
+              code: <HighlightedCode code={file.code} lang={file.lang} />,
+            }))}
+          />
+        )
+      }
+    />
+  );
 }
 
 /** A guide: title, description, an optional live demo, then its sections. */
@@ -66,7 +105,7 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
           <h2 id="demo" className="sr-only">
             Demo
           </h2>
-          <div className={`${panelClassName} p-4 sm:p-6`}>{demo}</div>
+          <Demo guide={guide} demo={demo} />
         </section>
       ) : null}
       {guide.sections.map((section) => (
