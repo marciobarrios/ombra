@@ -388,11 +388,7 @@ test.describe("agent docs", () => {
       expect(prompt).toContain(`Docs: ${origin}/docs/${item.name}`);
       expect(prompt).toContain("Props:");
 
-      const overflows = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      );
-
-      expect(overflows).toBe(false);
+      expect(await pageOverflows(page)).toBe(false);
 
       const markdown = await page.request.get(`/docs/${item.name}.md`);
 
@@ -495,11 +491,7 @@ test.describe("agent docs", () => {
       ).toHaveCount(1);
     }
 
-    const overflows = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-
-    expect(overflows).toBe(false);
+    expect(await pageOverflows(page)).toBe(false);
 
     const body = await (await request.get("/docs/api.md")).text();
 
