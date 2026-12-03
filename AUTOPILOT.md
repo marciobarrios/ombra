@@ -63,6 +63,17 @@ pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
 
 ## Vercel Preview
 
+- Previews: `on-demand`. Vercel builds `main` only (`git.deploymentEnabled`
+  in `apps/docs/vercel.json`), so PRs get no Git Preview and no Vercel
+  check. The free plan allows 100 deployments a day, shared with the
+  Padelaso projects on the same team, and Previews for every push used
+  them up. Daily deployment budget: 80.
+- `vercel-watch` deploys a Preview of the `ombra` project from `apps/docs`
+  once CI is green, only when the PR changes what people see on the docs
+  site (registry components, examples, pages, styles). Changes to tests,
+  tooling, the repo's Markdown files or CI get no Preview.
+- When the Preview is skipped (no visible change, or the budget is used
+  up), run the same checks on `pnpm dev` locally and say so in the PR.
 - Depth: `full`. The docs site has no backend or user data, so drive the
   interactions on the Preview too.
 - Production (the "before" side) is the live docs site from `main`.
@@ -88,7 +99,12 @@ when the PR:
 - changes `registry.json` item names or the public props/API of an `ombra-*`
   item (users copy these files, so a break can't be rolled back for them),
 - relaxes an Oxlint rule or touches `tools/oxlint/` or `oxlint.config.ts`,
+- changes deploy config (`vercel.json`): a wrong pattern can stop production
+  deploys,
 - changes CI (`.github/workflows/`).
+
+PRs have no Git-built Vercel check (see Vercel Preview); its absence is
+expected, not a missing check.
 
 ## Don't
 
