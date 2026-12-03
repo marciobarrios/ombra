@@ -76,6 +76,7 @@ export function SingleImage() {
                         width={hero.width}
                         height={hero.height}
                         draggable={false}
+                        className="rounded-[6px]"
                       />
                     </OmbraMedia>
                   </OmbraZoom>

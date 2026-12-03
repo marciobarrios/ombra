@@ -83,6 +83,7 @@ function Gallery({ morph, label }: { morph: "flip" | "fade"; label: string }) {
                       width={photo.width}
                       height={photo.height}
                       draggable={false}
+                      className="rounded-[6px]"
                     />
                   </OmbraMedia>
                 </OmbraSlide>
