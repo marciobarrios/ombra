@@ -137,11 +137,13 @@ test.describe("accessibility", () => {
     test(`the docs pages fit 375 px and have no axe violations in ${colorScheme} mode`, async ({
       page,
     }) => {
-      test.slow();
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width: 375, height: 812 });
 
       const pages = [...pagesOutsideNav, ...(await navigationPages(page))];
+
+      // axe takes about 2 s a page in WebKit on CI, so the budget grows with the navigation.
+      test.setTimeout(30_000 + pages.length * 5_000);
 
       for (const path of pages) {
         await page.goto(path);
