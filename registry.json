@@ -190,6 +190,11 @@
           "target": "components/ombra/load-window.ts"
         },
         {
+          "path": "registry/ombra/slide-window.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/slide-window.ts"
+        },
+        {
           "path": "registry/ombra/media-status.ts",
           "type": "registry:lib",
           "target": "components/ombra/media-status.ts"

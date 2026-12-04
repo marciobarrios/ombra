@@ -2,7 +2,7 @@
 
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useCallback, useContext, useLayoutEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
 import { imageIn, indexFromScroll } from "./geometry";
@@ -10,6 +10,7 @@ import { initialMediaState, mediaReducer, mediaSize } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
 import { clampScrollLeft } from "./scroll-range";
+import { inSlideWindow } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -22,6 +23,13 @@ export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
    * Without it, the announcement is `Image N of M`.
    */
   announce?: (itemId: string, position: number, count: number) => string;
+  /**
+   * How many slides keep their content mounted on each side of the active one, the one the
+   * track is centred on, and the one a navigation is heading to. Slides further away stay as
+   * empty boxes of the same size, so scrolling and snapping are unchanged. Defaults to 3;
+   * `Infinity` mounts every slide.
+   */
+  mountReach?: number;
 };
 
 export type OmbraSlideProps = useRender.ComponentProps<"div"> & {
@@ -40,6 +48,16 @@ export type OmbraMediaProps = useRender.ComponentProps<"div"> & {
 };
 
 const SlideContext = createContext<string | null>(null);
+
+type SlideWindow = {
+  reach: number;
+  /** Each item's position in the root's order. */
+  positions: ReadonlyMap<string, number>;
+  /** The positions of the active item, the centred slide and a navigation's destination, or -1. */
+  anchors: readonly number[];
+};
+
+const SlideWindowContext = createContext<SlideWindow | null>(null);
 
 /** The item of the `OmbraSlide` a part is rendered in. Throws outside a slide. */
 export function useSlideItem(part: string): string {
@@ -61,6 +79,34 @@ function liveReducer(state: LiveState, action: LiveAction): LiveState {
   if (action.text === "" || action.text === state.text) return state;
 
   return { text: action.text };
+}
+
+/**
+ * What the mounted window follows besides the active item: the slide nearest the track's
+ * centre, and the destination of a navigation still on its way, so it can load meanwhile.
+ */
+type TrackState = { centredId: string | null; targetId: string | null };
+
+type TrackAction =
+  | { type: "track-scrolled"; itemId: string | null }
+  | { type: "navigation-started"; itemId: string }
+  | { type: "track-settled" };
+
+function trackReducer(state: TrackState, action: TrackAction): TrackState {
+  switch (action.type) {
+    case "track-scrolled":
+      if (action.itemId === null || action.itemId === state.centredId) return state;
+
+      return { ...state, centredId: action.itemId };
+    case "navigation-started":
+      if (action.itemId === state.targetId) return state;
+
+      return { ...state, targetId: action.itemId };
+    case "track-settled":
+      if (state.targetId === null) return state;
+
+      return { ...state, targetId: null };
+  }
 }
 
 function defaultAnnouncement(_itemId: string, position: number, count: number): string {
@@ -93,6 +139,7 @@ export function OmbraSlides({
   render,
   children,
   announce,
+  mountReach = 3,
   ...props
 }: OmbraSlidesProps) {
   const root = useOmbraRoot();
@@ -109,10 +156,18 @@ export function OmbraSlides({
 
   const sendLiveRef = useRef(sendLive);
 
+  const [track, sendTrack] = useReducerWithBailout(trackReducer, {
+    centredId: null,
+    targetId: null,
+  });
+
+  const sendTrackRef = useRef(sendTrack);
+
   rootRef.current = root;
   reducedRef.current = reduced;
   announceRef.current = announce ?? defaultAnnouncement;
   sendLiveRef.current = sendLive;
+  sendTrackRef.current = sendTrack;
 
   const bind = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -163,12 +218,10 @@ export function OmbraSlides({
 
     const behavior = (): ScrollBehavior => (reducedRef.current ? "auto" : "smooth");
 
-    const publish = () => {
-      if (gliding || hold() === "gesture") return;
+    const publish = (itemId = centred()) => {
+      if (gliding || hold() === "gesture" || itemId === null) return;
 
-      const itemId = centred();
-
-      if (itemId !== null) rootRef.current.requestActive(itemId);
+      rootRef.current.requestActive(itemId);
     };
 
     /** Scrolls to the root's active item when the track rests on another slide. */
@@ -209,6 +262,7 @@ export function OmbraSlides({
       settled = true;
       target = null;
       gliding = false;
+      sendTrackRef.current({ type: "track-settled" });
       publish();
       // One announcement for the slide the track rested on, not each slide it passed.
       announceSettled(centred());
@@ -225,7 +279,13 @@ export function OmbraSlides({
       settled = false;
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, SCROLL_REST_MS);
-      publish();
+
+      // The mounted window follows the scroll itself, so a glide or a refused swipe that
+      // does not move the active item still finds the slides it passes mounted.
+      const itemId = centred();
+
+      sendTrackRef.current({ type: "track-scrolled", itemId });
+      publish(itemId);
     };
 
     const onScrollEnd = () => {
@@ -249,6 +309,8 @@ export function OmbraSlides({
 
         target = to === "smooth" ? itemId : null;
         gliding = false;
+
+        if (target !== null) sendTrackRef.current({ type: "navigation-started", itemId: target });
 
         // Smooth scrolling publishes the centred slide as it moves. Selecting the
         // destination now would flash its border before the first scroll event.
@@ -313,6 +375,22 @@ export function OmbraSlides({
     }
   }, [activeId]);
 
+  const { itemIds } = root.state;
+
+  const positions = useMemo(
+    () => new Map(itemIds.map((itemId, index) => [itemId, index])),
+    [itemIds],
+  );
+
+  const activeAt = activeId === null ? -1 : (positions.get(activeId) ?? -1);
+  const centredAt = track.centredId === null ? -1 : (positions.get(track.centredId) ?? -1);
+  const targetAt = track.targetId === null ? -1 : (positions.get(track.targetId) ?? -1);
+
+  const slideWindow = useMemo<SlideWindow>(
+    () => ({ reach: mountReach, positions, anchors: [activeAt, centredAt, targetAt] }),
+    [mountReach, positions, activeAt, centredAt, targetAt],
+  );
+
   const named = props["aria-label"] != null || props["aria-labelledby"] != null;
 
   const carousel = {
@@ -336,7 +414,7 @@ export function OmbraSlides({
           {text}
         </p>
         <div aria-hidden="true" className={SPACER} />
-        {children}
+        <SlideWindowContext.Provider value={slideWindow}>{children}</SlideWindowContext.Provider>
         <div aria-hidden="true" className={SPACER} />
       </>
     ),
@@ -359,9 +437,23 @@ export function OmbraSlides({
  * Never transform the slide itself: browsers take snap positions from the transformed box,
  * so a scale or translate here moves the snap point. Animate the children instead.
  */
-export function OmbraSlide({ itemId, ref, className, render, ...props }: OmbraSlideProps) {
+export function OmbraSlide({
+  itemId,
+  ref,
+  className,
+  render,
+  children,
+  ...props
+}: OmbraSlideProps) {
   const { registerSlide, state } = useOmbraRoot();
   const active = state.activeId === itemId;
+  const slideWindow = useContext(SlideWindowContext);
+
+  // Far from view, the slide keeps its box and drops its content, so a large gallery holds
+  // only a few images. Outside `OmbraSlides` there is no window, and the content stays.
+  const mounted =
+    slideWindow === null ||
+    inSlideWindow(slideWindow.positions.get(itemId) ?? -1, slideWindow.anchors, slideWindow.reach);
 
   const register = useCallback(
     (element: HTMLElement | null) => {
@@ -385,6 +477,7 @@ export function OmbraSlide({ itemId, ref, className, render, ...props }: OmbraSl
           ...props,
           // Peeking neighbours stay on screen. Only the active slide is exposed.
           "aria-hidden": active ? undefined : true,
+          children: mounted ? children : null,
           className: cn(
             // A size container, so the media inside can fit itself to the slide. Size
             // containment makes each slide a stacking context, painted in DOM order, so the

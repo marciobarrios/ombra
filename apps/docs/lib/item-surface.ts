@@ -624,6 +624,12 @@ export const apiGroups: readonly ApiGroup[] = [
                 type: "(itemId: string, position: number, count: number) => string",
                 note: "The announcement for the slide the track rests on. `position` is one-based. Without it, the text is `Image N of M`.",
               },
+              {
+                name: "mountReach",
+                type: "number",
+                default: "3",
+                note: "How many slides keep their content mounted on each side of the active one, the one the track is centred on, and the one a navigation is heading to. Slides further away stay as empty boxes of the same size, so scrolling and snapping are unchanged. `Infinity` mounts every slide.",
+              },
             ],
           },
         ],
