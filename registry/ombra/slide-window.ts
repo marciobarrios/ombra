@@ -3,9 +3,9 @@
 
 /**
  * Whether the slide at `position` mounts its content: it lies within `reach` of an anchor,
- * the active item or the centred slide. A negative position or anchor is unknown. A slide
- * with no known position, or a track with no known anchor, mounts, as every slide did before
- * windowing.
+ * the active item, the centred slide, or a navigation's destination. A negative position or
+ * anchor is unknown. A slide with no known position, or a track with no known anchor, mounts,
+ * as every slide did before windowing.
  */
 export function inSlideWindow(
   position: number,
