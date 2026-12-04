@@ -24,10 +24,9 @@ export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
    */
   announce?: (itemId: string, position: number, count: number) => string;
   /**
-   * How many slides keep their content mounted on each side of the active one, the one the
-   * track is centred on, and the one a navigation is heading to. Slides further away stay as
-   * empty boxes of the same size, so scrolling and snapping are unchanged. Defaults to 3;
-   * `Infinity` mounts every slide.
+   * How many slides on each side of the active one, and of the one the track is centred on,
+   * keep their content mounted. Slides further away stay as empty boxes of the same size, so
+   * scrolling and snapping are unchanged. Defaults to 3; `Infinity` mounts every slide.
    */
   mountReach?: number;
 };
@@ -53,7 +52,7 @@ type SlideWindow = {
   reach: number;
   /** Each item's position in the root's order. */
   positions: ReadonlyMap<string, number>;
-  /** The positions of the active item, the centred slide and a navigation's destination, or -1. */
+  /** The active item's position and the centred slide's, or -1 when unknown. */
   anchors: readonly number[];
 };
 
@@ -81,32 +80,15 @@ function liveReducer(state: LiveState, action: LiveAction): LiveState {
   return { text: action.text };
 }
 
-/**
- * What the mounted window follows besides the active item: the slide nearest the track's
- * centre, and the destination of a navigation still on its way, so it can load meanwhile.
- */
-type TrackState = { centredId: string | null; targetId: string | null };
+/** The item of the slide nearest the track's centre, which the mounted window follows. */
+type CentreState = { itemId: string | null };
 
-type TrackAction =
-  | { type: "track-scrolled"; itemId: string | null }
-  | { type: "navigation-started"; itemId: string }
-  | { type: "track-settled" };
+type CentreAction = { type: "track-scrolled"; itemId: string | null };
 
-function trackReducer(state: TrackState, action: TrackAction): TrackState {
-  switch (action.type) {
-    case "track-scrolled":
-      if (action.itemId === null || action.itemId === state.centredId) return state;
+function centreReducer(state: CentreState, action: CentreAction): CentreState {
+  if (action.itemId === null || action.itemId === state.itemId) return state;
 
-      return { ...state, centredId: action.itemId };
-    case "navigation-started":
-      if (action.itemId === state.targetId) return state;
-
-      return { ...state, targetId: action.itemId };
-    case "track-settled":
-      if (state.targetId === null) return state;
-
-      return { ...state, targetId: null };
-  }
+  return { itemId: action.itemId };
 }
 
 function defaultAnnouncement(_itemId: string, position: number, count: number): string {
@@ -156,18 +138,14 @@ export function OmbraSlides({
 
   const sendLiveRef = useRef(sendLive);
 
-  const [track, sendTrack] = useReducerWithBailout(trackReducer, {
-    centredId: null,
-    targetId: null,
-  });
-
-  const sendTrackRef = useRef(sendTrack);
+  const [centre, sendCentre] = useReducerWithBailout(centreReducer, { itemId: null });
+  const sendCentreRef = useRef(sendCentre);
 
   rootRef.current = root;
   reducedRef.current = reduced;
   announceRef.current = announce ?? defaultAnnouncement;
   sendLiveRef.current = sendLive;
-  sendTrackRef.current = sendTrack;
+  sendCentreRef.current = sendCentre;
 
   const bind = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -262,7 +240,6 @@ export function OmbraSlides({
       settled = true;
       target = null;
       gliding = false;
-      sendTrackRef.current({ type: "track-settled" });
       publish();
       // One announcement for the slide the track rested on, not each slide it passed.
       announceSettled(centred());
@@ -284,7 +261,7 @@ export function OmbraSlides({
       // does not move the active item still finds the slides it passes mounted.
       const itemId = centred();
 
-      sendTrackRef.current({ type: "track-scrolled", itemId });
+      sendCentreRef.current({ type: "track-scrolled", itemId });
       publish(itemId);
     };
 
@@ -309,8 +286,6 @@ export function OmbraSlides({
 
         target = to === "smooth" ? itemId : null;
         gliding = false;
-
-        if (target !== null) sendTrackRef.current({ type: "navigation-started", itemId: target });
 
         // Smooth scrolling publishes the centred slide as it moves. Selecting the
         // destination now would flash its border before the first scroll event.
@@ -382,14 +357,11 @@ export function OmbraSlides({
     [itemIds],
   );
 
-  const activeAt = activeId === null ? -1 : (positions.get(activeId) ?? -1);
-  const centredAt = track.centredId === null ? -1 : (positions.get(track.centredId) ?? -1);
-  const targetAt = track.targetId === null ? -1 : (positions.get(track.targetId) ?? -1);
+  const slideWindow = useMemo<SlideWindow>(() => {
+    const at = (itemId: string | null) => (itemId === null ? -1 : (positions.get(itemId) ?? -1));
 
-  const slideWindow = useMemo<SlideWindow>(
-    () => ({ reach: mountReach, positions, anchors: [activeAt, centredAt, targetAt] }),
-    [mountReach, positions, activeAt, centredAt, targetAt],
-  );
+    return { reach: mountReach, positions, anchors: [at(activeId), at(centre.itemId)] };
+  }, [mountReach, positions, activeId, centre.itemId]);
 
   const named = props["aria-label"] != null || props["aria-labelledby"] != null;
 

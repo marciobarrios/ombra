@@ -18,11 +18,6 @@ test.describe("slide window", () => {
     expect(inSlideWindow(100, [5, 252], 3)).toBe(false);
   });
 
-  test("mounts a navigation's destination before the track reaches it", () => {
-    expect(inSlideWindow(250, [5, 40, 250], 3)).toBe(true);
-    expect(inSlideWindow(150, [5, 40, 250], 3)).toBe(false);
-  });
-
   test("mounts everything with no known anchor or an unknown slide, and nothing extra at reach 0", () => {
     expect(inSlideWindow(120, [-1, -1], 3)).toBe(true);
     expect(inSlideWindow(-1, [5, 5], 3)).toBe(true);
