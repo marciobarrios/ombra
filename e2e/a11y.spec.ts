@@ -11,34 +11,22 @@ if (!first || !second || !third || !far) {
   throw new Error("the spike gallery needs at least five photos");
 }
 
-const docsPages = [
-  "/",
-  "/docs",
-  "/docs/introduction",
-  "/docs/installation",
-  "/docs/quick-start",
-  "/docs/anatomy",
-  "/docs/examples/minimal",
-  "/docs/examples/full-gallery",
-  "/docs/examples/album",
-  "/docs/examples/jsx-changes",
-  "/docs/examples/controlled",
-  "/docs/recipes",
-  "/docs/playground",
-  "/docs/state",
-  "/docs/images",
-  "/docs/styling",
-  "/docs/behaviour",
-  "/docs/troubleshooting",
-  "/docs/api",
-  "/docs/ombra",
-  "/docs/ombra-bento",
-  "/docs/ombra-mosaic",
-  "/docs/ombra-masonry",
-  "/docs/ombra-morph",
-  "/docs/ombra-zoom",
-  "/performance",
-];
+// Pages outside the docs navigation. The navigation itself is read from the docs index at run
+// time, so a page added to it is checked with no change here.
+const pagesOutsideNav = ["/", "/docs", "/performance"];
+
+/** Every page the docs index links to, which is the docs navigation in reading order. */
+async function navigationPages(page: Page): Promise<string[]> {
+  await page.goto("/docs");
+
+  const paths = await page
+    .locator("main h3 a")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+
+  expect(paths.length, "the docs index lists the navigation").toBeGreaterThan(20);
+
+  return [...new Set(paths)];
+}
 
 /** One line per violation, so a failure names the rule and the node. */
 function violationReport(
@@ -136,7 +124,9 @@ test.describe("accessibility", () => {
     });
 
     // Every page a reader reaches from the docs, at the narrowest phone width. The code is
-    // highlighted with a theme pair, so a theme change can drop a token below 4.5:1.
+    // highlighted with a theme pair, so a theme change can drop a token below 4.5:1. axe is the
+    // bar, not Lighthouse: Lighthouse's accessibility score runs axe's rules, so no violation
+    // here covers what a score of 100 would (MAR-303).
     test(`the docs pages fit 375 px and have no axe violations in ${colorScheme} mode`, async ({
       page,
     }) => {
@@ -144,7 +134,9 @@ test.describe("accessibility", () => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width: 375, height: 812 });
 
-      for (const path of docsPages) {
+      const pages = [...pagesOutsideNav, ...(await navigationPages(page))];
+
+      for (const path of pages) {
         await page.goto(path);
         await expect(page.locator("main")).toBeVisible();
         await settle(page);
@@ -155,11 +147,13 @@ test.describe("accessibility", () => {
           return { width: root.scrollWidth, viewport: root.clientWidth };
         });
 
-        expect(scroll.width, `${path} scrolls sideways`).toBeLessThanOrEqual(scroll.viewport);
+        expect.soft(scroll.width, `${path} scrolls sideways`).toBeLessThanOrEqual(scroll.viewport);
 
         const results = await new AxeBuilder({ page }).analyze();
 
-        expect(results.violations, `${path}\n${violationReport(results.violations)}`).toEqual([]);
+        expect
+          .soft(results.violations, `${path}\n${violationReport(results.violations)}`)
+          .toEqual([]);
       }
     });
   }

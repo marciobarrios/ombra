@@ -151,11 +151,7 @@ export default async function ItemDocsPage({ params }: ItemPageProps) {
   if (!doc) notFound();
 
   return (
-    <DocsArticle path={`/docs/${doc.name}`} toc={tocFor(doc)}>
-      <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
-      <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
-        {doc.title}
-      </h1>
+    <DocsArticle path={`/docs/${doc.name}`} title={doc.title} toc={tocFor(doc)}>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{doc.description}</p>
       <PageActions markdown={doc.markdownPath} />
       <PromptPanel doc={doc} />
