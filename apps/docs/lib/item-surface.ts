@@ -628,7 +628,7 @@ export const apiGroups: readonly ApiGroup[] = [
                 name: "mountReach",
                 type: "number",
                 default: "3",
-                note: "How many slides on each side of the active one, and of the one the track is centred on, keep their content mounted. Slides further away stay as empty boxes of the same size, so scrolling and snapping are unchanged. `Infinity` mounts every slide.",
+                note: "How many slides on each side of the active one, and of the one the track is centred on, keep their content mounted. Slides further away stay as empty boxes of the same size, so scrolling and snapping are unchanged. A slide mounts a few positions before it scrolls into view, so its media should show something cheap at once, such as a thumbnail; without one, pass `Infinity` to mount every slide.",
               },
             ],
           },
