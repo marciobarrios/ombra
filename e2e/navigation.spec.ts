@@ -34,8 +34,9 @@ test.describe("spike navigation", () => {
       await expect
         .poll(() =>
           track
-            .locator("img")
+            .locator("[data-slot=ombra-slide]")
             .nth(6)
+            .locator("img")
             .evaluate((image: HTMLImageElement) => image.currentSrc),
         )
         .toContain("07-1600.jpg");
@@ -56,7 +57,10 @@ test.describe("spike navigation", () => {
 
         await track.evaluate(
           (node, indices) => {
-            const images = Array.from(node.querySelectorAll<HTMLImageElement>("img"));
+            // By slide: only the slides near the active one hold an image (MAR-57).
+            const images = Array.from(node.querySelectorAll("[data-slot=ombra-slide]"), (slide) =>
+              slide.querySelector("img")!,
+            );
 
             const frames: {
               left: number;
@@ -209,5 +213,72 @@ test.describe("spike navigation", () => {
     );
     // Never further ahead than one photo past the active one.
     expect(large.every((file) => Number(file) <= 10)).toBe(true);
+  });
+
+  // MAR-57: a large gallery mounts only the slides near the one in view. Every slide box stays,
+  // so the track keeps its length, and a slide the fling passes already shows its thumbnail.
+  test("a 300-photo gallery flings to the end with a bounded number of images", async ({
+    page,
+  }) => {
+    await page.goto("/spike?engine=fade&photos=300");
+    await page.locator("[data-slot=ombra-trigger]").first().click();
+    await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+
+    const track = page.locator("[data-slot=ombra-track]");
+    const slideImages = track.locator("[data-slot=ombra-slide] img");
+
+    await expect(track.locator("[data-slot=ombra-slide]")).toHaveCount(300);
+    await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
+
+    // A script scroll, which moves no active item, to the end at one and a half slides a
+    // frame: about 30,000 px/s on a phone, faster than a real fling.
+    const fling = await track.evaluate(async (node) => {
+      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
+      const step = 1.5 * Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
+      const end = node.scrollWidth - node.clientWidth;
+      let missing = 0;
+
+      node.style.scrollSnapType = "none";
+
+      await new Promise<void>((done) => {
+        const frame = () => {
+          const view = node.getBoundingClientRect();
+
+          // What this frame paints, after the last frame's scroll has been handled.
+          for (const slide of slides) {
+            const box = slide.getBoundingClientRect();
+
+            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
+              missing += 1;
+            }
+          }
+
+          if (node.scrollLeft >= end - 1) {
+            done();
+
+            return;
+          }
+
+          node.scrollLeft = Math.min(end, node.scrollLeft + step);
+          requestAnimationFrame(frame);
+        };
+
+        requestAnimationFrame(frame);
+      });
+
+      // Counted at the end, before the track glides back to the active slide it never left.
+      const images = node.querySelectorAll("[data-slot=ombra-slide] img").length;
+      const last = slides[slides.length - 1]!.getBoundingClientRect();
+      const view = node.getBoundingClientRect();
+
+      node.style.scrollSnapType = "";
+
+      return { missing, images, atEnd: last.right <= view.right + 1 };
+    });
+
+    expect(fling.missing).toBe(0);
+    expect(fling.atEnd).toBe(true);
+    // The active slide's window and the centred slide's: never more than two of seven.
+    expect(fling.images).toBeLessThanOrEqual(14);
   });
 });
