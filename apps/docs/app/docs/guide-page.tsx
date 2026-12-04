@@ -99,11 +99,7 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
     : guide.sections;
 
   return (
-    <DocsArticle path={guidePath(guide)} toc={sections}>
-      <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
-      <h1 className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl">
-        {guide.title}
-      </h1>
+    <DocsArticle path={guidePath(guide)} title={guide.title} toc={sections}>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{guide.description}</p>
       <PageActions markdown={guideMarkdownPath(guide)} />
       {demo ? (
