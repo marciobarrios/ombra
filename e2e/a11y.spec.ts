@@ -28,6 +28,14 @@ async function navigationPages(page: Page): Promise<string[]> {
   return [...new Set(paths)];
 }
 
+// Lighthouse's accessibility score is axe with a rule set of its own. These are the rules it
+// turns on that axe leaves off by default, so a page with no violations here should score 100.
+const lighthouseRules = Object.fromEntries(
+  ["identical-links-same-purpose", "table-fake-caption", "target-size", "td-has-header"].map(
+    (rule) => [rule, { enabled: true }],
+  ),
+);
+
 /** One line per violation, so a failure names the rule and the node. */
 function violationReport(
   violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
@@ -124,9 +132,8 @@ test.describe("accessibility", () => {
     });
 
     // Every page a reader reaches from the docs, at the narrowest phone width. The code is
-    // highlighted with a theme pair, so a theme change can drop a token below 4.5:1. axe is the
-    // bar, not Lighthouse: Lighthouse's accessibility score runs axe's rules, so no violation
-    // here covers what a score of 100 would (MAR-303).
+    // highlighted with a theme pair, so a theme change can drop a token below 4.5:1. axe with
+    // Lighthouse's extra rules is the bar, rather than a Lighthouse run in CI (MAR-303).
     test(`the docs pages fit 375 px and have no axe violations in ${colorScheme} mode`, async ({
       page,
     }) => {
@@ -149,7 +156,9 @@ test.describe("accessibility", () => {
 
         expect.soft(scroll.width, `${path} scrolls sideways`).toBeLessThanOrEqual(scroll.viewport);
 
-        const results = await new AxeBuilder({ page }).analyze();
+        const results = await new AxeBuilder({ page })
+          .options({ rules: lighthouseRules })
+          .analyze();
 
         expect
           .soft(results.violations, `${path}\n${violationReport(results.violations)}`)
