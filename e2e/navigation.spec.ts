@@ -230,15 +230,19 @@ test.describe("spike navigation", () => {
     await expect(track.locator("[data-slot=ombra-slide]")).toHaveCount(300);
     await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
 
-    // A script scroll, which moves no active item, to the end at one and a half slides a
-    // frame: about 30,000 px/s on a phone, faster than a real fling.
+    // A script scroll to the end at one and a half slides a frame: about 30,000 px/s on a
+    // phone, faster than a real fling.
     const fling = await track.evaluate(async (node) => {
       const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
       const step = 1.5 * Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
       const end = node.scrollWidth - node.clientWidth;
       let missing = 0;
+      // Each script scroll ends with a `scrollend`, which would settle the track and glide it
+      // back to the active slide. A real fling sends one, at its end.
+      const hold = (event: Event) => event.stopImmediatePropagation();
 
       node.style.scrollSnapType = "none";
+      node.addEventListener("scrollend", hold, { capture: true });
 
       await new Promise<void>((done) => {
         const frame = () => {
@@ -266,7 +270,8 @@ test.describe("spike navigation", () => {
         requestAnimationFrame(frame);
       });
 
-      // Counted at the end, before the track glides back to the active slide it never left.
+      node.removeEventListener("scrollend", hold, { capture: true });
+
       const images = node.querySelectorAll("[data-slot=ombra-slide] img").length;
       const last = slides[slides.length - 1]!.getBoundingClientRect();
       const view = node.getBoundingClientRect();
@@ -280,5 +285,73 @@ test.describe("spike navigation", () => {
     expect(fling.atEnd).toBe(true);
     // The active slide's window and the centred slide's: never more than two of seven.
     expect(fling.images).toBeLessThanOrEqual(14);
+  });
+
+  // MAR-31: a long jump lands a few slides short at once and glides the rest, so it never races
+  // past slides that cannot mount in time, and the strip mounts only the thumbnails near its view.
+  test("a 500-photo gallery jumps from its first photo to its last with few images", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/spike?engine=fade&photos=500");
+    await page.locator("[data-slot=ombra-trigger]").first().click();
+    await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+
+    const strip = page.locator("[data-slot=ombra-thumbnails]");
+    const thumbnails = strip.locator("[data-slot=ombra-thumbnail]");
+
+    await expect(thumbnails).toHaveCount(500);
+    await expect.poll(() => strip.locator("img").count()).toBeGreaterThan(1);
+    expect(await strip.locator("img").count()).toBeLessThan(100);
+
+    await strip.evaluate((node) => {
+      node.scrollLeft = node.scrollWidth;
+    });
+
+    const track = page.locator("[data-slot=ombra-track]");
+
+    // Each frame of the jump: slides on screen with no image, and the most images in the track.
+    const sample = track.evaluate((node) => {
+      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
+      let missing = 0;
+      let images = 0;
+
+      return new Promise<{ missing: number; images: number }>((done) => {
+        const frame = () => {
+          const view = node.getBoundingClientRect();
+
+          for (const slide of slides) {
+            const box = slide.getBoundingClientRect();
+
+            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
+              missing += 1;
+            }
+          }
+
+          images = Math.max(images, node.querySelectorAll("img").length);
+
+          if (slides[slides.length - 1]!.dataset.active === "true" && node.dataset.settled) {
+            done({ missing, images });
+
+            return;
+          }
+
+          requestAnimationFrame(frame);
+        };
+
+        node.addEventListener("scrollend", () => (node.dataset.settled = "true"));
+        requestAnimationFrame(frame);
+      });
+    });
+
+    await thumbnails.last().click();
+
+    const jump = await sample;
+
+    expect(jump.missing).toBe(0);
+    expect(jump.images).toBeLessThanOrEqual(14);
+    await expect(thumbnails.last()).toHaveAttribute("data-active", "true");
+    await expect(thumbnails.last()).toBeInViewport();
+    expect(await strip.locator("img").count()).toBeLessThan(100);
   });
 });
