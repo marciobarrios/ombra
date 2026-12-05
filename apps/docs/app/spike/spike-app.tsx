@@ -159,7 +159,7 @@ function reducedNote() {
       Add <span className="font-mono">?engine=vt</span>, <span className="font-mono">flip</span>, or{" "}
       <span className="font-mono">fade</span>, <span className="font-mono">?slow=1</span>, and{" "}
       <span className="font-mono">?spring=1</span> to inspect, and{" "}
-      <span className="font-mono">?photos=3</span> (up to 50) to change how many photos there are,
+      <span className="font-mono">?photos=3</span> (up to 300) to change how many photos there are,
       and <span className="font-mono">?unsized=1</span> to leave out their sizes. When the system
       asks for reduced motion, movement falls back to a fade.
     </p>

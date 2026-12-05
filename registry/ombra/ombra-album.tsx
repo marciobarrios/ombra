@@ -135,7 +135,8 @@ function AlbumViewer({ title, photos }: Pick<OmbraAlbumProps, "title" | "photos"
       </OmbraChrome>
 
       <div className="relative min-h-0 min-w-0 flex-1">
-        <OmbraSlides aria-label={title}>
+        {/* Album photos have no thumbnail to show while a slide mounts, so every one stays. */}
+        <OmbraSlides aria-label={title} mountReach={Infinity}>
           {photos.map((photo) => (
             <OmbraSlide
               key={photo.id}
