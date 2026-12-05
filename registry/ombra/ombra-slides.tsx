@@ -5,17 +5,22 @@ import { cn } from "cn";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
-import { imageIn, indexFromScroll } from "./geometry";
+import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
 import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
-import { clampScrollLeft } from "./scroll-range";
-import { inSlideWindow } from "./slide-window";
+import { centredLeft } from "./scroll-range";
+import { glideStart, inSlideWindow } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 // A scroll with no `scrollend` (older WebKit) counts as rested after this quiet spell.
 const SCROLL_REST_MS = 140;
+
+// A smooth navigation glides at most this many slides; a longer one jumps the rest first.
+// A smaller mount reach glides less, so the slide it jumps to and its peeking neighbours are
+// already mounted.
+const GLIDE = 2;
 
 export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
   /**
@@ -148,6 +153,7 @@ export function OmbraSlides({
   const reduced = useReducedMotion();
   const rootRef = useRef(root);
   const reducedRef = useRef(reduced);
+  const reachRef = useRef(mountReach);
   const handleRef = useRef<OmbraSlidesHandle | null>(null);
   const snapRef = useRef<((behavior: ScrollBehavior) => void) | null>(null);
   const announceRef = useRef(announce ?? defaultAnnouncement);
@@ -167,6 +173,7 @@ export function OmbraSlides({
 
   rootRef.current = root;
   reducedRef.current = reduced;
+  reachRef.current = mountReach;
   announceRef.current = announce ?? defaultAnnouncement;
   sendLiveRef.current = sendLive;
   sendTrackRef.current = sendTrack;
@@ -199,18 +206,24 @@ export function OmbraSlides({
     };
 
     /** Scrolls to an item's slide. Returns whether the track has anywhere to go. */
-    const scrollTo = (itemId: string, behavior: ScrollBehavior) => {
+    const scrollTo = (itemId: string, behavior: ScrollBehavior, jump = false) => {
       const slide = rootRef.current.slideFor(itemId);
 
       if (!slide) return false;
 
-      const delta = slide.getBoundingClientRect().left - node.getBoundingClientRect().left;
+      // A long smooth navigation lands a few slides short at once and glides the rest, rather
+      // than racing past hundreds of slides that cannot mount in time (MAR-31). The
+      // destination's window already holds the slide it lands on.
+      if (jump && behavior === "smooth") {
+        const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
+        const glide = Math.max(0, Math.min(GLIDE, Math.floor(reachRef.current) - 1));
+        const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), glide)];
 
-      const left = clampScrollLeft(
-        node,
-        node.scrollLeft + delta - (node.clientWidth - slide.clientWidth) / 2,
-      );
+        // Instant even under a page's `scroll-behavior: smooth`.
+        if (lead) node.scrollTo({ left: centredLeft(node, lead), behavior: "instant" });
+      }
 
+      const left = centredLeft(node, slide);
       const moves = Math.abs(left - node.scrollLeft) >= 1;
 
       node.scrollTo({ left, behavior });
@@ -249,7 +262,15 @@ export function OmbraSlides({
         return;
       }
 
-      if (!settled || centred() === activeId) return;
+      if (!settled) return;
+
+      // A glide stopped a frame late can rest a few pixels past the active slide. Put it back
+      // at once, with no glide to wait for: where snapping already holds it, nothing moves.
+      if (centred() === activeId) {
+        if (!restsOnSlide(node)) scrollTo(activeId, "instant");
+
+        return;
+      }
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;
@@ -318,7 +339,7 @@ export function OmbraSlides({
         // destination now would flash its border before the first scroll event.
         if (to !== "smooth") rootRef.current.requestActive(itemId);
 
-        scrollTo(itemId, to);
+        scrollTo(itemId, to, true);
       },
       settle: () => {
         const itemId = centred();

@@ -3,13 +3,13 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { useCallback, useLayoutEffect, useRef } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { activeIndex } from "./gallery-state";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";
-import { clampScrollLeft } from "./scroll-range";
+import { centredLeft } from "./scroll-range";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -90,7 +90,9 @@ export function useOmbraAction<State extends Record<string, unknown>>(
     render,
     disabled: disabledProp,
     ...props
-  }: useRender.ComponentProps<"button", State>,
+  }: Omit<useRender.ComponentProps<"button", State>, "ref"> & {
+    ref?: Ref<HTMLButtonElement> | Ref<HTMLButtonElement>[];
+  },
 ) {
   const off = disabled || disabledProp === true;
 
@@ -321,6 +323,17 @@ export function OmbraCounter({ ref, render, className, children, ...props }: Omb
 
 type StripAction = { type: "strip-measured"; overflowing: boolean };
 
+/** Reports whether a thumbnail is near the strip's view, until the returned cleanup runs. */
+type StripWatch = (element: Element, report: (near: boolean) => void) => () => void;
+
+const StripContext = createContext<StripWatch | null>(null);
+
+type NearAction = { type: "strip-viewed"; near: boolean };
+
+function nearReducer(_near: boolean, action: NearAction): boolean {
+  return action.near;
+}
+
 function stripReducer(state: OmbraThumbnailsState, action: StripAction): OmbraThumbnailsState {
   return state.overflowing === action.overflowing ? state : { overflowing: action.overflowing };
 }
@@ -389,7 +402,10 @@ const STRIP_ATTRIBUTES: useRender.Parameters<
 /**
  * The thumbnail strip: a horizontal scroller around `OmbraThumbnail`s. It keeps the active
  * thumbnail in view, snaps and centres its ends once the thumbnails overflow it, and fades an
- * edge cue in at each end with more thumbnails beyond. It carries `data-overflowing`.
+ * edge cue in at each end with more thumbnails beyond. It carries `data-overflowing`. Only the
+ * thumbnails within one strip width of its view, and the active one, mount their content,
+ * unless their content may be their name: a thumbnail without `aria-label`, or with
+ * `aria-labelledby`, keeps it.
  *
  * It renders a `nav`: name it with `aria-label` in the consumer's language. With fewer than two
  * items there is nowhere to go, so it renders nothing.
@@ -412,6 +428,47 @@ export function OmbraThumbnails({
   const bind = useCallback((node: HTMLElement | null) => {
     stripRef.current = node;
   }, []);
+
+  // A long strip mounts only the thumbnails within one strip width of its view, so a large
+  // gallery holds a few dozen thumbnail images rather than one per item (MAR-31). Every button
+  // keeps its box, so the strip's length and snap points never change.
+  const reports = useRef(new Map<Element, (near: boolean) => void>());
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  const watch = useMemo<StripWatch>(
+    () => (element, report) => {
+      reports.current.set(element, report);
+      observerRef.current?.observe(element);
+
+      return () => {
+        reports.current.delete(element);
+        observerRef.current?.unobserve(element);
+      };
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+
+    if (single || !strip) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) reports.current.get(entry.target)?.(entry.isIntersecting);
+      },
+      { root: strip, rootMargin: "0px 100%" },
+    );
+
+    observerRef.current = observer;
+
+    for (const element of reports.current.keys()) observer.observe(element);
+
+    return () => {
+      observerRef.current = null;
+      observer.disconnect();
+    };
+  }, [single]);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -450,10 +507,11 @@ export function OmbraThumbnails({
 
     if (!strip || !current) return;
 
-    const delta = current.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-    const left = strip.scrollLeft + delta - (strip.clientWidth - current.clientWidth) / 2;
+    const left = centredLeft(strip, current);
+    // More than two strip widths away, a glide would pass thumbnails too fast to mount.
+    const far = Math.abs(left - strip.scrollLeft) > 2 * strip.clientWidth;
 
-    strip.scrollTo({ left: clampScrollLeft(strip, left), behavior });
+    strip.scrollTo({ left, behavior: far ? "instant" : behavior });
   }, [root.activeId, root.phase, behavior, overflowing]);
 
   const strip = useRender({
@@ -480,7 +538,7 @@ export function OmbraThumbnails({
             overflowing ? "px-[max(0.25rem,calc(50%-1.375rem))]" : "px-1",
           )}
         >
-          {children}
+          <StripContext.Provider value={watch}>{children}</StripContext.Provider>
         </div>
       ),
     },
@@ -502,10 +560,32 @@ export function OmbraThumbnails({
  * Goes to its item, and carries `data-active` and `aria-current` while that item is active.
  * Supply `aria-label` or visible text in the consumer's language.
  */
-export function OmbraThumbnail({ itemId, ...props }: OmbraThumbnailProps) {
+export function OmbraThumbnail({ itemId, ref, children, ...props }: OmbraThumbnailProps) {
   const root = useOmbraRoot();
   const behavior = useScrollBehavior();
   const active = root.state.activeId === itemId;
+  const watchStrip = useContext(StripContext);
+  const [near, sendNear] = useReducerWithBailout(nearReducer, false);
+
+  const watch = useCallback(
+    (element: HTMLButtonElement | null) => {
+      if (!element || !watchStrip) return;
+
+      return watchStrip(element, (near) => {
+        sendNear({ type: "strip-viewed", near });
+      });
+    },
+    [watchStrip, sendNear],
+  );
+
+  // Outside a strip there is nothing to watch, and the content stays. So does content that
+  // may be the button's name: without an `aria-label`, or with an `aria-labelledby`.
+  const mounted =
+    watchStrip === null ||
+    near ||
+    active ||
+    !props["aria-label"]?.trim() ||
+    props["aria-labelledby"] != null;
 
   return useOmbraAction(
     {
@@ -519,7 +599,12 @@ export function OmbraThumbnail({ itemId, ...props }: OmbraThumbnailProps) {
       state: { active },
       stateAttributes: THUMBNAIL_ATTRIBUTES,
     },
-    { "aria-current": active ? "true" : undefined, ...props },
+    {
+      "aria-current": active ? "true" : undefined,
+      ...props,
+      ref: [watch, ref ?? null],
+      children: mounted ? children : null,
+    },
   );
 }
 
