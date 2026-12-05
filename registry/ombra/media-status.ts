@@ -20,6 +20,19 @@ export type MediaAction =
   | { type: "thumbnail-shown" }
   | { type: "thumbnail-measured"; width: number; height: number };
 
+/**
+ * Set on the media's image while an open paints the thumbnail on it, to that source. A load
+ * of it says nothing about the photo's size, and the same URL can also be the photo's own.
+ */
+export const STAND_IN_ATTRIBUTE = "data-ombra-stand-in";
+
+/** Whether the image is showing the thumbnail an open painted on it. */
+export function showsStandIn(image: HTMLImageElement): boolean {
+  const src = image.getAttribute(STAND_IN_ATTRIBUTE);
+
+  return src !== null && image.getAttribute("src") === src;
+}
+
 export const initialMediaState: MediaState = { status: "loading", natural: null, thumbnail: null };
 
 /**

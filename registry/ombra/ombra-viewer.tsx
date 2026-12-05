@@ -36,6 +36,7 @@ import {
 import { startFrameSampler } from "./frame-sampler";
 import type { FrameSampler } from "./frame-sampler";
 import { isOpen } from "./gallery-state";
+import { STAND_IN_ATTRIBUTE } from "./media-status";
 import {
   MORPH_EASING,
   MORPH_STYLES,
@@ -177,12 +178,15 @@ function showDecoded(image: HTMLImageElement, src: string) {
 
   if (own !== null) loader.src = own;
 
+  image.setAttribute(STAND_IN_ATTRIBUTE, src);
   image.src = src;
 
   void loader
     .decode()
     .catch(() => undefined)
     .then(() => {
+      image.removeAttribute(STAND_IN_ATTRIBUTE);
+
       // Something else, such as a render, has set a source since.
       if (image.getAttribute("src") !== src || image.hasAttribute("srcset")) return;
 

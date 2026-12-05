@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
 import type { CSSProperties } from "react";
 
 import { imageIn, indexFromScroll } from "./geometry";
-import { initialMediaState, mediaReducer, mediaSize } from "./media-status";
+import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
 import { clampScrollLeft } from "./scroll-range";
@@ -561,9 +561,7 @@ export function OmbraMedia({
       if (!element) return;
 
       const report = (image: HTMLImageElement) => {
-        const thumbnail = imageIn(triggerFor(itemId)?.media ?? null);
-
-        if (image.naturalWidth > 0 && image.currentSrc === thumbnail?.currentSrc) {
+        if (image.naturalWidth > 0 && showsStandIn(image)) {
           sendMedia({ type: "thumbnail-shown" });
         } else if (image.naturalWidth > 0) {
           sendMedia({
@@ -599,7 +597,7 @@ export function OmbraMedia({
         element.removeEventListener("error", settled, true);
       };
     },
-    [itemId, triggerFor, sendMedia],
+    [sendMedia],
   );
 
   const hidden = size === null && media.status !== "error";
