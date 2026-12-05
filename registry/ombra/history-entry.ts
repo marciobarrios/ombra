@@ -14,17 +14,20 @@ export type HistoryStep = "pushState" | "replaceState" | "back" | "release" | "n
 /**
  * An opening adds one entry, a move to another item rewrites it rather than adding another,
  * and a close leaves it the way Back would, or releases an entry kept in place. Only an
- * opening may add one: a late move must not add an entry after Back has left it.
+ * opening or a close (`toggled`) adds or leaves one: a late move must not add an entry after
+ * Back has left it, nor release a shared link's entry while a parent decides on its opening.
  */
 export function historyStep(
   open: boolean,
   entry: HistoryEntry | null,
   activeId: string | null,
-  opening: boolean,
+  toggled: boolean,
 ): HistoryStep {
+  if (!toggled && (!open || entry === null)) return "none";
+
   if (!open) return entry === null ? "none" : entry.inPlace ? "release" : "back";
 
-  if (entry === null) return opening ? "pushState" : "none";
+  if (entry === null) return "pushState";
 
   return entry.itemId === activeId ? "none" : "replaceState";
 }
