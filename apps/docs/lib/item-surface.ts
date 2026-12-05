@@ -686,7 +686,7 @@ export const apiGroups: readonly ApiGroup[] = [
               {
                 name: "width",
                 type: "number",
-                note: "Intrinsic width, in any unit that shares a ratio with height. Zoom stops where the media shows at this width. Give it with `height` to reserve the box before the image loads; without both, the media takes the image's natural size once it loads and stays transparent until then.",
+                note: "Intrinsic width, in any unit that shares a ratio with height. Zoom stops where the media shows at this width. Give it with `height` to reserve the box before the image loads; without both, the media takes its trigger thumbnail's natural size until the image loads, then the image's, and stays transparent while neither is known.",
               },
               { name: "height", type: "number", note: "Intrinsic height." },
             ],

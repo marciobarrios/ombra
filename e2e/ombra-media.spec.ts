@@ -153,6 +153,50 @@ test.describe("OmbraMedia around a Next.js Image", () => {
     expectSameBox(closing?.flight, closing?.thumb);
     await expect(page.getByRole("button", { name: second.alt, exact: true })).toBeFocused();
   });
+
+  // MAR-390: the bench gives the third photo's media no size.
+  test("media without a size morphs from the thumbnail's ratio before its image loads", async ({
+    page,
+  }) => {
+    const third = items[2];
+    let release = () => {};
+
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    if (!third) throw new Error("The bench needs a third photo.");
+
+    // Hold the full-size file, so the open cannot measure it.
+    await page.route(/\/_next\/image\?url=%2Fphotos%2F03-/, async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await page.getByRole("button", { name: third.alt, exact: true }).click();
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+
+    const media = page.locator("[data-slot=ombra-slide][data-active=true] [data-slot=ombra-media]");
+    const before = await media.boundingBox();
+    const [opening] = await landings(page);
+
+    expectSameBox(opening?.flight, opening?.media);
+    expect((before?.width ?? 0) / (before?.height ?? 1)).toBeCloseTo(third.width / third.height, 2);
+
+    // The file's own size agrees with the thumbnail's ratio, so the box stays put.
+    release();
+    await expect
+      .poll(() =>
+        media
+          .locator("img")
+          .evaluate(
+            (image: HTMLImageElement) =>
+              image.complete && image.naturalWidth > 0 && image.currentSrc.includes("03-1600"),
+          ),
+      )
+      .toBe(true);
+    expectSameBox(await media.boundingBox(), before);
+  });
 });
 
 // MAR-63: a video item morphs from its poster, plays once open, and pauses when it leaves.

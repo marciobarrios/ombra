@@ -8,12 +8,13 @@
  * and the natural-size zoom ceiling (MAR-21) 298. `OmbraTitle` saved 6. Image loading (MAR-24)
  * added 740, and holding the pinched slide against a glide that escapes the pin (MAR-180) 70, and fading out a zoomed photo's neighbours
  * (MAR-163) 107. The default grid's gapless masonry placement (MAR-229) added 422, and video
- * items (MAR-63) 1,198, and windowing the slides (MAR-57) 383.
+ * items (MAR-63) 1,198, and windowing the slides (MAR-57) 383, and media without a size taking
+ * its ratio from the thumbnail (MAR-390) 271.
  */
 export const CORE_GZIP_LIMIT_BYTES = 32 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 31_862;
+export const CORE_GZIP_MEASURED_BYTES = 32_133;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
