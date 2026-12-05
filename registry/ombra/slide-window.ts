@@ -20,3 +20,12 @@ export function inSlideWindow(
     known.some((anchor) => Math.abs(position - anchor) <= reach)
   );
 }
+
+/**
+ * Where a smooth navigation from position `from` to `to` jumps first, so it glides only the
+ * last `glide` slides rather than across every slide between, or -1 when it is close enough
+ * to glide all the way (MAR-31).
+ */
+export function glideStart(from: number, to: number, glide: number): number {
+  return Math.abs(to - from) > glide ? to - Math.sign(to - from) * glide : -1;
+}

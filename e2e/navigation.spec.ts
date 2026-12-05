@@ -281,4 +281,69 @@ test.describe("spike navigation", () => {
     // The active slide's window and the centred slide's: never more than two of seven.
     expect(fling.images).toBeLessThanOrEqual(14);
   });
+
+  // MAR-31: a long jump lands a few slides short at once and glides the rest, so it never races
+  // past slides that cannot mount in time, and the strip mounts only the thumbnails near its view.
+  test("a 500-photo gallery jumps from its first photo to its last with few images", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/spike?engine=fade&photos=500");
+    await page.locator("[data-slot=ombra-trigger]").first().click();
+    await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+
+    const strip = page.locator("[data-slot=ombra-thumbnails]");
+    const thumbnails = strip.locator("[data-slot=ombra-thumbnail]");
+
+    await expect(thumbnails).toHaveCount(500);
+    await expect.poll(() => strip.locator("img").count()).toBeGreaterThan(1);
+    expect(await strip.locator("img").count()).toBeLessThan(100);
+
+    const track = page.locator("[data-slot=ombra-track]");
+
+    // Each frame of the jump: slides on screen with no image, and the most images in the track.
+    const sample = track.evaluate((node) => {
+      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
+      let missing = 0;
+      let images = 0;
+
+      return new Promise<{ missing: number; images: number }>((done) => {
+        const frame = () => {
+          const view = node.getBoundingClientRect();
+
+          for (const slide of slides) {
+            const box = slide.getBoundingClientRect();
+
+            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
+              missing += 1;
+            }
+          }
+
+          images = Math.max(images, node.querySelectorAll("img").length);
+
+          if (slides[slides.length - 1]!.dataset.active === "true" && node.dataset.settled) {
+            done({ missing, images });
+
+            return;
+          }
+
+          requestAnimationFrame(frame);
+        };
+
+        node.addEventListener("scrollend", () => (node.dataset.settled = "true"));
+        requestAnimationFrame(frame);
+      });
+    });
+
+    // Clicked where it is, far off the strip's start, so the strip has to follow it.
+    await thumbnails.last().dispatchEvent("click");
+
+    const jump = await sample;
+
+    expect(jump.missing).toBe(0);
+    expect(jump.images).toBeLessThanOrEqual(14);
+    await expect(thumbnails.last()).toHaveAttribute("data-active", "true");
+    await expect(thumbnails.last()).toBeInViewport();
+    expect(await strip.locator("img").count()).toBeLessThan(100);
+  });
 });

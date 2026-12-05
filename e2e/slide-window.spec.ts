@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { inSlideWindow } from "../registry/ombra/slide-window";
+import { glideStart, inSlideWindow } from "../registry/ombra/slide-window";
 
 // MAR-57: only slides near the active one, or near the one the track is centred on, mount.
 test.describe("slide window", () => {
@@ -28,5 +28,14 @@ test.describe("slide window", () => {
     expect(inSlideWindow(-1, [5, 5], 3)).toBe(true);
     expect(inSlideWindow(6, [5, 5], 0)).toBe(false);
     expect(inSlideWindow(299, [0, -1], Number.POSITIVE_INFINITY)).toBe(true);
+  });
+
+  // MAR-31: a long smooth navigation jumps to a few slides short and glides only the rest.
+  test("a long navigation jumps first and glides the last slides", () => {
+    expect(glideStart(0, 399, 2)).toBe(397);
+    expect(glideStart(399, 0, 2)).toBe(2);
+    expect(glideStart(5, 7, 2)).toBe(-1);
+    expect(glideStart(5, 3, 2)).toBe(-1);
+    expect(glideStart(5, 8, 2)).toBe(6);
   });
 });

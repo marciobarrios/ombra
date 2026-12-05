@@ -325,7 +325,7 @@ export const photos: readonly SpikePhoto[] = sources.map((source) => {
 
 /**
  * `count` photos for the spike's `?photos=` parameter, repeating the set past its end with
- * distinct IDs, so the strip and the mounted window can be tried at 3, 14, 50 and 300 images.
+ * distinct IDs, so the strip and the mounted window can be tried at 3, 14, 50, 300 and 500 images.
  */
 export function spikePhotos(count: number): readonly SpikePhoto[] {
   return Array.from({ length: count }, (_, index) => {
