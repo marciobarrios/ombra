@@ -404,7 +404,7 @@ const STRIP_ATTRIBUTES: useRender.Parameters<
  * thumbnail in view, snaps and centres its ends once the thumbnails overflow it, and fades an
  * edge cue in at each end with more thumbnails beyond. It carries `data-overflowing`. Only the
  * thumbnails within one strip width of its view, and the active one, mount their content,
- * unless their content is their only name: a thumbnail without `aria-label` keeps it.
+ * unless their content may be their name: a thumbnail without `aria-label` keeps it.
  *
  * It renders a `nav`: name it with `aria-label` in the consumer's language. With fewer than two
  * items there is nowhere to go, so it renders nothing.
@@ -578,12 +578,8 @@ export function OmbraThumbnail({ itemId, ref, children, ...props }: OmbraThumbna
   );
 
   // Outside a strip there is nothing to watch, and the content stays. So does content that
-  // names the button, when no `aria-label` does.
-  const mounted =
-    watchStrip === null ||
-    near ||
-    active ||
-    (props["aria-label"] == null && props["aria-labelledby"] == null);
+  // may be the button's name, when no `aria-label` gives one.
+  const mounted = watchStrip === null || near || active || props["aria-label"] == null;
 
   return useOmbraAction(
     {

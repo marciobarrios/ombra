@@ -216,7 +216,7 @@ export function OmbraSlides({
       // window already holds the slide it lands on.
       if (behavior === "smooth") {
         const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
-        const glide = Math.max(0, Math.min(GLIDE, reachRef.current - 1));
+        const glide = Math.max(0, Math.min(GLIDE, Math.floor(reachRef.current) - 1));
         const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), glide)];
 
         // Instant even under a page's `scroll-behavior: smooth`.
@@ -262,16 +262,19 @@ export function OmbraSlides({
         return;
       }
 
-      // A glide stopped a frame late can rest a few pixels past the active slide: centre it.
-      if (!settled || (centred() === activeId && restsOnSlide(node))) return;
+      if (!settled) return;
+
+      // A glide stopped a frame late can rest a few pixels past the active slide. Put it back
+      // at once, with no glide to wait for: where snapping already holds it, nothing moves.
+      if (centred() === activeId) {
+        if (!restsOnSlide(node)) scrollTo(activeId, "instant");
+
+        return;
+      }
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;
-
-      if (!scrollTo(activeId, to)) {
-        gliding = false;
-        target = null;
-      }
+      scrollTo(activeId, to);
     };
 
     const settle = () => {
