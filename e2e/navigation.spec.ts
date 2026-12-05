@@ -230,19 +230,15 @@ test.describe("spike navigation", () => {
     await expect(track.locator("[data-slot=ombra-slide]")).toHaveCount(300);
     await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
 
-    // A script scroll to the end at one and a half slides a frame: about 30,000 px/s on a
-    // phone, faster than a real fling.
+    // A script scroll, which moves no active item, to the end at one and a half slides a
+    // frame: about 30,000 px/s on a phone, faster than a real fling.
     const fling = await track.evaluate(async (node) => {
       const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
       const step = 1.5 * Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
       const end = node.scrollWidth - node.clientWidth;
       let missing = 0;
-      // Each script scroll ends with a `scrollend`, which would settle the track and glide it
-      // back to the active slide. A real fling sends one, at its end.
-      const hold = (event: Event) => event.stopImmediatePropagation();
 
       node.style.scrollSnapType = "none";
-      node.addEventListener("scrollend", hold, { capture: true });
 
       await new Promise<void>((done) => {
         const frame = () => {
@@ -270,8 +266,7 @@ test.describe("spike navigation", () => {
         requestAnimationFrame(frame);
       });
 
-      node.removeEventListener("scrollend", hold, { capture: true });
-
+      // Counted at the end, before the track glides back to the active slide it never left.
       const images = node.querySelectorAll("[data-slot=ombra-slide] img").length;
       const last = slides[slides.length - 1]!.getBoundingClientRect();
       const view = node.getBoundingClientRect();

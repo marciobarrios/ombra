@@ -206,15 +206,15 @@ export function OmbraSlides({
     };
 
     /** Scrolls to an item's slide. Returns whether the track has anywhere to go. */
-    const scrollTo = (itemId: string, behavior: ScrollBehavior) => {
+    const scrollTo = (itemId: string, behavior: ScrollBehavior, jump = false) => {
       const slide = rootRef.current.slideFor(itemId);
 
       if (!slide) return false;
 
-      // A long smooth jump lands a few slides short at once and glides the rest, rather than
-      // racing past hundreds of slides that cannot mount in time (MAR-31). The destination's
-      // window already holds the slide it lands on.
-      if (behavior === "smooth") {
+      // A long smooth navigation lands a few slides short at once and glides the rest, rather
+      // than racing past hundreds of slides that cannot mount in time (MAR-31). The
+      // destination's window already holds the slide it lands on.
+      if (jump && behavior === "smooth") {
         const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
         const glide = Math.max(0, Math.min(GLIDE, Math.floor(reachRef.current) - 1));
         const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), glide)];
@@ -339,7 +339,7 @@ export function OmbraSlides({
         // destination now would flash its border before the first scroll event.
         if (to !== "smooth") rootRef.current.requestActive(itemId);
 
-        scrollTo(itemId, to);
+        scrollTo(itemId, to, true);
       },
       settle: () => {
         const itemId = centred();
