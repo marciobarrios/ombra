@@ -9,7 +9,7 @@ import { imageIn, indexFromScroll } from "./geometry";
 import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
-import { clampScrollLeft } from "./scroll-range";
+import { centredLeft } from "./scroll-range";
 import { glideStart, inSlideWindow } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -202,16 +202,6 @@ export function OmbraSlides({
       return slide ? rootRef.current.slideItem(slide) : null;
     };
 
-    /** Where the track rests centred on a slide. */
-    const leftFor = (slide: HTMLElement) =>
-      clampScrollLeft(
-        node,
-        node.scrollLeft +
-          slide.getBoundingClientRect().left -
-          node.getBoundingClientRect().left -
-          (node.clientWidth - slide.clientWidth) / 2,
-      );
-
     /** Scrolls to an item's slide. Returns whether the track has anywhere to go. */
     const scrollTo = (itemId: string, behavior: ScrollBehavior) => {
       const slide = rootRef.current.slideFor(itemId);
@@ -225,10 +215,10 @@ export function OmbraSlides({
         const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
         const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), GLIDE)];
 
-        if (lead) node.scrollTo({ left: leftFor(lead), behavior: "auto" });
+        if (lead) node.scrollTo({ left: centredLeft(node, lead), behavior: "auto" });
       }
 
-      const left = leftFor(slide);
+      const left = centredLeft(node, slide);
       const moves = Math.abs(left - node.scrollLeft) >= 1;
 
       node.scrollTo({ left, behavior });

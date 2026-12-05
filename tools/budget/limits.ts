@@ -10,12 +10,12 @@
  * (MAR-163) 107. The default grid's gapless masonry placement (MAR-229) added 422, and video
  * items (MAR-63) 1,198, and windowing the slides (MAR-57) 383, and media without a size taking
  * its ratio from the thumbnail (MAR-390) 271, and long jumps and the windowed thumbnail strip
- * (MAR-31) 334.
+ * (MAR-31) 327.
  */
 export const CORE_GZIP_LIMIT_BYTES = 32 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 32_467;
+export const CORE_GZIP_MEASURED_BYTES = 32_460;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

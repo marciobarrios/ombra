@@ -9,7 +9,7 @@ import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { activeIndex } from "./gallery-state";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";
-import { clampScrollLeft } from "./scroll-range";
+import { centredLeft } from "./scroll-range";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -328,10 +328,10 @@ type StripWatch = (element: Element, report: (near: boolean) => void) => () => v
 
 const StripContext = createContext<StripWatch | null>(null);
 
-type NearAction = { type: "strip-neared" } | { type: "strip-left" };
+type NearAction = { type: "strip-viewed"; near: boolean };
 
 function nearReducer(_near: boolean, action: NearAction): boolean {
-  return action.type === "strip-neared";
+  return action.near;
 }
 
 function stripReducer(state: OmbraThumbnailsState, action: StripAction): OmbraThumbnailsState {
@@ -505,13 +505,11 @@ export function OmbraThumbnails({
 
     if (!strip || !current) return;
 
-    const delta = current.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-    const left = strip.scrollLeft + delta - (strip.clientWidth - current.clientWidth) / 2;
-
+    const left = centredLeft(strip, current);
     // More than two strip widths away, a glide would pass thumbnails too fast to mount.
-    const far = Math.abs(delta) > 2 * strip.clientWidth;
+    const far = Math.abs(left - strip.scrollLeft) > 2 * strip.clientWidth;
 
-    strip.scrollTo({ left: clampScrollLeft(strip, left), behavior: far ? "auto" : behavior });
+    strip.scrollTo({ left, behavior: far ? "auto" : behavior });
   }, [root.activeId, root.phase, behavior, overflowing]);
 
   const strip = useRender({
@@ -571,8 +569,8 @@ export function OmbraThumbnail({ itemId, ref, children, ...props }: OmbraThumbna
     (element: HTMLButtonElement | null) => {
       if (!element || !watchStrip) return;
 
-      return watchStrip(element, (inView) => {
-        sendNear({ type: inView ? "strip-neared" : "strip-left" });
+      return watchStrip(element, (near) => {
+        sendNear({ type: "strip-viewed", near });
       });
     },
     [watchStrip, sendNear],

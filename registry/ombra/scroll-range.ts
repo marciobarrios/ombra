@@ -20,3 +20,13 @@ export function clampScrollLeft(element: HTMLElement, left: number): number {
 
   return Math.min(max, Math.max(min, left));
 }
+
+/** The `scrollLeft` at which a scroller rests centred on one of its children, clamped. */
+export function centredLeft(scroller: HTMLElement, child: HTMLElement): number {
+  const delta = child.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+
+  return clampScrollLeft(
+    scroller,
+    scroller.scrollLeft + delta - (scroller.clientWidth - child.clientWidth) / 2,
+  );
+}
