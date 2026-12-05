@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
-import { imageIn, indexFromScroll } from "./geometry";
+import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
 import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
@@ -257,11 +257,16 @@ export function OmbraSlides({
         return;
       }
 
-      if (!settled || centred() === activeId) return;
+      // A glide stopped a frame late can rest a few pixels past the active slide: centre it.
+      if (!settled || (centred() === activeId && restsOnSlide(node))) return;
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;
-      scrollTo(activeId, to);
+
+      if (!scrollTo(activeId, to)) {
+        gliding = false;
+        target = null;
+      }
     };
 
     const settle = () => {
