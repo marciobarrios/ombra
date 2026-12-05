@@ -288,6 +288,7 @@ export function OmbraSlides({
     const onScroll = () => {
       settled = false;
       window.clearTimeout(timer);
+      window.clearTimeout(answerTimer);
       timer = window.setTimeout(settle, SCROLL_REST_MS);
 
       // The mounted window follows the scroll itself, so a glide or a refused swipe that
