@@ -265,13 +265,19 @@ export function OmbraSlides({
 
       if (!settled) return;
 
+      const here = centred();
+
       // A glide stopped a frame late can rest a few pixels past the active slide. Put it back
       // at once, with no glide to wait for: where snapping already holds it, nothing moves.
-      if (centred() === activeId) {
+      if (here === activeId) {
         if (!restsOnSlide(node)) scrollTo(activeId, "instant");
 
         return;
       }
+
+      // An older answer arriving while the parent still owes one for the slide on screen is
+      // not a choice to scroll to. The settle's own snap back runs once that one lapses.
+      if (rootRef.current.answerWait(here) > 0) return;
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;

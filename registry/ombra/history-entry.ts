@@ -2,24 +2,31 @@
 // closes it, and optionally the active item in a search parameter. Plain functions, so the
 // unit project covers every case without a browser.
 
+/**
+ * The viewer's history entry. One kept in place is the page's own entry, taken over by a
+ * shared link: browsers skip an entry a page adds before anyone has interacted with it.
+ */
+export type HistoryEntry = { itemId: string; inPlace?: boolean };
+
 /** What the viewer's history entry needs after the viewer opened, moved to another item, or closed. */
-export type HistoryStep = "pushState" | "replaceState" | "back" | "none";
+export type HistoryStep = "pushState" | "replaceState" | "back" | "release" | "none";
 
 /**
  * An opening adds one entry, a move to another item rewrites it rather than adding another,
- * and a close leaves it the way Back would.
+ * and a close leaves it the way Back would, or releases an entry kept in place. Only an
+ * opening may add one: a late move must not add an entry after Back has left it.
  */
 export function historyStep(
   open: boolean,
-  onEntry: boolean,
-  entryItem: string | null,
+  entry: HistoryEntry | null,
   activeId: string | null,
+  opening: boolean,
 ): HistoryStep {
-  if (!open) return onEntry ? "back" : "none";
+  if (!open) return entry === null ? "none" : entry.inPlace ? "release" : "back";
 
-  if (!onEntry) return "pushState";
+  if (entry === null) return opening ? "pushState" : "none";
 
-  return entryItem === activeId ? "none" : "replaceState";
+  return entry.itemId === activeId ? "none" : "replaceState";
 }
 
 /** What arriving on a history entry asks of the viewer: Back, Forward, or a reload. */

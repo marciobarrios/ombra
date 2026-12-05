@@ -408,7 +408,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-history.tsx",
         summary:
-          "Gives the open viewer a browser history entry, so Back closes it with its morph and returns focus to the trigger, and Forward opens it again. With `param`, the URL names the active item: moving to another item replaces the entry rather than adding one, and a page loaded with that URL opens on the item, with the page without it as the entry Back returns to. Render it inside `OmbraRoot` or `OmbraGallery`. It works with the Next.js App Router and with no router.",
+          "Gives the open viewer a browser history entry, so Back closes it with its morph and returns focus to the trigger, and Forward opens it again. With `param`, the URL names the active item: moving to another item replaces the entry rather than adding one, and a page loaded with that URL opens on the item in place: closing it removes the item from the URL, and Back leaves the page, because browsers skip a history entry a page adds before anyone has interacted with it. Render it inside `OmbraRoot` or `OmbraGallery`. It works with the Next.js App Router and with no router.",
         renders: "No element.",
         tables: [
           {

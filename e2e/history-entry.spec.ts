@@ -5,11 +5,20 @@ import { arrivalStep, historyStep, linkTo, linkedItem } from "../registry/ombra/
 // MAR-33: one history entry while the viewer is open, and the active item in the URL.
 test.describe("history entry", () => {
   test("an opening adds one entry, a move rewrites it, and a close goes back off it", () => {
-    expect(historyStep(true, false, null, "road")).toBe("pushState");
-    expect(historyStep(true, true, "road", "road")).toBe("none");
-    expect(historyStep(true, true, "road", "ridge")).toBe("replaceState");
-    expect(historyStep(false, true, "ridge", "ridge")).toBe("back");
-    expect(historyStep(false, false, null, "ridge")).toBe("none");
+    expect(historyStep(true, null, "road", true)).toBe("pushState");
+    expect(historyStep(true, { itemId: "road" }, "road", false)).toBe("none");
+    expect(historyStep(true, { itemId: "road" }, "ridge", false)).toBe("replaceState");
+    expect(historyStep(false, { itemId: "ridge" }, "ridge", true)).toBe("back");
+    expect(historyStep(false, null, "ridge", true)).toBe("none");
+  });
+
+  test("a late move never adds an entry, and a shared link's entry is released in place", () => {
+    // Back has left the entry while a controlled parent still holds the viewer open.
+    expect(historyStep(true, null, "ridge", false)).toBe("none");
+    expect(historyStep(true, { itemId: "road", inPlace: true }, "ridge", false)).toBe(
+      "replaceState",
+    );
+    expect(historyStep(false, { itemId: "ridge", inPlace: true }, "ridge", true)).toBe("release");
   });
 
   test("Back off the entry closes, and Forward or a reload onto it opens", () => {
