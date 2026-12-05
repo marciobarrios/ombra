@@ -160,28 +160,23 @@ function restingBox(media: OmbraMediaSource, frame: HTMLElement): Box {
 /**
  * Paints `src`, a decoded thumbnail, on an image still loading its own source. An image with
  * a `srcset` (Next.js Image always has one) would keep choosing from it, so the set comes
- * off until the browser's own choice has decoded, then goes back.
+ * off until the browser's own choice has decoded, then goes back, with the image's own `src`.
  */
 function showDecoded(image: HTMLImageElement, src: string) {
   const srcset = image.getAttribute("srcset");
-
-  if (srcset === null) {
-    image.src = src;
-
-    return;
-  }
-
   const sizes = image.getAttribute("sizes");
   const own = image.getAttribute("src");
   const loader = new Image();
 
-  if (sizes !== null) loader.sizes = sizes;
+  if (srcset !== null) {
+    if (sizes !== null) loader.sizes = sizes;
 
-  loader.srcset = srcset;
+    loader.srcset = srcset;
+    image.removeAttribute("srcset");
+  }
 
   if (own !== null) loader.src = own;
 
-  image.removeAttribute("srcset");
   image.src = src;
 
   void loader
@@ -191,7 +186,7 @@ function showDecoded(image: HTMLImageElement, src: string) {
       // Something else, such as a render, has set a source since.
       if (image.getAttribute("src") !== src || image.hasAttribute("srcset")) return;
 
-      image.setAttribute("srcset", srcset);
+      if (srcset !== null) image.setAttribute("srcset", srcset);
 
       if (own !== null) image.setAttribute("src", own);
     });
