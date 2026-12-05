@@ -18,6 +18,9 @@ import { photos } from "../photos";
 const items = photos.slice(0, 4);
 const itemIds = items.map((item) => item.id);
 
+// This photo's media is given no size, so it measures itself (MAR-390).
+const unsizedId = items[2]?.id;
+
 function Viewer() {
   const active = items[Math.max(0, useOmbraState().index)];
 
@@ -43,7 +46,11 @@ function Viewer() {
                     {/* The media fits this box, which leaves room for the caption below. */}
                     <div className="flex min-h-0 w-full flex-1 [container-type:size]">
                       {/* Narrower than the fit, so the morph must land on the media's own box. */}
-                      <OmbraMedia width={item.width} height={item.height} className="max-w-[70%]">
+                      <OmbraMedia
+                        width={item.id === unsizedId ? undefined : item.width}
+                        height={item.id === unsizedId ? undefined : item.height}
+                        className="max-w-[70%]"
+                      >
                         <Image
                           src={item.src}
                           alt=""

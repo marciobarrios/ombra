@@ -41,7 +41,8 @@ export type OmbraSlideProps = useRender.ComponentProps<"div"> & {
 export type OmbraMediaProps = useRender.ComponentProps<"div"> & {
   /**
    * Intrinsic width of the media, in any unit that shares a ratio with `height`. Give both
-   * to reserve the box before the image loads; without them, the image's natural size is used.
+   * to reserve the box before the image loads; without them, the trigger thumbnail's natural
+   * size is used until the image loads, then the image's.
    */
   width?: number;
   /** Intrinsic height of the media. */
@@ -504,8 +505,9 @@ export function OmbraSlide({
  * Next.js `Image`, a `picture`. The first `<img>` inside receives a decoded source when a
  * swipe catches it still loading, and its loads and errors set `data-status`.
  *
- * Without `width` and `height`, the media takes the image's natural size once it loads, and
- * stays transparent until then, so it never paints at a guessed size and jumps.
+ * Without `width` and `height`, the media takes the image's natural size once it loads. Until
+ * then it takes the size of its trigger's loaded thumbnail, or stays transparent when there is
+ * none, so it never paints at a guessed size and jumps.
  *
  * `OmbraSlide` is a size container, so media directly in a slide fills it. Beside a caption,
  * give the media a parent of its own with `container-type: size` that centres it.
@@ -520,9 +522,26 @@ export function OmbraMedia({
   ...props
 }: OmbraMediaProps) {
   const itemId = useSlideItem("OmbraMedia");
-  const { registerMedia } = useOmbraRoot();
+  const { registerMedia, triggerFor } = useOmbraRoot();
   const [media, sendMedia] = useReducerWithBailout(mediaReducer, initialMediaState);
-  const size = mediaSize(width, height, media.natural);
+  const size = mediaSize(width, height, media);
+  const measuring = width === undefined || height === undefined;
+
+  // Media that measures itself borrows the size of the thumbnail it opens from, which is
+  // already on the page, so an open before the full image loads still has a box to land on.
+  useLayoutEffect(() => {
+    if (!measuring) return;
+
+    const thumbnail = imageIn(triggerFor(itemId)?.media ?? null);
+
+    if (thumbnail?.complete && thumbnail.naturalWidth > 0) {
+      sendMedia({
+        type: "thumbnail-measured",
+        width: thumbnail.naturalWidth,
+        height: thumbnail.naturalHeight,
+      });
+    }
+  }, [measuring, itemId, triggerFor, sendMedia]);
   const sizeWidth = size?.width;
   const sizeHeight = size?.height;
 
@@ -579,7 +598,6 @@ export function OmbraMedia({
     [sendMedia],
   );
 
-  const measuring = width === undefined || height === undefined;
   const hidden = size === null && media.status !== "error";
   const ratio = size ? size.width / size.height : 1;
 

@@ -162,7 +162,7 @@ export const images: Guide = {
         },
         {
           kind: "text",
-          text: "Without them, the media takes the image's natural size once it loads, and stays transparent until then, so it never paints at a guessed size and jumps. Fuller support for photos whose size is unknown is planned in [MAR-38](https://linear.app/marciobarrios/issue/MAR-38).",
+          text: "Without them, the media takes the size of its trigger's thumbnail, which is already loaded on the page, so the open still morphs from it. Once the full image loads, its natural size takes over; when its ratio matches the thumbnail's, the box does not move. With no loaded thumbnail either, the media stays transparent until the image loads, so it never paints at a guessed size and jumps. Serve thumbnails at the photo's own ratio: a thumbnail file cropped to another shape morphs to that shape, and the box changes once the image loads.",
         },
       ],
     },
