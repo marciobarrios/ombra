@@ -63,14 +63,14 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
     [param, tag],
   );
 
-  /** Brings the entry up to date. Only an opening may add one. */
+  /** Brings the entry up to date. Only an opening or a close adds or leaves one. */
   const sync = useCallback(
-    (opening: boolean) => {
+    (toggled: boolean) => {
       if (leaving.current || !started.current) return;
 
       const { open: isOpen, activeId: itemId } = live.current;
       const entry = currentEntry(tag);
-      const step = historyStep(isOpen, entry, itemId, opening);
+      const step = historyStep(isOpen, entry, itemId, toggled);
 
       if (step === "back") {
         leaving.current = true;

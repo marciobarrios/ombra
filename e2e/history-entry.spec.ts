@@ -15,6 +15,8 @@ test.describe("history entry", () => {
   test("a late move never adds an entry, and a shared link's entry is released in place", () => {
     // Back has left the entry while a controlled parent still holds the viewer open.
     expect(historyStep(true, null, "ridge", false)).toBe("none");
+    // A controlled parent has not answered a shared link's opening yet.
+    expect(historyStep(false, { itemId: "road", inPlace: true }, "road", false)).toBe("none");
     expect(historyStep(true, { itemId: "road", inPlace: true }, "ridge", false)).toBe(
       "replaceState",
     );

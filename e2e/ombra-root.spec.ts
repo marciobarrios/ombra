@@ -193,6 +193,12 @@ test.describe("OmbraRoot", () => {
     await expect(viewer(page)).toHaveAttribute("data-phase", "open");
     await expectActive(page, fourth.alt, "4 / 5");
 
+    // The page's own entry is the viewer's: browsers skip one a page adds before any input.
+    expect(await page.evaluate(() => window.history.state?.ombra)).toMatchObject({
+      itemId: fourth.id,
+      inPlace: true,
+    });
+
     const linked = await page.evaluate(() => window.history.length);
 
     await page.keyboard.press("Escape");
