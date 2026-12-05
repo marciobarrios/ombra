@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef } from "react";
 import { isOpening } from "./gallery-state";
 import { arrivalStep, historyStep, linkTo, linkedItem } from "./history-entry";
 import type { HistoryEntry } from "./history-entry";
-import { useOmbraRoot } from "./ombra-root";
+import { REQUEST_LAPSE_MS, useOmbraRoot } from "./ombra-root";
 
 export type OmbraHistoryProps = {
   /**
@@ -49,6 +49,7 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
   // Set while a Back the viewer started is on its way, so nothing is written before it lands.
   const leaving = useRef(false);
   const started = useRef(false);
+  const linkLapse = useRef(0);
 
   live.current = { root, open, activeId };
 
@@ -141,7 +142,20 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
       itemIds.includes(linked) && live.current.root.requestOpen(linked, { reason: "programmatic" });
 
     write("replaceState", known ? linked : null, true);
+
+    // A parent that declines the linked opening leaves the page's entry its own again, so a
+    // later opening adds an entry that Back closes.
+    linkLapse.current = window.setTimeout(() => {
+      if (!live.current.open && currentEntry(tag)?.inPlace) write("replaceState", null);
+    }, REQUEST_LAPSE_MS);
   }, [itemIds, param, tag, arrive, write]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(linkLapse.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onPopState = () => {
