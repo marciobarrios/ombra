@@ -110,6 +110,17 @@ test.describe("media status", () => {
     expect(
       mediaReducer(measured, { type: "image-loaded", width: 1600, height: 1066 }).natural,
     ).toEqual({ width: 1600, height: (1600 * 640) / 960 });
+
+    // The open shows the thumbnail's own file first, which does not fix the size.
+    const shown = mediaReducer(
+      mediaReducer(initialMediaState, { type: "thumbnail-measured", width: 400, height: 400 }),
+      { type: "image-loaded", width: 400, height: 400 },
+    );
+
+    expect(shown).toMatchObject({ status: "loaded", natural: null });
+    expect(
+      mediaReducer(shown, { type: "image-loaded", width: 1600, height: 1066 }).natural,
+    ).toEqual({ width: 1600, height: 1066 });
     // A square thumbnail cropped from a landscape photo.
     expect(
       mediaReducer(

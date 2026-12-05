@@ -185,8 +185,16 @@ test.describe("OmbraMedia around a Next.js Image", () => {
 
     // The file's own size agrees with the thumbnail's ratio, so the box stays put.
     release();
-    await expect(media.locator("img")).toHaveJSProperty("complete", true);
-    await expect(media.locator("img")).toHaveAttribute("srcset", /03-1600/);
+    await expect
+      .poll(() =>
+        media
+          .locator("img")
+          .evaluate(
+            (image: HTMLImageElement) =>
+              image.complete && image.naturalWidth > 0 && image.currentSrc.includes("03-1600"),
+          ),
+      )
+      .toBe(true);
     expectSameBox(await media.boundingBox(), before);
   });
 });

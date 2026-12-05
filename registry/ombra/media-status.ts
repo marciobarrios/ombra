@@ -39,13 +39,24 @@ export function mediaReducer(state: MediaState, action: MediaAction): MediaState
     case "image-loaded": {
       if (!(action.width > 0) || !(action.height > 0)) return state;
 
+      const { thumbnail } = state;
+
+      // An open shows the thumbnail in the media while its own file loads. That file says
+      // nothing new about the photo's size, so the thumbnail's stays only a stand-in.
+      if (
+        thumbnail?.width === action.width &&
+        thumbnail.height === action.height &&
+        !state.natural
+      ) {
+        return state.status === "loaded" ? state : { ...state, status: "loaded" };
+      }
+
       // The first file sets the ratio, and a later, sharper one only the width: the box has
       // already painted, and a ratio rounded differently would move it. A thumbnail's ratio
       // holds the same way, unless the file shows the photo is another shape, as one a CDN
       // cropped would.
       const ratioFrom =
-        state.natural ??
-        (state.thumbnail && sameRatio(state.thumbnail, action) ? state.thumbnail : null);
+        state.natural ?? (thumbnail && sameRatio(thumbnail, action) ? thumbnail : null);
 
       const natural = ratioFrom
         ? { width: action.width, height: (action.width * ratioFrom.height) / ratioFrom.width }
