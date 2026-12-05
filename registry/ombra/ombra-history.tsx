@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef } from "react";
 
 import { isOpening } from "./gallery-state";
 import { arrivalStep, historyStep, linkTo, linkedItem } from "./history-entry";
+import type { HistoryEntry } from "./history-entry";
 import { useOmbraRoot } from "./ombra-root";
 
 export type OmbraHistoryProps = {
@@ -18,8 +19,8 @@ export type OmbraHistoryProps = {
 /** How long the active item rests before the URL follows it, in ms. */
 const REWRITE_DELAY_MS = 300;
 
-/** What the viewer keeps on its history entry. */
-type Entry = { tag: string; itemId: string | null };
+/** What the viewer keeps on its history entry: the entry, and which instance wrote it. */
+type Entry = HistoryEntry & { tag: string };
 
 /** The viewer's entry, when the current history entry is one of this instance's. */
 function currentEntry(tag: string): Entry | null {
@@ -34,7 +35,7 @@ function currentEntry(tag: string): Entry | null {
  * Gives the viewer a history entry while it is open, so the browser's Back closes it with its
  * morph, and Forward opens it again. With `param`, the URL names the active item: a move to
  * another item rewrites the entry rather than adding one, and a page loaded with that URL opens
- * on the item, with the page without it as the entry Back returns to. Render it inside
+ * on the item in place: closing it removes the item from the URL. Render it inside
  * `OmbraRoot` or `OmbraGallery`. It renders nothing, and works with the Next.js App Router,
  * whose router follows these entries, as well as with no router at all.
  */
@@ -53,8 +54,8 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
 
   /** Writes the viewer's entry for `itemId`, or a plain entry for null. */
   const write = useCallback(
-    (how: "pushState" | "replaceState", itemId: string | null) => {
-      const ombra: Entry | null = itemId === null ? null : { tag, itemId };
+    (how: "pushState" | "replaceState", itemId: string | null, inPlace = false) => {
+      const ombra: Entry | null = itemId === null ? null : { tag, itemId, inPlace };
 
       // A plain object: the Next.js App Router copies its own fields onto it.
       window.history[how]({ ombra }, "", linkTo(window.location.href, param, itemId));
@@ -62,20 +63,26 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
     [param, tag],
   );
 
-  const sync = useCallback(() => {
-    if (leaving.current || !started.current) return;
+  /** Brings the entry up to date. Only an opening may add one. */
+  const sync = useCallback(
+    (opening: boolean) => {
+      if (leaving.current || !started.current) return;
 
-    const { open: isOpen, activeId: itemId } = live.current;
-    const entry = currentEntry(tag);
-    const step = historyStep(isOpen, entry !== null, entry?.itemId ?? null, itemId);
+      const { open: isOpen, activeId: itemId } = live.current;
+      const entry = currentEntry(tag);
+      const step = historyStep(isOpen, entry, itemId, opening);
 
-    if (step === "back") {
-      leaving.current = true;
-      window.history.back();
-    } else if (step !== "none") {
-      write(step, itemId);
-    }
-  }, [tag, write]);
+      if (step === "back") {
+        leaving.current = true;
+        window.history.back();
+      } else if (step === "release") {
+        write("replaceState", null);
+      } else if (step !== "none") {
+        write(step, itemId, entry?.inPlace);
+      }
+    },
+    [tag, write],
+  );
 
   /** Back, Forward, or a reload onto the viewer's entry. */
   const arrive = useCallback(() => {
@@ -86,7 +93,7 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
     // The close morph runs as it does for the close button. Its phase change syncs the entry.
     if (step === "close") return current.requestClose();
 
-    if (step === "none") return sync();
+    if (step === "none") return sync(false);
 
     const itemId = linkedItem(window.location.href, param) ?? entry?.itemId ?? null;
 
@@ -101,12 +108,16 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
   }, [param, tag, sync, write]);
 
   // Opening and closing update the entry at once.
-  useEffect(sync, [sync, open]);
+  useEffect(() => {
+    sync(true);
+  }, [sync, open]);
 
   // A move to another item rewrites it once the item rests: browsers limit how often a page
   // may rewrite its history, and a held arrow key moves several items a second.
   useEffect(() => {
-    const timer = window.setTimeout(sync, REWRITE_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      sync(false);
+    }, REWRITE_DELAY_MS);
 
     return () => {
       window.clearTimeout(timer);
@@ -123,11 +134,13 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
 
     if (linked === null || currentEntry(tag) !== null) return arrive();
 
-    // A shared link: the page without the item is the entry Back returns to. The opening
-    // then adds the viewer's own entry with the item in it.
-    write("replaceState", null);
+    // A shared link opens in place: browsers skip an entry a page adds before anyone has
+    // interacted with it, so the page's own entry becomes the viewer's, and a close removes
+    // the item from the URL. An unknown item reads as closed.
+    const known =
+      itemIds.includes(linked) && live.current.root.requestOpen(linked, { reason: "programmatic" });
 
-    if (itemIds.includes(linked)) live.current.root.requestOpen(linked, { reason: "programmatic" });
+    write("replaceState", known ? linked : null, true);
   }, [itemIds, param, tag, arrive, write]);
 
   useEffect(() => {
@@ -138,7 +151,7 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
       if (leaving.current) {
         leaving.current = false;
 
-        return sync();
+        return sync(true);
       }
 
       arrive();

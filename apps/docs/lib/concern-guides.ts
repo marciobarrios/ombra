@@ -79,7 +79,7 @@ export const stateAndLifecycle: Guide = {
           items: [
             "**Back closes the viewer.** Opening adds one history entry. Back closes the viewer with its morph and returns focus to the trigger, and Forward opens it again.",
             "**The URL names the photo.** With `param`, the entry's URL carries the active item, such as `?photo=harbour`. Moving to another photo replaces the entry, so the history does not fill up with photos. Without `param`, the URL stays the same.",
-            "**A shared link opens on its photo.** A page loaded with the parameter opens the viewer on that item once the items have registered. Back then returns to the page without the parameter, rather than leaving the site. An ID that matches no item reads as closed.",
+            "**A shared link opens on its photo.** A page loaded with the parameter opens the viewer on that item once the items have registered, and closing it removes the parameter. Browsers skip a history entry a page adds before anyone has interacted with it, so this viewer has no entry of its own: Back leaves the page, as it would from any other. An ID that matches no item reads as closed.",
             "**One parameter per gallery.** Two galleries on one page each need their own `param`.",
             "**Link previews ignore the parameter.** A per-photo preview image needs a real URL per photo, such as the [Next.js modal routes](/docs/examples/modal-routes) example has.",
           ],

@@ -135,28 +135,38 @@ test.describe("OmbraRoot", () => {
   test("a parent that answers later keeps the photo a swipe landed on", async ({ page }) => {
     await openFrom(page, "active-only", first.alt);
 
-    // An instant move, like a quick flick, settles before the parent's answer lands (MAR-33).
+    // Two instant moves, like quick flicks, settle before the parent's answers land, and the
+    // first answer arrives while the second is still owed (MAR-33).
     const lowest = await viewer(page)
       .locator("[data-slot=ombra-track]")
       .evaluate(async (track) => {
         const [from, to] = track.querySelectorAll("[data-slot=ombra-slide]");
         const step = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
-        const start = performance.now();
-        let least = 1;
 
-        track.scrollTo({ left: track.scrollLeft + step, behavior: "instant" });
+        const frames = async (ms: number, sample: () => void) => {
+          const start = performance.now();
 
-        while (performance.now() - start < 600) {
-          await new Promise(requestAnimationFrame);
+          while (performance.now() - start < ms) {
+            await new Promise(requestAnimationFrame);
+            sample();
+          }
+        };
+
+        let least = 2;
+
+        track.scrollTo({ left: step, behavior: "instant" });
+        await frames(100, () => {});
+        track.scrollTo({ left: 2 * step, behavior: "instant" });
+        await frames(700, () => {
           least = Math.min(least, track.scrollLeft / step);
-        }
+        });
 
         return least;
       });
 
-    expect(lowest).toBeGreaterThan(0.95);
-    await expect(page.getByTestId("active-only-readout")).toHaveAttribute("data-active", second.id);
-    await expectActive(page, second.alt, "2 / 5");
+    expect(lowest).toBeGreaterThan(1.95);
+    await expect(page.getByTestId("active-only-readout")).toHaveAttribute("data-active", third.id);
+    await expectActive(page, third.alt, "3 / 5");
   });
 
   test("history: Back closes the viewer, and a linked photo opens on itself", async ({ page }) => {
@@ -178,14 +188,17 @@ test.describe("OmbraRoot", () => {
       page.getByTestId("history").getByRole("button", { name: third.alt, exact: true }),
     ).toBeFocused();
 
-    // A shared link opens on its photo, and Back stays on the page without it.
+    // A shared link opens on its photo in place, and a close removes the photo from the URL.
     await page.goto(`/spike/root?photo=${fourth.id}`);
     await expect(viewer(page)).toHaveAttribute("data-phase", "open");
     await expectActive(page, fourth.alt, "4 / 5");
 
-    await page.goBack();
+    const linked = await page.evaluate(() => window.history.length);
+
+    await page.keyboard.press("Escape");
     await expect(viewer(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/spike\/root$/);
+    expect(await page.evaluate(() => window.history.length)).toBe(linked);
   });
 
   test("several roots on one page keep their own state", async ({ page }) => {

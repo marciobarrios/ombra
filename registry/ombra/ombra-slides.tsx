@@ -250,7 +250,11 @@ export function OmbraSlides({
         return;
       }
 
-      if (!settled || centred() === activeId) return;
+      const here = centred();
+
+      // An older answer arriving while the parent still owes one for the slide on screen is
+      // not a choice to scroll to. The settle's own snap back runs once that one lapses.
+      if (!settled || here === activeId || rootRef.current.answerWait(here) > 0) return;
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;
