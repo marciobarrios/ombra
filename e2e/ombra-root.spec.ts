@@ -132,6 +132,62 @@ test.describe("OmbraRoot", () => {
     await expect(viewer(page)).toHaveCount(0);
   });
 
+  test("a parent that answers later keeps the photo a swipe landed on", async ({ page }) => {
+    await openFrom(page, "active-only", first.alt);
+
+    // An instant move, like a quick flick, settles before the parent's answer lands (MAR-33).
+    const lowest = await viewer(page)
+      .locator("[data-slot=ombra-track]")
+      .evaluate(async (track) => {
+        const [from, to] = track.querySelectorAll("[data-slot=ombra-slide]");
+        const step = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
+        const start = performance.now();
+        let least = 1;
+
+        track.scrollTo({ left: track.scrollLeft + step, behavior: "instant" });
+
+        while (performance.now() - start < 600) {
+          await new Promise(requestAnimationFrame);
+          least = Math.min(least, track.scrollLeft / step);
+        }
+
+        return least;
+      });
+
+    expect(lowest).toBeGreaterThan(0.95);
+    await expect(page.getByTestId("active-only-readout")).toHaveAttribute("data-active", second.id);
+    await expectActive(page, second.alt, "2 / 5");
+  });
+
+  test("history: Back closes the viewer, and a linked photo opens on itself", async ({ page }) => {
+    await openFrom(page, "history", second.alt);
+    await expect(page).toHaveURL(new RegExp(`[?&]photo=${second.id}$`));
+
+    const entries = await page.evaluate(() => window.history.length);
+
+    // Moving to another photo rewrites the entry rather than adding one.
+    await page.keyboard.press("ArrowRight");
+    await expectActive(page, third.alt, "3 / 5");
+    await expect(page).toHaveURL(new RegExp(`[?&]photo=${third.id}$`));
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+
+    await page.goBack();
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/spike\/root$/);
+    await expect(
+      page.getByTestId("history").getByRole("button", { name: third.alt, exact: true }),
+    ).toBeFocused();
+
+    // A shared link opens on its photo, and Back stays on the page without it.
+    await page.goto(`/spike/root?photo=${fourth.id}`);
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+    await expectActive(page, fourth.alt, "4 / 5");
+
+    await page.goBack();
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/spike\/root$/);
+  });
+
   test("several roots on one page keep their own state", async ({ page }) => {
     await openFrom(page, "free", fifth.alt);
     await expect(viewer(page)).toHaveCount(1);

@@ -1,0 +1,135 @@
+"use client";
+
+import { useCallback, useEffect, useId, useRef } from "react";
+
+import { isOpening } from "./gallery-state";
+import { arrivalStep, historyStep, linkTo, linkedItem } from "./history-entry";
+import { useOmbraRoot } from "./ombra-root";
+
+export type OmbraHistoryProps = {
+  /**
+   * The search parameter that names the active item, such as `photo` for `?photo=harbour`. A
+   * URL with it opens the viewer on that item. Without it, opening still adds a history entry,
+   * so Back closes the viewer, but the URL stays the same. Give each gallery on a page its own.
+   */
+  param?: string;
+};
+
+/** What the viewer keeps on its history entry. */
+type Entry = { tag: string; itemId: string | null };
+
+/** The viewer's entry, when the current history entry is one of this instance's. */
+function currentEntry(tag: string): Entry | null {
+  // SAFETY: `history.state` is whatever a script stored. The viewer stores an `Entry` under
+  // `ombra`, and an entry is trusted only when its tag matches this instance's.
+  const entry = (window.history.state as { ombra?: Entry | null } | null)?.ombra;
+
+  return entry?.tag === tag ? entry : null;
+}
+
+/**
+ * Gives the viewer a history entry while it is open, so the browser's Back closes it with its
+ * morph, and Forward opens it again. With `param`, the URL names the active item: a move to
+ * another item rewrites the entry rather than adding one, and a page loaded with that URL opens
+ * on the item, with the page without it as the entry Back returns to. Render it inside
+ * `OmbraRoot` or `OmbraGallery`. It renders nothing, and works with the Next.js App Router,
+ * whose router follows these entries, as well as with no router at all.
+ */
+export function OmbraHistory({ param }: OmbraHistoryProps) {
+  const root = useOmbraRoot();
+  const id = useId();
+  const tag = param ?? id;
+  const open = isOpening(root.state.phase);
+  const { activeId, itemIds } = root.state;
+  const live = useRef({ root, open, activeId });
+  // Set while a Back the viewer started is on its way, so nothing is written before it lands.
+  const leaving = useRef(false);
+  const started = useRef(false);
+
+  live.current = { root, open, activeId };
+
+  const write = useCallback(
+    (how: "pushState" | "replaceState", entry: Entry | null, itemId: string | null) => {
+      // A plain object: the Next.js App Router copies its own fields onto it.
+      window.history[how]({ ombra: entry }, "", linkTo(window.location.href, param, itemId));
+    },
+    [param],
+  );
+
+  const sync = useCallback(() => {
+    if (leaving.current || !started.current) return;
+
+    const { open: isOpen, activeId: itemId } = live.current;
+    const entry = currentEntry(tag);
+    const step = historyStep(isOpen, entry !== null, entry?.itemId ?? null, itemId);
+
+    if (step === "back") {
+      leaving.current = true;
+      window.history.back();
+    } else if (step !== "none") {
+      write(step === "push" ? "pushState" : "replaceState", { tag, itemId }, itemId);
+    }
+  }, [tag, write]);
+
+  /** Back, Forward, or a reload onto the viewer's entry. */
+  const arrive = useCallback(() => {
+    const { root: current, open: isOpen } = live.current;
+    const entry = currentEntry(tag);
+    const step = arrivalStep(isOpen, entry !== null);
+
+    // The close morph runs as it does for the close button. Its phase change syncs the entry.
+    if (step === "close") return current.requestClose();
+
+    if (step === "none") return sync();
+
+    const itemId = (param && linkedItem(window.location.href, param)) || entry?.itemId;
+
+    // An item that has left the collection reads as closed, and the entry becomes a plain one.
+    if (!itemId || !current.requestOpen(itemId, { reason: "programmatic" })) {
+      write("replaceState", null, null);
+    }
+  }, [param, tag, sync, write]);
+
+  // Opening, a move to another item, and closing update the entry.
+  useEffect(sync, [sync, open, activeId]);
+
+  // The first time the items are known, a linked item opens.
+  useEffect(() => {
+    if (started.current || itemIds.length === 0) return;
+
+    started.current = true;
+
+    const linked = param ? linkedItem(window.location.href, param) : null;
+
+    if (linked === null || currentEntry(tag) !== null) return arrive();
+
+    // A shared link: the page without the item is the entry Back returns to. The opening
+    // then adds the viewer's own entry with the item in it.
+    write("replaceState", null, null);
+
+    if (itemIds.includes(linked)) live.current.root.requestOpen(linked, { reason: "programmatic" });
+  }, [itemIds, param, tag, arrive, write]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (!started.current) return;
+
+      // The Back the viewer's own close started has landed.
+      if (leaving.current) {
+        leaving.current = false;
+
+        return sync();
+      }
+
+      arrive();
+    };
+
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [arrive, sync]);
+
+  return null;
+}

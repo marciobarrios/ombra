@@ -796,7 +796,6 @@ export const plannedExamples: Guide = {
             "**Large gallery with windowing**: hundreds of photos, with only the slides near the active one mounted. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
             "**Next.js Image with blur placeholders and unknown sizes**: `next/image` triggers and slides, and photos whose size is not known before they load. Blocked by [MAR-216: a Next.js Image recipe](https://linear.app/marciobarrios/issue/MAR-216) and [MAR-38: unknown sizes and other edge cases](https://linear.app/marciobarrios/issue/MAR-38).",
             "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
-            "**Deep links without a router**: a history entry per opening, so Back closes the viewer, and the active photo in a URL parameter, with no router. [Next.js modal routes](/docs/examples/modal-routes) does this with the App Router today. Blocked by [MAR-33: history entry and deep links](https://linear.app/marciobarrios/issue/MAR-33).",
             "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. Blocked by [MAR-32: RTL support](https://linear.app/marciobarrios/issue/MAR-32).",
           ],
         },
