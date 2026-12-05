@@ -241,7 +241,7 @@ type PendingOpen = {
  * How long a request waits for a controlled parent that answers later, such as one that
  * puts `activeId` in the URL. A parent that never answers has refused once this passes.
  */
-const REQUEST_LAPSE_MS = 1000;
+export const REQUEST_LAPSE_MS = 1000;
 
 /** Items with a node in document order, then items without one in registration order. */
 function documentOrder(registrations: Iterable<Registration>): string[] {
