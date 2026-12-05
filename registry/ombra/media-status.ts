@@ -26,11 +26,12 @@ export type MediaAction =
  */
 export const STAND_IN_ATTRIBUTE = "data-ombra-stand-in";
 
-/** Whether the image is showing the thumbnail an open painted on it. */
+/**
+ * Whether the image is showing the thumbnail an open painted on it. `currentSrc`, because a
+ * `<picture>` source or a new `srcset` can show another file while `src` still names it.
+ */
 export function showsStandIn(image: HTMLImageElement): boolean {
-  const src = image.getAttribute(STAND_IN_ATTRIBUTE);
-
-  return src !== null && image.getAttribute("src") === src;
+  return image.currentSrc !== "" && image.getAttribute(STAND_IN_ATTRIBUTE) === image.currentSrc;
 }
 
 export const initialMediaState: MediaState = { status: "loading", natural: null, thumbnail: null };
