@@ -187,6 +187,7 @@ export function OmbraSlides({
     // slide it refused. The slides passed on the way are not choices, so none is asked for.
     let gliding = false;
     let timer = 0;
+    let answerTimer = 0;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -289,12 +290,19 @@ export function OmbraSlides({
       publish();
       // One announcement for the slide the track rested on, not each slide it passed.
       announceSettled(centred());
+
       // A controlled parent may keep the active item. Glide back to it once the parent
-      // has had its render, rather than rest on a slide it refused.
+      // has had its render, rather than rest on a slide it refused. A parent that answers
+      // later, such as one that keeps the item in the URL, has until its request lapses.
+      const snapBack = () => {
+        const wait = rootRef.current.answerWait(centred());
+
+        if (wait > 0) answerTimer = window.setTimeout(snapBack, wait);
+        else snapToActive(behavior());
+      };
+
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          snapToActive(behavior());
-        });
+        requestAnimationFrame(snapBack);
       });
     };
 
@@ -369,6 +377,7 @@ export function OmbraSlides({
       node.removeEventListener("wheel", onTrackInput);
       node.removeEventListener("pointerdown", onTrackInput);
       window.clearTimeout(timer);
+      window.clearTimeout(answerTimer);
     };
   }, []);
 
