@@ -115,6 +115,16 @@
           "target": "components/ombra/ombra-controls.tsx"
         },
         {
+          "path": "registry/ombra/ombra-history.tsx",
+          "type": "registry:component",
+          "target": "components/ombra/ombra-history.tsx"
+        },
+        {
+          "path": "registry/ombra/history-entry.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/history-entry.ts"
+        },
+        {
           "path": "registry/ombra/ombra-caption.tsx",
           "type": "registry:component",
           "target": "components/ombra/ombra-caption.tsx"

@@ -37,7 +37,7 @@ export const stateAndLifecycle: Guide = {
           kind: "list",
           items: [
             "**The viewer asks, the parent decides.** A trigger press, a swipe, an arrow key or a close calls `onOpenChange` or `onActiveIdChange`. Nothing changes until the prop does. Ignore a request to refuse it.",
-            "**A parent may answer late.** A request made from a trigger is kept for about a second, so a parent that writes the active item to the URL and reads it back still opens the viewer. Silence past that is a refusal.",
+            "**A parent may answer late.** A request made from a trigger is kept for about a second, so a parent that writes the active item to the URL and reads it back still opens the viewer. A swipe waits as long: the track stays on the new photo until the parent answers. Silence past that is a refusal, and the track glides back.",
             "**Refusing the item refuses the open.** With `activeId` controlled and `open` not, pressing a trigger first asks for its item. The viewer opens only once the parent selects that item, so it never shows a photo the parent declined.",
             "**A closing viewer already counts as closed.** `onOpenChange(false)` fires when the close starts, and `open` should turn false then. The viewer stays mounted until its close lands.",
           ],
@@ -62,6 +62,26 @@ export const stateAndLifecycle: Guide = {
             "**The item needs a trigger on the page.** The viewer opens from that item's `OmbraTrigger`, and its focus returns there. While no trigger for the item is mounted, the open waits, and it starts on the first render that has one.",
             "**A trigger without an image fades.** A text button wrapped in `OmbraTrigger` opens the viewer with a fade, because there is no thumbnail to fly from. So does a thumbnail mostly cut off by a scroll container.",
             "**`defaultOpen`** opens the viewer once, on `defaultActiveId` or the first item, as soon as the items have registered.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "history",
+      title: "Back button and deep links",
+      blocks: [
+        {
+          kind: "text",
+          text: 'Render `<OmbraHistory param="photo" />` inside `OmbraRoot`, or inside `OmbraGallery` next to its layout, such as `<OmbraGalleryGrid />`. It works with the Next.js App Router and with no router.',
+        },
+        {
+          kind: "list",
+          items: [
+            "**Back closes the viewer.** Opening adds one history entry. Back closes the viewer with its morph and returns focus to the trigger, and Forward opens it again.",
+            "**The URL names the photo.** With `param`, the entry's URL carries the active item, such as `?photo=harbour`. Moving to another photo replaces the entry, so the history does not fill up with photos. Without `param`, the URL stays the same.",
+            "**A shared link opens on its photo.** A page loaded with the parameter opens the viewer on that item once the items have registered. Back then returns to the page without the parameter, rather than leaving the site. An ID that matches no item reads as closed.",
+            "**One parameter per gallery.** Two galleries on one page each need their own `param`.",
+            "**Link previews ignore the parameter.** A per-photo preview image needs a real URL per photo, such as the [Next.js modal routes](/docs/examples/modal-routes) example has.",
           ],
         },
       ],
@@ -320,7 +340,7 @@ export const troubleshooting: Guide = {
             '**Every Ombra file starts with `"use client"`,** so a Server Component can render the parts directly, as long as every prop it passes can be serialised.',
             '**Callbacks and hooks need a client component.** `onOpenChange`, `onActiveIdChange`, a `render` function and `useOmbraState()` cannot cross from the server. Put the lightbox in a file of your own that starts with `"use client"`, as every example here does.',
             "**The server renders only the triggers.** The viewer mounts on open, so a closed lightbox adds no dialog markup to the page.",
-            "**Deep links with the App Router** work through intercepting routes; see [Next.js modal routes](/docs/examples/modal-routes).",
+            "**Deep links** with `OmbraHistory` open after hydration: the server renders the page closed. For a server-rendered page per photo, use intercepting routes, as [Next.js modal routes](/docs/examples/modal-routes) does.",
           ],
         },
       ],

@@ -2,7 +2,8 @@
 
 import { useEffect, useReducer } from "react";
 
-import { OmbraGallery } from "../../../../../registry/ombra/ombra-gallery";
+import { OmbraGallery, OmbraGalleryGrid } from "../../../../../registry/ombra/ombra-gallery";
+import { OmbraHistory } from "../../../../../registry/ombra/ombra-history";
 import type { OmbraGalleryItem } from "../../../../../registry/ombra/ombra-gallery";
 
 import { photos } from "../photos";
@@ -277,6 +278,15 @@ export function RootHarness() {
             }, 200);
           }}
         />
+      </section>
+
+      <section data-testid="history" className="grid gap-4">
+        <h2 className="text-lg text-foreground">History entry and deep link</h2>
+        {/* Back closes the viewer, and `?photo=<id>` opens it on that photo. */}
+        <OmbraGallery items={initialItems}>
+          <OmbraGalleryGrid />
+          <OmbraHistory param="photo" />
+        </OmbraGallery>
       </section>
 
       <section data-testid="unmatched" className="grid gap-4">
