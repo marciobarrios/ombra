@@ -561,7 +561,11 @@ export function OmbraMedia({
       if (!element) return;
 
       const report = (image: HTMLImageElement) => {
-        if (image.naturalWidth > 0) {
+        const thumbnail = imageIn(triggerFor(itemId)?.media ?? null);
+
+        if (image.naturalWidth > 0 && image.currentSrc === thumbnail?.currentSrc) {
+          sendMedia({ type: "thumbnail-shown" });
+        } else if (image.naturalWidth > 0) {
           sendMedia({
             type: "image-loaded",
             width: image.naturalWidth,
@@ -595,7 +599,7 @@ export function OmbraMedia({
         element.removeEventListener("error", settled, true);
       };
     },
-    [sendMedia],
+    [itemId, triggerFor, sendMedia],
   );
 
   const hidden = size === null && media.status !== "error";

@@ -17,6 +17,7 @@ export type MediaAction =
   | { type: "image-loaded"; width: number; height: number }
   | { type: "image-failed" }
   | { type: "image-pending" }
+  | { type: "thumbnail-shown" }
   | { type: "thumbnail-measured"; width: number; height: number };
 
 export const initialMediaState: MediaState = { status: "loading", natural: null, thumbnail: null };
@@ -41,16 +42,6 @@ export function mediaReducer(state: MediaState, action: MediaAction): MediaState
 
       const { thumbnail } = state;
 
-      // An open shows the thumbnail in the media while its own file loads. That file says
-      // nothing new about the photo's size, so the thumbnail's stays only a stand-in.
-      if (
-        thumbnail?.width === action.width &&
-        thumbnail.height === action.height &&
-        !state.natural
-      ) {
-        return state.status === "loaded" ? state : { ...state, status: "loaded" };
-      }
-
       // The first file sets the ratio, and a later, sharper one only the width: the box has
       // already painted, and a ratio rounded differently would move it. A thumbnail's ratio
       // holds the same way, unless the file shows the photo is another shape, as one a CDN
@@ -69,6 +60,11 @@ export function mediaReducer(state: MediaState, action: MediaAction): MediaState
 
       return { ...state, status: "loaded", natural: same ? state.natural : natural };
     }
+
+    // An open shows the thumbnail in the media while its own file loads. That file says
+    // nothing about the photo's size, so it only counts as painted.
+    case "thumbnail-shown":
+      return state.status === "loaded" ? state : { ...state, status: "loaded" };
 
     case "image-failed":
       if (state.status === "error") return state;

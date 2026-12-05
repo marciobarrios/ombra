@@ -114,7 +114,7 @@ test.describe("media status", () => {
     // The open shows the thumbnail's own file first, which does not fix the size.
     const shown = mediaReducer(
       mediaReducer(initialMediaState, { type: "thumbnail-measured", width: 400, height: 400 }),
-      { type: "image-loaded", width: 400, height: 400 },
+      { type: "thumbnail-shown" },
     );
 
     expect(shown).toMatchObject({ status: "loaded", natural: null });
