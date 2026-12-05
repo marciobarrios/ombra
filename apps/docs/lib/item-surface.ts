@@ -884,7 +884,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-controls.tsx",
         summary:
-          "The thumbnail strip: a horizontal scroller around `OmbraThumbnail`s. It keeps the active thumbnail in view, snaps once the thumbnails overflow, and fades an edge cue in at each end with more beyond. Only the thumbnails within one strip width of its view, and the active one, mount their content; the rest keep their button box. Name it with `aria-label`. With fewer than two items it renders nothing.",
+          "The thumbnail strip: a horizontal scroller around `OmbraThumbnail`s. It keeps the active thumbnail in view, snaps once the thumbnails overflow, and fades an edge cue in at each end with more beyond. Only the thumbnails within one strip width of its view, and the active one, mount their content; the rest keep their button box. A thumbnail without `aria-label` or `aria-labelledby` keeps its content, since that is its name. Name it with `aria-label`. With fewer than two items it renders nothing.",
         renders:
           'A `<nav>` inside a `<div data-slot="ombra-thumbnails-frame">`. The children go in a `<div data-slot="ombra-thumbnails-row">`.',
         slot: "ombra-thumbnails",

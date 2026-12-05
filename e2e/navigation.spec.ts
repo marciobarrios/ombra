@@ -304,10 +304,6 @@ test.describe("spike navigation", () => {
     await expect.poll(() => strip.locator("img").count()).toBeGreaterThan(1);
     expect(await strip.locator("img").count()).toBeLessThan(100);
 
-    await strip.evaluate((node) => {
-      node.scrollLeft = node.scrollWidth;
-    });
-
     const track = page.locator("[data-slot=ombra-track]");
 
     // Each frame of the jump: slides on screen with no image, and the most images in the track.
@@ -344,7 +340,8 @@ test.describe("spike navigation", () => {
       });
     });
 
-    await thumbnails.last().click();
+    // Clicked where it is, far off the strip's start, so the strip has to follow it.
+    await thumbnails.last().dispatchEvent("click");
 
     const jump = await sample;
 

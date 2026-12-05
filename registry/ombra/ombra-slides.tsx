@@ -18,7 +18,8 @@ import { useReducerWithBailout } from "./use-reducer-with-bailout";
 const SCROLL_REST_MS = 140;
 
 // A smooth navigation glides at most this many slides; a longer one jumps the rest first.
-// It stays within the default mount reach, so the slide it jumps to is already mounted.
+// A smaller mount reach glides less, so the slide it jumps to and its peeking neighbours are
+// already mounted.
 const GLIDE = 2;
 
 export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
@@ -152,6 +153,7 @@ export function OmbraSlides({
   const reduced = useReducedMotion();
   const rootRef = useRef(root);
   const reducedRef = useRef(reduced);
+  const reachRef = useRef(mountReach);
   const handleRef = useRef<OmbraSlidesHandle | null>(null);
   const snapRef = useRef<((behavior: ScrollBehavior) => void) | null>(null);
   const announceRef = useRef(announce ?? defaultAnnouncement);
@@ -171,6 +173,7 @@ export function OmbraSlides({
 
   rootRef.current = root;
   reducedRef.current = reduced;
+  reachRef.current = mountReach;
   announceRef.current = announce ?? defaultAnnouncement;
   sendLiveRef.current = sendLive;
   sendTrackRef.current = sendTrack;
@@ -213,9 +216,11 @@ export function OmbraSlides({
       // window already holds the slide it lands on.
       if (behavior === "smooth") {
         const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
-        const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), GLIDE)];
+        const glide = Math.max(0, Math.min(GLIDE, reachRef.current - 1));
+        const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), glide)];
 
-        if (lead) node.scrollTo({ left: centredLeft(node, lead), behavior: "auto" });
+        // Instant even under a page's `scroll-behavior: smooth`.
+        if (lead) node.scrollTo({ left: centredLeft(node, lead), behavior: "instant" });
       }
 
       const left = centredLeft(node, slide);
