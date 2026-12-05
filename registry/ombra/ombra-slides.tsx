@@ -10,12 +10,16 @@ import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./medi
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraSlidesHandle } from "./ombra-root";
 import { clampScrollLeft } from "./scroll-range";
-import { inSlideWindow } from "./slide-window";
+import { glideStart, inSlideWindow } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 // A scroll with no `scrollend` (older WebKit) counts as rested after this quiet spell.
 const SCROLL_REST_MS = 140;
+
+// A smooth navigation glides at most this many slides; a longer one jumps the rest first.
+// It stays within the default mount reach, so the slide it jumps to is already mounted.
+const GLIDE = 2;
 
 export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
   /**
@@ -198,19 +202,33 @@ export function OmbraSlides({
       return slide ? rootRef.current.slideItem(slide) : null;
     };
 
+    /** Where the track rests centred on a slide. */
+    const leftFor = (slide: HTMLElement) =>
+      clampScrollLeft(
+        node,
+        node.scrollLeft +
+          slide.getBoundingClientRect().left -
+          node.getBoundingClientRect().left -
+          (node.clientWidth - slide.clientWidth) / 2,
+      );
+
     /** Scrolls to an item's slide. Returns whether the track has anywhere to go. */
     const scrollTo = (itemId: string, behavior: ScrollBehavior) => {
       const slide = rootRef.current.slideFor(itemId);
 
       if (!slide) return false;
 
-      const delta = slide.getBoundingClientRect().left - node.getBoundingClientRect().left;
+      // A long smooth jump lands a few slides short at once and glides the rest, rather than
+      // racing past hundreds of slides that cannot mount in time (MAR-31). The destination's
+      // window already holds the slide it lands on.
+      if (behavior === "smooth") {
+        const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
+        const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), GLIDE)];
 
-      const left = clampScrollLeft(
-        node,
-        node.scrollLeft + delta - (node.clientWidth - slide.clientWidth) / 2,
-      );
+        if (lead) node.scrollTo({ left: leftFor(lead), behavior: "auto" });
+      }
 
+      const left = leftFor(slide);
       const moves = Math.abs(left - node.scrollLeft) >= 1;
 
       node.scrollTo({ left, behavior });
