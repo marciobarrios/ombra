@@ -24,6 +24,7 @@ import type { ComponentPropsWithRef, ReactNode, RefObject } from "react";
 import type { resolveMorphEngine } from "${ombra}/morph";
 import type { OmbraAlbumPhoto, OmbraAlbumProps } from "${ombra}/ombra-album";
 import type { OmbraCaptionProps } from "${ombra}/ombra-caption";
+import type { OmbraHistoryProps } from "${ombra}/ombra-history";
 import type {
   OmbraActionProps,
   OmbraCounterProps,

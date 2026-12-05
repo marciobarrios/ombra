@@ -66,9 +66,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 32,133 bytes, so the
-        enforced ceiling is 32 KB (32 × 1024 bytes). 635 bytes of headroom remain, for the v1
-        features that go into the gallery bundle: deep links. Each one still records its growth
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 32,240 bytes, so the
+        enforced ceiling is 32 KB (32 × 1024 bytes). 528 bytes of headroom remain. Deep links (
+        <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
+        recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
         KB once captions left 78 bytes. Zoom and track arbitration added 571 bytes, keeping a zoomed
         photo above its neighbours 17, right-to-left scroll clamps 94, and the thumbnail
@@ -82,7 +83,8 @@ export default function PerformancePage() {
         photo&apos;s neighbours 107. The default grid&apos;s gapless masonry placement added 422,
         and video items (a play badge, playback over the poster, and the close&apos;s dissolve)
         1,198. Windowing the slides, so a large gallery mounts only the photos near the one in view,
-        added 383, and media without a size taking its ratio from the thumbnail 271.
+        added 383, and media without a size taking its ratio from the thumbnail 271. Holding a
+        swipe&apos;s photo while a parent that keeps the item in the URL answers added 107.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
