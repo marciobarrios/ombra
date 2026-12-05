@@ -85,6 +85,17 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
     [tag, write],
   );
 
+  /**
+   * A parent that declines an opening on a shared link's entry leaves the page's entry its
+   * own again, so a later opening adds an entry that Back closes.
+   */
+  const releaseIfDeclined = useCallback(() => {
+    window.clearTimeout(linkLapse.current);
+    linkLapse.current = window.setTimeout(() => {
+      if (!live.current.open && currentEntry(tag)?.inPlace) write("replaceState", null);
+    }, REQUEST_LAPSE_MS);
+  }, [tag, write]);
+
   /** Back, Forward, or a reload onto the viewer's entry. */
   const arrive = useCallback(() => {
     const { root: current, open: isOpen } = live.current;
@@ -105,8 +116,10 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
       !current.requestOpen(itemId, { reason: "programmatic" })
     ) {
       write("replaceState", null);
+    } else if (entry?.inPlace) {
+      releaseIfDeclined();
     }
-  }, [param, tag, sync, write]);
+  }, [param, tag, sync, write, releaseIfDeclined]);
 
   // Opening and closing update the entry at once.
   useEffect(() => {
@@ -143,12 +156,8 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
 
     write("replaceState", known ? linked : null, true);
 
-    // A parent that declines the linked opening leaves the page's entry its own again, so a
-    // later opening adds an entry that Back closes.
-    linkLapse.current = window.setTimeout(() => {
-      if (!live.current.open && currentEntry(tag)?.inPlace) write("replaceState", null);
-    }, REQUEST_LAPSE_MS);
-  }, [itemIds, param, tag, arrive, write]);
+    if (known) releaseIfDeclined();
+  }, [itemIds, param, tag, arrive, write, releaseIfDeclined]);
 
   useEffect(
     () => () => {
