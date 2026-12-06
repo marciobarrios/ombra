@@ -17,9 +17,9 @@ const hero = {
   id: "cliffs",
   alt: "Green cliffs and a winding road under a breaking sky",
   caption: "Cloud on the cliff, road in the grass.",
-  src: "/photos/04-1600.jpg",
-  thumbSrc: "/photos/04-960.jpg",
-  srcSet: "/photos/04-960.jpg 960w, /photos/04-1600.jpg 1600w",
+  src: "/photos/04-1600.webp",
+  thumbSrc: "/photos/04-960.webp",
+  srcSet: "/photos/04-960.webp 960w, /photos/04-1600.webp 1600w",
   width: 1600,
   height: 953,
 };

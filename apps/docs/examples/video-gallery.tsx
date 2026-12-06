@@ -9,9 +9,9 @@ function film(name: string, details: Pick<OmbraGalleryItem, "id" | "alt" | "capt
     ...details,
     width: 960,
     height: 408,
-    src: `${base}-960.jpg`,
-    thumbSrc: `${base}-640.jpg`,
-    srcSet: `${base}-640.jpg 640w, ${base}-960.jpg 960w`,
+    src: `${base}-960.webp`,
+    thumbSrc: `${base}-640.webp`,
+    srcSet: `${base}-640.webp 640w, ${base}-960.webp 960w`,
     // WebM first: browsers play the first source they support.
     video: [
       { src: `${base}.webm`, type: "video/webm" },
@@ -25,9 +25,9 @@ function photo(file: string, details: Omit<OmbraGalleryItem, "src" | "thumbSrc" 
 
   return {
     ...details,
-    src: `${base}-1600.jpg`,
-    thumbSrc: `${base}-960.jpg`,
-    srcSet: `${base}-960.jpg 960w, ${base}-1600.jpg 1600w`,
+    src: `${base}-1600.webp`,
+    thumbSrc: `${base}-960.webp`,
+    srcSet: `${base}-960.webp 960w, ${base}-1600.webp 1600w`,
   } satisfies OmbraGalleryItem;
 }
 

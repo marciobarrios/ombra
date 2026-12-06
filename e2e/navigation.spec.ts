@@ -39,7 +39,7 @@ test.describe("spike navigation", () => {
             .locator("img")
             .evaluate((image: HTMLImageElement) => image.currentSrc),
         )
-        .toContain("07-1600.jpg");
+        .toContain("07-1600.webp");
 
       for (const [from, to] of [
         [6, 7],

@@ -3,7 +3,6 @@ import type { OmbraGalleryItem } from "../../../../registry/ombra/types";
 type PhotoSource = {
   id: string;
   file: string;
-  format?: "jpg" | "webp";
   alt: string;
   caption: string;
   width: number;
@@ -123,7 +122,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "alpine-hut",
     file: "13",
-    format: "webp",
     alt: "Wooden cabin reflected in a still lake beneath misty mountains",
     caption: "A small cabin beside a quiet mountain lake.",
     width: 1600,
@@ -133,7 +131,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "green-hills",
     file: "14",
-    format: "webp",
     alt: "Green hills surrounding a stone circle at sunset",
     caption: "The sun drops behind a ring of stones.",
     width: 1600,
@@ -143,7 +140,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "forest-bridge",
     file: "15",
-    format: "webp",
     alt: "Wooden footbridge leading into a dense green forest",
     caption: "A footbridge disappears into the trees.",
     width: 1600,
@@ -153,7 +149,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "misty-dawn",
     file: "16",
-    format: "webp",
     alt: "Sunrise over a misty field with scattered trees",
     caption: "Morning light reaches across the mist.",
     width: 1600,
@@ -163,7 +158,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "cloud-peaks",
     file: "17",
-    format: "webp",
     alt: "Snow-covered mountain peaks rising above a blanket of clouds",
     caption: "Rock and snow above the cloud line.",
     width: 1600,
@@ -173,7 +167,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "granite-pines",
     file: "18",
-    format: "webp",
     alt: "Pine trees below a sunlit granite dome",
     caption: "The last light catches the granite.",
     width: 1600,
@@ -183,7 +176,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "ocean-swell",
     file: "19",
-    format: "webp",
     alt: "Blue ocean swell beneath a pale sky",
     caption: "A wave rises toward the horizon.",
     width: 1600,
@@ -193,7 +185,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "tropical-beach",
     file: "20",
-    format: "webp",
     alt: "Gentle turquoise waves meeting a sandy beach at sunrise",
     caption: "A bright shoreline and a quiet sea.",
     width: 1600,
@@ -203,7 +194,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "sunrise-ridges",
     file: "21",
-    format: "webp",
     alt: "Sun breaking over layered mountain ridges",
     caption: "The first light crosses the ridges.",
     width: 1600,
@@ -213,7 +203,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "glacial-lake",
     file: "22",
-    format: "webp",
     alt: "Snowy mountains reflected in a turquoise lake at sunset",
     caption: "The peaks hold the evening color.",
     width: 1600,
@@ -223,7 +212,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "boat-bow",
     file: "23",
-    format: "webp",
     alt: "Wooden boat pointing across a lake toward rugged mountains",
     caption: "The bow points toward the far shore.",
     width: 1600,
@@ -233,7 +221,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "nebula",
     file: "24",
-    format: "webp",
     alt: "Blue and orange nebula surrounded by stars in dark space",
     caption: "Clouds of color against the stars.",
     width: 1600,
@@ -243,7 +230,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "sunlit-leaves",
     file: "25",
-    format: "webp",
     alt: "Sunlight filtering through hanging green leaves",
     caption: "Light falls through a curtain of leaves.",
     width: 1600,
@@ -253,7 +239,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "ferns",
     file: "26",
-    format: "webp",
     alt: "Overlapping green fern fronds in deep shade",
     caption: "A close look at the forest floor.",
     width: 1600,
@@ -263,7 +248,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "hazy-ridges",
     file: "27",
-    format: "webp",
     alt: "Layers of mountain ridges fading into a pale sunset",
     caption: "Each ridge fades a little further away.",
     width: 1600,
@@ -273,7 +257,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "glass-towers",
     file: "28",
-    format: "webp",
     alt: "Glass skyscrapers converging around a patch of blue sky",
     caption: "Looking up between the towers.",
     width: 1600,
@@ -283,7 +266,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "angular-towers",
     file: "29",
-    format: "webp",
     alt: "Angular glass buildings rising beneath a cloudy sky",
     caption: "Sharp lines under a soft sky.",
     width: 1600,
@@ -293,7 +275,6 @@ const sources: readonly PhotoSource[] = [
   {
     id: "night-avenue",
     file: "30",
-    format: "webp",
     alt: "City avenue lit by headlights between tall buildings at dusk",
     caption: "The city lights take over from the sky.",
     width: 1600,
@@ -306,9 +287,8 @@ const sources: readonly PhotoSource[] = [
 export type SpikePhoto = OmbraGalleryItem & { width: number; height: number };
 
 export const photos: readonly SpikePhoto[] = sources.map((source) => {
-  const format = source.format ?? "jpg";
-  const thumbSrc = `/photos/${source.file}-960.${format}`;
-  const src = `/photos/${source.file}-1600.${format}`;
+  const thumbSrc = `/photos/${source.file}-960.webp`;
+  const src = `/photos/${source.file}-1600.webp`;
 
   return {
     id: source.id,

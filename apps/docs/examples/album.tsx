@@ -23,12 +23,12 @@ const title = "Four landscapes";
 
 /**
  * A `<picture>` lays out as its image, so the media part sizes the image itself. Put a
- * modern format, such as AVIF, in a `<source>` above the JPEG set when you have one.
+ * modern format, such as AVIF, in a `<source>` above the WebP set when you have one.
  */
 function Picture({ photo, sizes, className }: { photo: Photo; sizes: string; className: string }) {
   return (
     <picture className="contents">
-      <source type="image/jpeg" srcSet={photo.srcSet} sizes={sizes} />
+      <source type="image/webp" srcSet={photo.srcSet} sizes={sizes} />
       <img
         src={photo.src}
         alt=""
