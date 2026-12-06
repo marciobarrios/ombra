@@ -187,6 +187,7 @@ export function OmbraSlides({
     // slide it refused. The slides passed on the way are not choices, so none is asked for.
     let gliding = false;
     let timer = 0;
+    let answerTimer = 0;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -264,13 +265,19 @@ export function OmbraSlides({
 
       if (!settled) return;
 
+      const here = centred();
+
       // A glide stopped a frame late can rest a few pixels past the active slide. Put it back
       // at once, with no glide to wait for: where snapping already holds it, nothing moves.
-      if (centred() === activeId) {
+      if (here === activeId) {
         if (!restsOnSlide(node)) scrollTo(activeId, "instant");
 
         return;
       }
+
+      // An older answer arriving while the parent still owes one for the slide on screen is
+      // not a choice to scroll to. The settle's own snap back runs once that one lapses.
+      if (rootRef.current.answerWait(here) > 0) return;
 
       gliding = to === "smooth";
       target = gliding ? activeId : null;
@@ -289,18 +296,26 @@ export function OmbraSlides({
       publish();
       // One announcement for the slide the track rested on, not each slide it passed.
       announceSettled(centred());
+
       // A controlled parent may keep the active item. Glide back to it once the parent
-      // has had its render, rather than rest on a slide it refused.
+      // has had its render, rather than rest on a slide it refused. A parent that answers
+      // later, such as one that keeps the item in the URL, has until its request lapses.
+      const snapBack = () => {
+        const wait = rootRef.current.answerWait(centred());
+
+        if (wait > 0) answerTimer = window.setTimeout(snapBack, wait);
+        else snapToActive(behavior());
+      };
+
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          snapToActive(behavior());
-        });
+        requestAnimationFrame(snapBack);
       });
     };
 
     const onScroll = () => {
       settled = false;
       window.clearTimeout(timer);
+      window.clearTimeout(answerTimer);
       timer = window.setTimeout(settle, SCROLL_REST_MS);
 
       // The mounted window follows the scroll itself, so a glide or a refused swipe that
@@ -369,6 +384,7 @@ export function OmbraSlides({
       node.removeEventListener("wheel", onTrackInput);
       node.removeEventListener("pointerdown", onTrackInput);
       window.clearTimeout(timer);
+      window.clearTimeout(answerTimer);
     };
   }, []);
 

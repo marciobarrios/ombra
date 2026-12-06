@@ -144,6 +144,8 @@ export type OmbraRootContextValue = {
   requestActive: (itemId: string) => void;
   /** The active item as of the latest request, before React renders it. */
   latestActiveId: () => string | null;
+  /** How long a controlled parent may still answer a request for `itemId`, in ms. 0 when none waits. */
+  answerWait: (itemId: string | null) => number;
   /** Registers an item. Its node, when given, places it in navigation order by document position. */
   registerItem: (itemId: string, node?: Element | null) => () => void;
   /** Registers a trigger as its item's morph source and focus target. */
@@ -239,7 +241,7 @@ type PendingOpen = {
  * How long a request waits for a controlled parent that answers later, such as one that
  * puts `activeId` in the URL. A parent that never answers has refused once this passes.
  */
-const REQUEST_LAPSE_MS = 1000;
+export const REQUEST_LAPSE_MS = 1000;
 
 /** Items with a node in document order, then items without one in registration order. */
 function documentOrder(registrations: Iterable<Registration>): string[] {
@@ -343,6 +345,7 @@ export function OmbraRoot({
   const phaseRef = useRef(state.phase);
   const activeRef = useRef(activeId);
   const askedActive = useRef<string | null>(null);
+  const askedAt = useRef(0);
   const pendingOpen = useRef<PendingOpen | null>(null);
   const drivenOpen = useRef(false);
   const drivenClose = useRef(false);
@@ -603,8 +606,17 @@ export function OmbraRoot({
     if (askedActive.current === itemId) return;
 
     askedActive.current = itemId;
+    askedAt.current = performance.now();
     props.current.onActiveIdChange?.(itemId);
   }, []);
+
+  const answerWait = useCallback(
+    (itemId: string | null) =>
+      itemId !== null && itemId === askedActive.current
+        ? Math.max(0, askedAt.current + REQUEST_LAPSE_MS - performance.now())
+        : 0,
+    [],
+  );
 
   const requestActive = useCallback(
     (itemId: string) => {
@@ -828,6 +840,7 @@ export function OmbraRoot({
       requestClose,
       requestActive,
       latestActiveId: () => activeRef.current,
+      answerWait,
       registerItem,
       registerTrigger,
       triggerFor,
@@ -857,6 +870,7 @@ export function OmbraRoot({
       requestOpen,
       requestClose,
       requestActive,
+      answerWait,
       registerItem,
       registerTrigger,
       triggerFor,
