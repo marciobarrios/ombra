@@ -29,7 +29,7 @@ const items: readonly OmbraGalleryItem[] = photos.map((photo) => ({
 
 const album: readonly OmbraAlbumPhoto[] = photos.map((photo) => ({
   ...photo,
-  sources: [{ srcSet: photo.srcSet, type: "image/jpeg" }],
+  sources: [{ srcSet: photo.srcSet, type: "image/webp" }],
 }));
 
 type PlaygroundAction =

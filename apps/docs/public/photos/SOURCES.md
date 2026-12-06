@@ -2,7 +2,7 @@
 
 Photos 13–30 were downloaded from Unsplash on 5 November 2026 for the gallery spike, under the [Unsplash License](https://unsplash.com/license). The original CDN sources are recorded below.
 
-Each photo is stored locally as WebP in 960px and 1600px widths, preserving its original aspect ratio. The files include no baked-in cover crop; the gallery controls thumbnail framing. Photos 01–12 retain their existing assets.
+Each photo is stored locally as WebP in 960px and 1600px widths, preserving its original aspect ratio. The files include no baked-in cover crop; the gallery controls thumbnail framing. Photos 01–12 are WebP in the same two widths too.
 
 | File prefix | Description | Source |
 | --- | --- | --- |
