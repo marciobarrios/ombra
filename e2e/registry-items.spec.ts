@@ -330,20 +330,10 @@ test.describe("registry items", () => {
           ).toBe(true);
         }
 
-        // The core marks the active thumbnail with Highlight; a theme's own border must not hide it.
-        for (const block of uses("border-color", "")) {
-          if (!block.selector.endsWith('[data-active="true"]')) continue;
-
-          const reset = uses("border-color", "@media (forced-colors: active)");
-
-          expect(
-            reset.some(
-              (entry) =>
-                entry.selector === block.selector && entry.rule["border-color"] === "Highlight",
-            ),
-            `${theme.name}: ${block.selector}`,
-          ).toBe(true);
-        }
+        // shadcn merges a theme's forced-colors rules into the core's block, earlier in the file,
+        // so a theme leaves the core's Highlight border alone by colouring borders only outside
+        // forced colours.
+        expect(uses("border-color", ""), theme.name).toEqual([]);
 
         for (const block of uses("transition", "")) {
           const reset = uses("transition", "@media (prefers-reduced-motion: reduce)");
