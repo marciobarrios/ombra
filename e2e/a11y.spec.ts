@@ -169,6 +169,31 @@ test.describe("accessibility", () => {
     });
   }
 
+  // A theme's colours are fixed, so the page's own scheme does not change what axe checks
+  // (MAR-36). The theme's CSS is on its docs page only, so the demo there wears it.
+  test("each theme restyles the open viewer with no axe violations", async ({ page }) => {
+    for (const [theme, surface] of [
+      ["glass", "rgb(11, 12, 15)"],
+      ["paper", "rgb(236, 226, 207)"],
+    ] as const) {
+      await page.goto(`/docs/ombra-theme-${theme}`);
+
+      const viewer = page.locator("[data-slot=ombra-viewer]");
+
+      // A click before hydration does nothing, so retry it until the viewer opens.
+      await expect(async () => {
+        await page.locator("[data-slot=ombra-trigger]").first().click();
+        await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 1_000 });
+      }).toPass();
+      await expect(page.locator("[data-slot=ombra-backdrop]")).toHaveCSS(
+        "background-color",
+        surface,
+      );
+      await settle(page);
+      await expectNoViolations(page, "[data-slot=ombra-viewer]");
+    }
+  });
+
   test("the open dialog names itself, traps focus, and escape returns focus", async ({ page }) => {
     await page.goto("/spike?engine=fade");
 

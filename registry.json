@@ -385,6 +385,142 @@
       ]
     },
     {
+      "name": "ombra-theme-glass",
+      "type": "registry:theme",
+      "title": "Glass theme",
+      "description": "A dark viewer with frosted glass controls, counter and active thumbnail. CSS only, on top of the ombra item.",
+      "docs": "The viewer is dark on any page. On iOS Safari the browser bars can stay light around it on a light page. With reduced transparency the controls turn solid, and forced colours drop the blur. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "css": {
+        ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
+          "--ombra-surface": "#0b0c0f",
+          "--ombra-ink": "#f4f5f7",
+          "--ombra-theme-muted": "#b9bdc6",
+          "--ombra-theme-control": "#16181d99",
+          "--ombra-theme-control-hover": "#2a2d34b3",
+          "--ombra-theme-line": "#ffffff26",
+          "color-scheme": "dark"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
+          "background-color": "var(--ombra-theme-control)",
+          "border": "1px solid var(--ombra-theme-line)",
+          "box-shadow": "inset 0 1px 0 #ffffff1a, 0 8px 24px #00000059",
+          "-webkit-backdrop-filter": "blur(16px) saturate(1.6)",
+          "backdrop-filter": "blur(16px) saturate(1.6)"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
+          "color": "var(--ombra-ink)",
+          "transition": "background-color 150ms ease-out, border-color 150ms ease-out"
+        },
+        "@media (hover: hover)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]):hover:not(:disabled)": {
+            "background-color": "var(--ombra-theme-control-hover)",
+            "border-color": "#ffffff40"
+          }
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
+          "border-radius": "9999px",
+          "padding": "0.25rem 0.625rem",
+          "color": "var(--ombra-ink)"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-caption\"]": {
+          "color": "var(--ombra-theme-muted)",
+          "font-weight": "500",
+          "letter-spacing": "0.01em"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
+          "border-radius": "0.75rem"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
+          "border-color": "var(--ombra-ink)",
+          "box-shadow": "0 0 0 3px #ffffff2e"
+        },
+        "@media (prefers-reduced-transparency: reduce)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
+            "background-color": "#1d1f24",
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
+            "transition": "none"
+          }
+        },
+        "@media (forced-colors: active)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
+            "-webkit-backdrop-filter": "none",
+            "backdrop-filter": "none",
+            "box-shadow": "none"
+          }
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "ombra-theme-paper",
+      "type": "registry:theme",
+      "title": "Paper theme",
+      "description": "A light, warm paper viewer with squared controls, a serif caption and a small-caps counter. CSS only, on top of the ombra item.",
+      "docs": "The viewer is light on any page. On iOS Safari the browser bars can stay dark around it on a dark page. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "css": {
+        ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
+          "--ombra-surface": "#ece2cf",
+          "--ombra-ink": "#2a241c",
+          "--ombra-theme-muted": "#584e40",
+          "--ombra-theme-control": "#f8f3e9e6",
+          "--ombra-theme-control-hover": "#fffaf0",
+          "--ombra-theme-line": "#2a241c38",
+          "color-scheme": "light"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
+          "border-radius": "0.5rem",
+          "background-color": "var(--ombra-theme-control)",
+          "border": "1px solid var(--ombra-theme-line)",
+          "box-shadow": "0 1px 2px #2a241c1f",
+          "color": "var(--ombra-ink)",
+          "transition": "background-color 150ms ease-out, border-color 150ms ease-out"
+        },
+        "@media (hover: hover)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]):hover:not(:disabled)": {
+            "background-color": "var(--ombra-theme-control-hover)",
+            "border-color": "#2a241c59"
+          }
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
+          "font-family": "ui-serif, Georgia, \"Times New Roman\", serif",
+          "font-size": "0.875rem",
+          "letter-spacing": "0.06em",
+          "color": "var(--ombra-theme-muted)"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-caption\"]": {
+          "font-family": "ui-serif, Georgia, \"Times New Roman\", serif",
+          "font-style": "italic",
+          "color": "var(--ombra-theme-muted)"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
+          "border-radius": "0.25rem",
+          "border-width": "1px"
+        },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
+          "border-color": "var(--ombra-ink)",
+          "box-shadow": "0 0 0 1px var(--ombra-ink)"
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
+            "transition": "none"
+          }
+        },
+        "@media (forced-colors: active)": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
+            "box-shadow": "none"
+          }
+        }
+      },
+      "files": []
+    },
+    {
       "name": "ombra-example-minimal",
       "type": "registry:example",
       "title": "Minimal lightbox example",

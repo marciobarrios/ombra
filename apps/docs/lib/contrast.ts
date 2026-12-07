@@ -6,7 +6,7 @@ type ParsedColour = { rgb: Rgb; alpha: number };
 /** WCAG AA for body text, with a little room so axe's own rounding cannot tip a token under. */
 const TARGET_RATIO = 4.6;
 
-function parseHex(hex: string): ParsedColour {
+export function parseHex(hex: string): ParsedColour {
   const value = hex.replace("#", "");
   const channel = (index: number) => parseInt(value.slice(index, index + 2), 16) / 255;
 
@@ -37,7 +37,8 @@ function luminance(rgb: Rgb): number {
   return 0.2126 * toLinear(rgb[0]) + 0.7152 * toLinear(rgb[1]) + 0.0722 * toLinear(rgb[2]);
 }
 
-function contrast(first: Rgb, second: Rgb): number {
+/** The WCAG contrast ratio of two opaque colours. */
+export function contrast(first: Rgb, second: Rgb): number {
   const a = luminance(first);
   const b = luminance(second);
 
