@@ -192,6 +192,19 @@ test.describe("accessibility", () => {
       await settle(page);
       await expectNoViolations(page, "[data-slot=ombra-viewer]");
     }
+
+    // Next.js keeps the page you leave mounted but hidden, so its theme must leave with it.
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("navigation", { name: "Previous and next page" })
+      .getByRole("link", { name: /^Previous/ })
+      .click();
+    await expect(page).toHaveURL(/\/docs\/ombra-theme-glass$/);
+    await expect(page.locator("style[data-ombra-theme]")).toHaveCount(1);
+    await expect(page.locator("style[data-ombra-theme]")).toHaveAttribute(
+      "data-ombra-theme",
+      "ombra-theme-glass",
+    );
   });
 
   test("the open dialog names itself, traps focus, and escape returns focus", async ({ page }) => {

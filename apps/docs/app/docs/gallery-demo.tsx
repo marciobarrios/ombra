@@ -4,6 +4,7 @@ import { OmbraMasonry } from "../../../../registry/ombra/ombra-masonry";
 import { OmbraMosaic } from "../../../../registry/ombra/ombra-mosaic";
 import { itemCss } from "../../lib/styling-behaviour";
 import { PhotoCredit } from "../photo-credit";
+import { ThemeStyle } from "./theme-style";
 import { photos } from "../spike/photos";
 
 const demos = {
@@ -46,9 +47,7 @@ export function GalleryDemo({ item = "ombra" }: { item?: GalleryDemoItem }) {
       </h2>
       <p className="mt-2 text-sm leading-6 text-foreground/70">{intro}</p>
       {/* A theme page applies the theme as `shadcn add` would, while the page is open. */}
-      {item.startsWith("ombra-theme-") ? (
-        <style data-ombra-theme={item}>{itemCss(item)}</style>
-      ) : null}
+      {item.startsWith("ombra-theme-") ? <ThemeStyle theme={item} css={itemCss(item)} /> : null}
       <div className="mt-6">
         <OmbraGallery items={photos.slice(0, count)}>
           {item === "ombra-bento" ? (

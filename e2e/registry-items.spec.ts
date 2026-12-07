@@ -330,6 +330,21 @@ test.describe("registry items", () => {
           ).toBe(true);
         }
 
+        // The core marks the active thumbnail with Highlight; a theme's own border must not hide it.
+        for (const block of uses("border-color", "")) {
+          if (!block.selector.endsWith('[data-active="true"]')) continue;
+
+          const reset = uses("border-color", "@media (forced-colors: active)");
+
+          expect(
+            reset.some(
+              (entry) =>
+                entry.selector === block.selector && entry.rule["border-color"] === "Highlight",
+            ),
+            `${theme.name}: ${block.selector}`,
+          ).toBe(true);
+        }
+
         for (const block of uses("transition", "")) {
           const reset = uses("transition", "@media (prefers-reduced-motion: reduce)");
 

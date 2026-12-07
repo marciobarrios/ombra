@@ -436,8 +436,11 @@
           "box-shadow": "0 0 0 3px #ffffff2e"
         },
         "@media (prefers-reduced-transparency: reduce)": {
+          ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
+            "--ombra-theme-control": "#1d1f24",
+            "--ombra-theme-control-hover": "#2a2d34"
+          },
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
-            "background-color": "#1d1f24",
             "-webkit-backdrop-filter": "none",
             "backdrop-filter": "none"
           }
@@ -452,6 +455,9 @@
             "-webkit-backdrop-filter": "none",
             "backdrop-filter": "none",
             "box-shadow": "none"
+          },
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
+            "border-color": "Highlight"
           }
         }
       },
@@ -515,6 +521,9 @@
         "@media (forced-colors: active)": {
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
             "box-shadow": "none"
+          },
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
+            "border-color": "Highlight"
           }
         }
       },
