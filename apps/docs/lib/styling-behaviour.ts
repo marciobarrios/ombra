@@ -161,7 +161,7 @@ export const styling: Guide = {
         },
         {
           kind: "text",
-          text: "For a finished look without writing it yourself, install a theme: [glass](/docs/ombra-theme-glass), a dark viewer with frosted controls, or [paper](/docs/ombra-theme-paper), a light, warm one with a serif caption. A theme is CSS only. `shadcn add` writes its rules into your global stylesheet next to the `ombra` item's, keyed on the `data-slot` names, so it restyles every viewer without touching a component file. It sets `--ombra-surface` and `--ombra-ink` to its own colours, so the viewer keeps that look whatever the page's theme. Install one at a time, and delete its rules to go back to the default look.",
+          text: "For a finished look without writing it yourself, install a theme: [glass](/docs/ombra-theme-glass), frosted controls over your page's own colours, or [paper](/docs/ombra-theme-paper), a warm, tinted backdrop with a serif caption. A theme is CSS only. `shadcn add` writes its rules into your global stylesheet next to the `ombra` item's, keyed on the `data-slot` names, so it restyles every viewer without touching a component file. Its colours are mixed from your `background` and `foreground` tokens, so it follows your light and dark mode, whichever way you switch it. Install one at a time, and delete its rules to go back to the default look.",
         },
         {
           kind: "text",

@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { contrast, parseHex } from "../apps/docs/lib/contrast.ts";
+import { composite, contrast, resolveColour } from "../apps/docs/lib/contrast.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 
 type RegistryFile = { path: string; type: string; target?: string };
@@ -246,15 +246,6 @@ test.describe("registry items", () => {
       });
     }
 
-    function flatten(colour: string, panel: string): readonly [number, number, number] {
-      const { rgb, alpha } = parseHex(colour);
-      const under = parseHex(panel).rgb;
-
-      const mix = (index: 0 | 1 | 2) => rgb[index] * alpha + under[index] * (1 - alpha);
-
-      return [mix(0), mix(1), mix(2)];
-    }
-
     test("there are at least two, each CSS only on top of the core item", () => {
       expect(themes.length).toBeGreaterThanOrEqual(2);
 
@@ -281,34 +272,68 @@ test.describe("registry items", () => {
       }
     });
 
-    // The colours are fixed, so their contrast can be checked here rather than per page.
-    test("text and icons pass WCAG contrast on the theme's surface and over any photo", () => {
+    // The core's own tokens, and the pages a theme is checked on: shadcn's default light and dark
+    // tokens, and this site's (apps/docs/app/globals.css). A theme derives its colours from them.
+    const coreTokens = {
+      "--ombra-surface": "var(--color-background, white)",
+      "--ombra-ink": "var(--color-foreground, black)",
+    };
+
+    const pages = {
+      "shadcn light": {
+        "--color-background": "oklch(1 0 0)",
+        "--color-foreground": "oklch(0.145 0 0)",
+      },
+      "shadcn dark": {
+        "--color-background": "oklch(0.145 0 0)",
+        "--color-foreground": "oklch(0.985 0 0)",
+      },
+      "docs light": {
+        "--color-background": "oklch(0.955 0.012 85)",
+        "--color-foreground": "oklch(0.25 0.02 55)",
+      },
+      "docs dark": {
+        "--color-background": "oklch(0.145 0 0)",
+        "--color-foreground": "oklch(0.985 0 0)",
+      },
+    };
+
+    test("text and icons pass WCAG contrast on light and dark pages, and over any photo", () => {
       for (const theme of themes) {
-        const tokens = blocks(theme.css)[0]?.rule ?? {};
+        const tokens = Object.fromEntries(
+          Object.entries(blocks(theme.css)[0]?.rule ?? {}).map(([name, value]) => [
+            name,
+            String(value),
+          ]),
+        );
 
-        const read = (name: string) => {
-          const value = String(tokens[name]);
+        for (const [page, colours] of Object.entries(pages)) {
+          const properties = { ...colours, ...coreTokens, ...tokens };
+          const read = (name: string) => resolveColour(`var(${name})`, properties);
+          const label = `${theme.name} on ${page}`;
 
-          expect(value, `${theme.name}: ${name}`).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+          const surface = read("--ombra-surface").rgb;
+          const ink = read("--ombra-ink").rgb;
 
-          return value;
-        };
+          // Body text: the counter and the caption sit on the backdrop.
+          expect(contrast(ink, surface), `${label}: ink`).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrast(composite(read("--ombra-theme-muted"), surface), surface),
+            `${label}: muted`,
+          ).toBeGreaterThanOrEqual(4.5);
 
-        const surface = parseHex(read("--ombra-surface")).rgb;
-        const ink = parseHex(read("--ombra-ink")).rgb;
-        const muted = parseHex(read("--ombra-theme-muted")).rgb;
-
-        // Body text: the counter and the caption sit on the backdrop.
-        expect(contrast(ink, surface), `${theme.name}: ink`).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(muted, surface), `${theme.name}: muted`).toBeGreaterThanOrEqual(4.5);
-
-        // Icons on a control: 3:1 for graphics, on the surface and over a white or black photo.
-        for (const under of [read("--ombra-surface"), "#ffffff", "#000000"]) {
-          for (const control of ["--ombra-theme-control", "--ombra-theme-control-hover"]) {
-            expect(
-              contrast(ink, flatten(read(control), under)),
-              `${theme.name}: ${control} over ${under}`,
-            ).toBeGreaterThanOrEqual(3);
+          // Icons on a control: 3:1 for graphics, on the surface and over a white or black photo.
+          for (const [under, rgb] of [
+            ["surface", surface],
+            ["white", [1, 1, 1]],
+            ["black", [0, 0, 0]],
+          ] as const) {
+            for (const control of ["--ombra-theme-control", "--ombra-theme-control-hover"]) {
+              expect(
+                contrast(ink, composite(read(control), rgb)),
+                `${label}: ${control} over ${under}`,
+              ).toBeGreaterThanOrEqual(3);
+            }
           }
         }
       }

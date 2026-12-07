@@ -388,23 +388,20 @@
       "name": "ombra-theme-glass",
       "type": "registry:theme",
       "title": "Glass theme",
-      "description": "A dark viewer with frosted glass controls, counter and active thumbnail. CSS only, on top of the ombra item.",
-      "docs": "The viewer is dark on any page. On iOS Safari the browser bars can stay light around it on a light page. With reduced transparency the controls turn solid, and forced colours drop the blur. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
+      "description": "A viewer with frosted glass controls, counter and active thumbnail, in the page's own light or dark colours. CSS only, on top of the ombra item.",
+      "docs": "The backdrop keeps your page's background and text colours, so the viewer is light on a light page and dark on a dark one, and iOS Safari's bars match it. With reduced transparency the controls turn solid, and forced colours drop the blur. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "css": {
         ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
-          "--ombra-surface": "#0b0c0f",
-          "--ombra-ink": "#f4f5f7",
-          "--ombra-theme-muted": "#b9bdc6",
-          "--ombra-theme-control": "#16181d99",
-          "--ombra-theme-control-hover": "#2a2d34b3",
-          "--ombra-theme-line": "#ffffff26",
-          "color-scheme": "dark"
+          "--ombra-theme-muted": "color-mix(in oklab, var(--ombra-ink) 75%, var(--ombra-surface))",
+          "--ombra-theme-control": "color-mix(in oklab, var(--ombra-surface) 60%, transparent)",
+          "--ombra-theme-control-hover": "color-mix(in oklab, var(--ombra-surface) 82%, transparent)",
+          "--ombra-theme-line": "color-mix(in oklab, var(--ombra-ink) 16%, transparent)"
         },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
           "background-color": "var(--ombra-theme-control)",
           "border": "1px solid var(--ombra-theme-line)",
-          "box-shadow": "inset 0 1px 0 #ffffff1a, 0 8px 24px #00000059",
+          "box-shadow": "inset 0 1px 0 #ffffff1f, 0 8px 24px #00000026",
           "-webkit-backdrop-filter": "blur(16px) saturate(1.6)",
           "backdrop-filter": "blur(16px) saturate(1.6)"
         },
@@ -415,7 +412,7 @@
         "@media (hover: hover)": {
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]):hover:not(:disabled)": {
             "background-color": "var(--ombra-theme-control-hover)",
-            "border-color": "#ffffff40"
+            "border-color": "color-mix(in oklab, var(--ombra-ink) 28%, transparent)"
           }
         },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
@@ -431,8 +428,11 @@
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
           "border-radius": "0.75rem"
         },
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"] > *": {
+          "border-radius": "0"
+        },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
-          "box-shadow": "0 0 0 3px #ffffff2e"
+          "box-shadow": "0 0 0 3px color-mix(in oklab, var(--ombra-ink) 20%, transparent)"
         },
         "@media (forced-colors: none)": {
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
@@ -441,8 +441,8 @@
         },
         "@media (prefers-reduced-transparency: reduce)": {
           ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
-            "--ombra-theme-control": "#1d1f24",
-            "--ombra-theme-control-hover": "#2a2d34"
+            "--ombra-theme-control": "color-mix(in oklab, var(--ombra-surface) 92%, var(--ombra-ink))",
+            "--ombra-theme-control-hover": "color-mix(in oklab, var(--ombra-surface) 84%, var(--ombra-ink))"
           },
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
             "-webkit-backdrop-filter": "none",
@@ -468,31 +468,30 @@
       "name": "ombra-theme-paper",
       "type": "registry:theme",
       "title": "Paper theme",
-      "description": "A light, warm paper viewer with squared controls, a serif caption and a small-caps counter. CSS only, on top of the ombra item.",
-      "docs": "The viewer is light on any page. On iOS Safari the browser bars can stay dark around it on a dark page. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
+      "description": "A warm paper viewer with squared controls, a serif caption and a serif counter: cream on a light page, dark sepia on a dark one. CSS only, on top of the ombra item.",
+      "docs": "The backdrop is your page's background tinted towards paper, and the text your page's text colour tinted brown, so the viewer follows the page's light or dark mode. On iOS Safari the bars take the page's untinted colour, a shade off the backdrop. Install one theme at a time, since themes set the same rules. It changes only CSS, on the data-slot names; the photo and the trigger keep their shape, so the morph still lands on them. Remove its rules from your global CSS to go back to the default look.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "css": {
         ":is([data-slot=\"ombra-backdrop\"], [data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"])": {
-          "--ombra-surface": "#ece2cf",
-          "--ombra-ink": "#2a241c",
-          "--ombra-theme-muted": "#584e40",
-          "--ombra-theme-control": "#f8f3e9e6",
-          "--ombra-theme-control-hover": "#fffaf0",
-          "--ombra-theme-line": "#2a241c38",
-          "color-scheme": "light"
+          "--ombra-surface": "color-mix(in oklab, var(--color-background, white) 80%, #c9a66b)",
+          "--ombra-ink": "color-mix(in oklab, var(--color-foreground, black) 85%, #6b4423)",
+          "--ombra-theme-muted": "color-mix(in oklab, var(--ombra-ink) 78%, var(--ombra-surface))",
+          "--ombra-theme-control": "color-mix(in oklab, var(--ombra-surface) 45%, var(--color-background, white))",
+          "--ombra-theme-control-hover": "color-mix(in oklab, var(--ombra-surface) 15%, var(--color-background, white))",
+          "--ombra-theme-line": "color-mix(in oklab, var(--ombra-ink) 22%, transparent)"
         },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
           "border-radius": "0.5rem",
           "background-color": "var(--ombra-theme-control)",
           "border": "1px solid var(--ombra-theme-line)",
-          "box-shadow": "0 1px 2px #2a241c1f",
+          "box-shadow": "0 1px 2px #0000001f",
           "color": "var(--ombra-ink)",
           "transition": "background-color 150ms ease-out, border-color 150ms ease-out"
         },
         "@media (hover: hover)": {
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]):hover:not(:disabled)": {
             "background-color": "var(--ombra-theme-control-hover)",
-            "border-color": "#2a241c59"
+            "border-color": "color-mix(in oklab, var(--ombra-ink) 35%, transparent)"
           }
         },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-counter\"]": {
@@ -507,11 +506,10 @@
           "color": "var(--ombra-theme-muted)"
         },
         ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
-          "border-radius": "0.25rem",
-          "border-width": "1px"
+          "border-radius": "0.25rem"
         },
-        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
-          "box-shadow": "0 0 0 1px var(--ombra-ink)"
+        ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"] > *": {
+          "border-radius": "0"
         },
         "@media (forced-colors: none)": {
           ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"][data-active=\"true\"]": {
@@ -524,7 +522,7 @@
           }
         },
         "@media (forced-colors: active)": {
-          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"]), :is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) [data-slot=\"ombra-thumbnail\"]": {
+          ":is([data-slot=\"ombra-content\"], [data-slot=\"ombra-viewer\"], [data-slot=\"ombra-album\"]) :is([data-slot=\"ombra-close\"], [data-slot=\"ombra-previous\"], [data-slot=\"ombra-next\"], [data-slot=\"ombra-zoom-in\"], [data-slot=\"ombra-zoom-out\"], [data-slot=\"ombra-zoom-reset\"])": {
             "box-shadow": "none"
           }
         }
