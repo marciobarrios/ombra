@@ -4,6 +4,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
+import { flushSync } from "react-dom";
 
 import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
 import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
@@ -319,10 +320,15 @@ export function OmbraSlides({
       timer = window.setTimeout(settle, SCROLL_REST_MS);
 
       // The mounted window follows the scroll itself, so a glide or a refused swipe that
-      // does not move the active item still finds the slides it passes mounted.
+      // does not move the active item still finds the slides it passes mounted. It moves in
+      // this event, before the frame paints: a render left to a later task can miss frames
+      // on a busy main thread, and a fast fling then shows a slide before its media mounts
+      // (MAR-395). The window moves only when the centred slide changes, once per slide.
       const itemId = centred();
 
-      sendTrackRef.current({ type: "track-scrolled", itemId });
+      flushSync(() => {
+        sendTrackRef.current({ type: "track-scrolled", itemId });
+      });
       publish(itemId);
     };
 
