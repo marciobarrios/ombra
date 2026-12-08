@@ -48,8 +48,18 @@ test("opening locks the page scroll without shifting its layout", async ({
     }));
 
   await expect.poll(async () => (await layout()).boxes.at(-1)?.[2] ?? 0).toBeGreaterThan(0);
-  await page.evaluate(() => window.scrollTo({ top: 240, behavior: "instant" }));
-  await expect.poll(async () => (await layout()).scrollY).toBe(240);
+
+  // Scrolled at least 240px, and far enough that the first trigger's top sits mid-screen: a
+  // fixed offset left it under the fold on a phone whenever the copy above it grew a line.
+  const top = await page.evaluate(() => {
+    const trigger = document.querySelector("[data-slot=ombra-trigger]");
+    const middle = (trigger?.getBoundingClientRect().top ?? 0) - window.innerHeight / 2;
+
+    return Math.max(240, Math.round(window.scrollY + middle));
+  });
+
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  await expect.poll(async () => (await layout()).scrollY).toBe(top);
 
   const before = await layout();
 
