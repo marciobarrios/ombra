@@ -44,6 +44,7 @@ export function SpikeApp({
   benchRuns,
   photoCount,
   unsized,
+  tilt,
 }: {
   initialEngine: MorphEngine;
   initialSlow: boolean;
@@ -55,6 +56,8 @@ export function SpikeApp({
   photoCount: number | null;
   /** `?unsized=1` leaves out each photo's size, so the viewer measures it as it loads. */
   unsized: boolean;
+  /** `?tilt=1` turns the tiles a few degrees each way, so the morph starts and lands rotated. */
+  tilt: boolean;
 }) {
   const [{ engine, slow, spring }, dispatch] = useReducer(settingsReducer, {
     engine: initialEngine,
@@ -146,12 +149,19 @@ export function SpikeApp({
             sendReadout({ type: "sampled", kind, condition: readoutConditionRef.current, sample });
           }}
         >
-          <OmbraGallery items={items} morph={engine} />
+          <div className={tilt ? TILTED : undefined}>
+            <OmbraGallery items={items} morph={engine} />
+          </div>
         </OmbraDiagnostics>
       </div>
     </main>
   );
 }
+
+// Odd tiles turn one way with `rotate`, even ones the other with `transform`, on the trigger
+// that holds the thumbnail, so the morph reads the angle from an ancestor through both.
+const TILTED =
+  "[&_[data-slot=ombra-trigger]:nth-child(odd)]:-rotate-4 [&_[data-slot=ombra-trigger]:nth-child(even)]:[transform:rotate(3deg)]";
 
 function reducedNote() {
   return (
@@ -159,8 +169,9 @@ function reducedNote() {
       Add <span className="font-mono">?engine=vt</span>, <span className="font-mono">flip</span>, or{" "}
       <span className="font-mono">fade</span>, <span className="font-mono">?slow=1</span>, and{" "}
       <span className="font-mono">?spring=1</span> to inspect, and{" "}
-      <span className="font-mono">?photos=3</span> (up to 500) to change how many photos there are,
-      and <span className="font-mono">?unsized=1</span> to leave out their sizes. When the system
+      <span className="font-mono">?photos=3</span> (up to 500) to change how many photos there are,{" "}
+      <span className="font-mono">?unsized=1</span> to leave out their sizes, and{" "}
+      <span className="font-mono">?tilt=1</span> to turn the tiles. When the system
       asks for reduced motion, movement falls back to a fade.
     </p>
   );

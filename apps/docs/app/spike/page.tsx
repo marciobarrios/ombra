@@ -24,6 +24,7 @@ async function SpikeRoute({ searchParams }: { searchParams: PageProps<"/spike">[
       benchRuns={firstString(query.bench) === "1" ? benchRuns(firstString(query.runs)) : null}
       photoCount={photoCount(firstString(query.photos))}
       unsized={firstString(query.unsized) === "1"}
+      tilt={firstString(query.tilt) === "1"}
     />
   );
 }
