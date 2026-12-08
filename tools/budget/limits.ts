@@ -12,12 +12,13 @@
  * its ratio from the thumbnail (MAR-390) 271, and long jumps and the windowed thumbnail strip
  * (MAR-31) 411, and holding a swipe's photo while a parent that keeps the item in the URL
  * answers (MAR-33) 99. The morph from and to turned thumbnails (MAR-413) added 401, past the
- * 32 KB ceiling, which moved to 33 KB.
+ * 32 KB ceiling, which moved to 33 KB. Mounting the slides near the view before the frame paints
+ * (MAR-395) added 22, and the ceiling moved to 34 KB to leave room for the rest of v1.
  */
-export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
+export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 33_044;
+export const CORE_GZIP_MEASURED_BYTES = 33_066;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
