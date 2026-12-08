@@ -8,7 +8,7 @@
       "type": "registry:component",
       "title": "Ombra",
       "description": "Composable lightbox parts (root, trigger, dialog shell, slides, media, video, zoom, controls) with two editable recipes: a grid gallery and a single-cover album.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "dependencies": ["@base-ui/react", "cn"],
       "registryDependencies": ["utils"],
       "css": {
@@ -256,7 +256,7 @@
       "type": "registry:component",
       "title": "Ombra bento",
       "description": "A bento layout for the gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -276,7 +276,7 @@
       "type": "registry:component",
       "title": "Ombra mosaic",
       "description": "A justified mosaic layout for the gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -296,7 +296,7 @@
       "type": "registry:component",
       "title": "Ombra masonry",
       "description": "A masonry layout for the gallery recipe, rendered inside OmbraGallery: columns of equal width, each photo at its own aspect ratio, with keyboard and slide order following reading order.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -316,7 +316,7 @@
       "type": "registry:lib",
       "title": "Ombra morph",
       "description": "View Transition, WAAPI FLIP, and fade helpers for the open and close morph.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "files": [
         {
           "path": "registry/ombra/types.ts",
@@ -350,7 +350,7 @@
       "type": "registry:hook",
       "title": "Ombra zoom",
       "description": "Pinch, double-tap, and ctrl+wheel zoom up to the photo's natural size, with scroll-snap hand-off.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "files": [
         {
           "path": "registry/ombra/use-zoom.ts",
@@ -389,7 +389,7 @@
       "type": "registry:example",
       "title": "Minimal lightbox example",
       "description": "The smallest lightbox built from the parts: triggers, the dialog shell, slides, media and a close button.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -409,7 +409,7 @@
       "type": "registry:example",
       "title": "Full gallery example",
       "description": "OmbraGallery written out from the parts: zoom, previous and next, a counter, a caption, a thumbnail strip and chrome.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -430,7 +430,7 @@
       "type": "registry:example",
       "title": "Album example",
       "description": "OmbraAlbum written out from the parts: one cover opens the collection, with every control in a custom header and no zoom or thumbnail strip.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -451,7 +451,7 @@
       "type": "registry:example",
       "title": "Changes in JSX example",
       "description": "The full gallery with the controls moved under the photo, Next.js Image as the renderer, and no zoom or thumbnail strip.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and renders Next.js Image, so it installs next and belongs in a Next.js app.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and renders Next.js Image, so it installs next and belongs in a Next.js app.",
       "dependencies": ["lucide-react", "next"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -472,7 +472,7 @@
       "type": "registry:example",
       "title": "Controlled state example",
       "description": "A lightbox whose open state and active photo live in the page, with buttons outside it that open it on any photo.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -493,7 +493,7 @@
       "type": "registry:example",
       "title": "Video example",
       "description": "Photos and videos in one OmbraGallery, with a play badge and autoplay once the viewer opens.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -508,7 +508,7 @@
       "type": "registry:example",
       "title": "Single image example",
       "description": "One photo, such as an article hero, that opens into a viewer with zoom and a caption and no previous, next or thumbnail strip.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -524,7 +524,7 @@
       "type": "registry:example",
       "title": "Cropped thumbnails example",
       "description": "A grid of square tiles that open landscape and portrait photos at their full shape.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -549,7 +549,7 @@
       "type": "registry:example",
       "title": "Bento and mosaic example",
       "description": "The same photos as a bento with a \"+N\" overflow tile and as a justified mosaic.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
         "https://www.useombra.dev/r/ombra-bento.json",
@@ -578,7 +578,7 @@
       "type": "registry:example",
       "title": "Custom chrome example",
       "description": "A viewer with the title and counter in its header, every control in one bar at the bottom, and no thumbnail strip.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -604,7 +604,7 @@
       "type": "registry:example",
       "title": "Thumbnails and captions example",
       "description": "Captioned tiles that open a viewer with the caption, a counter and a thumbnail strip under the photo.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -630,7 +630,7 @@
       "type": "registry:example",
       "title": "Open from another element example",
       "description": "A listing with three photo tiles and a \"View all photos\" button that opens the viewer on the first of twelve photos.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -656,7 +656,7 @@
       "type": "registry:example",
       "title": "Outside controls example",
       "description": "A radio list that selects the active photo and a keyboard shortcut that opens and closes the viewer, both driving a controlled root.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -677,7 +677,7 @@
       "type": "registry:example",
       "title": "Next.js modal routes example",
       "description": "A photo grid whose photos open as intercepted Next.js routes in the viewer, with a full page for each photo's URL opened directly.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and uses the Next.js App Router, so it installs next and belongs in a Next.js app. In a Next.js app it also writes the gallery's routes under app/gallery.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and uses the Next.js App Router, so it installs next and belongs in a Next.js app. In a Next.js app it also writes the gallery's routes under app/gallery.",
       "dependencies": ["lucide-react", "next"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -723,7 +723,7 @@
       "type": "registry:example",
       "title": "Load more example",
       "description": "A gallery that loads its photos a page at a time, and adds each page to the viewer while it is open.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -749,7 +749,7 @@
       "type": "registry:example",
       "title": "Live feed example",
       "description": "A feed that reorders and removes photos under an open viewer, which keeps its place by item ID.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -775,7 +775,7 @@
       "type": "registry:example",
       "title": "Reduced motion example",
       "description": "Two lightboxes side by side, one with the flip morph and one with fade.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -796,7 +796,7 @@
       "type": "registry:example",
       "title": "Product gallery example",
       "description": "A product page whose variant switch swaps the gallery's photos, and whose viewer zooms to show the detail.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -821,7 +821,7 @@
       "type": "registry:example",
       "title": "Chat attachments example",
       "description": "Photos in chat message bubbles, inside a scrolling conversation, that open into one viewer for the whole thread.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -846,7 +846,7 @@
       "type": "registry:example",
       "title": "Article example",
       "description": "Inline images in an article's text that open into one shared viewer, in reading order.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -871,7 +871,7 @@
       "type": "registry:example",
       "title": "Listing example",
       "description": "A listing with a large hero photo and a \"Show all photos\" button that reveals the rest in a grid.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
@@ -896,7 +896,7 @@
       "type": "registry:example",
       "title": "Social feed example",
       "description": "A feed of posts, each with its own gallery, so every post's viewer moves through its own photos only.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip the trigger or put it inside a transformed ancestor. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
         "https://www.useombra.dev/r/ombra-bento.json"

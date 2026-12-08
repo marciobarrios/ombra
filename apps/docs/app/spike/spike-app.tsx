@@ -171,8 +171,8 @@ function reducedNote() {
       <span className="font-mono">?spring=1</span> to inspect, and{" "}
       <span className="font-mono">?photos=3</span> (up to 500) to change how many photos there are,{" "}
       <span className="font-mono">?unsized=1</span> to leave out their sizes, and{" "}
-      <span className="font-mono">?tilt=1</span> to turn the tiles. When the system
-      asks for reduced motion, movement falls back to a fade.
+      <span className="font-mono">?tilt=1</span> to turn the tiles. When the system asks for reduced
+      motion, movement falls back to a fade.
     </p>
   );
 }

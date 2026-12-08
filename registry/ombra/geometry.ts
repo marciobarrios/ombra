@@ -9,6 +9,98 @@ export function boxFromRect(rect: Pick<DOMRect, "x" | "y" | "width" | "height">)
   };
 }
 
+// A turn smaller than this shows no pixel, so the box is read as upright, exactly as before.
+const UPRIGHT_DEGREES = 0.01;
+
+/** `angle` in degrees, from -180 to 180. */
+function normalizeAngle(angle: number): number {
+  return angle - 360 * Math.round(angle / 360);
+}
+
+/** The clockwise turn of a 2D transform matrix, in degrees. */
+export function matrixAngle(matrix: { a: number; b: number }): number {
+  return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
+}
+
+/** A `rotate()` to put between a pose's translate and scale, or nothing for an upright box. */
+export function rotation(angle: number | undefined): string {
+  return angle !== undefined && Math.abs(angle) >= UPRIGHT_DEGREES ? ` rotate(${angle}deg)` : "";
+}
+
+/**
+ * The degrees in a computed CSS `rotate` value, such as "4deg" or "none". Browsers give it in
+ * degrees and drop a z axis, so an axis left in it turns the box out of the screen's plane.
+ */
+export function rotateAngle(value: string): number {
+  const parts = value.split(" ");
+
+  if (parts.length > 1 && parts[0] !== "z" && !value.startsWith("0 0 1 ")) return 0;
+
+  return Number.parseFloat(parts.at(-1) ?? "") || 0;
+}
+
+/**
+ * How far an element is turned on screen: the turns in its own `transform` and `rotate` and
+ * in every ancestor's, added up. Scale and skew are not read.
+ */
+export function turnOf(element: Element): number {
+  let angle = 0;
+
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
+
+    if (style.transform && style.transform !== "none") {
+      angle += matrixAngle(new DOMMatrixReadOnly(style.transform));
+    }
+
+    if (style.rotate) angle += rotateAngle(style.rotate);
+  }
+
+  return normalizeAngle(angle);
+}
+
+/**
+ * The upright box of a `width` by `height` layout box turned by `angle`, whose bounding rect is
+ * `rect`. It shares the rect's centre and is scaled to fill it, so a scale on the way, such as
+ * a hover zoom, grows it as it grows the rect.
+ */
+export function turnedBox(
+  rect: Pick<DOMRect, "x" | "y" | "width" | "height">,
+  width: number,
+  height: number,
+  angle: number,
+): Box {
+  const radians = (angle * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const span = width * cos + height * sin;
+  const scale = span > 0 ? rect.width / span : 1;
+  const turnedWidth = width * scale;
+  const turnedHeight = height * scale;
+
+  return {
+    x: rect.x + rect.width / 2 - turnedWidth / 2,
+    y: rect.y + rect.height / 2 - turnedHeight / 2,
+    width: turnedWidth,
+    height: turnedHeight,
+    angle,
+  };
+}
+
+/**
+ * Where an element shows on screen. A turned element, or one in a turned ancestor, has a
+ * bounding rect larger than itself, so it gives its upright box centred where it shows,
+ * with the turn as `angle`. The morph flies from and lands on that box.
+ */
+export function screenBox(element: HTMLElement): Box {
+  const rect = element.getBoundingClientRect();
+  const angle = turnOf(element);
+
+  if (Math.abs(angle) < UPRIGHT_DEGREES) return boxFromRect(rect);
+
+  return turnedBox(rect, element.offsetWidth, element.offsetHeight, angle);
+}
+
 export function containBox(frame: Box, aspect: number): Box {
   if (frame.width <= 0 || frame.height <= 0 || aspect <= 0) return frame;
 
@@ -88,7 +180,7 @@ export function poseBetween(target: Box, home: Box, crop: Crop): FlipPose {
   const dy = target.y + target.height / 2 - (home.y + home.height / 2);
 
   return {
-    transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+    transform: `translate(${dx}px, ${dy}px)${rotation(target.angle)} scale(${scale})`,
     // Keep the visible corner at 6px after the flight's scale is applied.
     clipPath: clipInset(crop, 6 / scale),
   };
@@ -107,12 +199,22 @@ export function uncropBox(box: Box, crop: Crop): Box {
   };
 }
 
-/** The largest difference in center, width, or height between two boxes. */
+/**
+ * The largest difference in center, width, or height between two boxes, or in how far a
+ * difference in their angles moves a corner.
+ */
 export function boxDistance(a: Box, b: Box): number {
   const dx = a.x + a.width / 2 - (b.x + b.width / 2);
   const dy = a.y + a.height / 2 - (b.y + b.height / 2);
+  const turn = (Math.abs(normalizeAngle((a.angle ?? 0) - (b.angle ?? 0))) * Math.PI) / 180;
+  const corner = Math.hypot(Math.max(a.width, b.width), Math.max(a.height, b.height)) / 2;
 
-  return Math.max(Math.hypot(dx, dy), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+  return Math.max(
+    Math.hypot(dx, dy),
+    Math.abs(a.width - b.width),
+    Math.abs(a.height - b.height),
+    turn * corner,
+  );
 }
 
 export function boxContains(box: Box, x: number, y: number): boolean {

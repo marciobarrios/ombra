@@ -21,7 +21,7 @@ type RegistryItem = {
 
 const constraints = [
   "The trigger image needs a laid-out size and object-fit so the morph has a box.",
-  "Do not clip the trigger or put it inside a transformed ancestor.",
+  "Do not clip or skew the trigger or its ancestors. A rotated trigger is fine.",
   "flip is the default engine, and reduced motion forces fade.",
   "Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
 ];

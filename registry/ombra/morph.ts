@@ -1,3 +1,4 @@
+import { matrixAngle, rotation } from "./geometry";
 import type { Box, FlipPose, MorphEngine } from "./types";
 
 export const MORPH_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -61,10 +62,18 @@ export type Flight = {
 };
 
 /**
- * A pose as numbers: the image's translate and uniform scale from its home box, and
- * the symmetric crop as a share of each side.
+ * A pose as numbers: the image's translate, turn in degrees and uniform scale from its home
+ * box, and the symmetric crop as a share of each side. The turn sits between the translate
+ * and the scale, so the crop and the corners stay in the photo's own frame.
  */
-type PoseParts = { x: number; y: number; scale: number; inline: number; block: number };
+type PoseParts = {
+  x: number;
+  y: number;
+  angle: number;
+  scale: number;
+  inline: number;
+  block: number;
+};
 
 // The photo's corner radius on screen, at rest and on the thumbnail alike.
 const FLIGHT_RADIUS = 6;
@@ -89,14 +98,21 @@ function partsOf(pose: FlipPose): PoseParts {
   const block = Number.parseFloat(inset?.[1] ?? "0") / 100;
   const inline = Number.parseFloat(inset?.[2] ?? inset?.[1] ?? "0") / 100;
 
-  return { x: matrix.e, y: matrix.f, scale: matrix.a, inline, block };
+  return {
+    x: matrix.e,
+    y: matrix.f,
+    angle: matrixAngle(matrix),
+    scale: Math.hypot(matrix.a, matrix.b),
+    inline,
+    block,
+  };
 }
 
 function poseOf(parts: PoseParts): FlipPose {
   const scale = Math.abs(parts.scale) > 0.0001 ? parts.scale : 1;
 
   return {
-    transform: `translate(${parts.x}px, ${parts.y}px) scale(${scale})`,
+    transform: `translate(${parts.x}px, ${parts.y}px)${rotation(parts.angle)} scale(${scale})`,
     clipPath: `inset(${parts.block * 100}% ${parts.inline * 100}% round ${FLIGHT_RADIUS / scale}px)`,
   };
 }
@@ -121,6 +137,7 @@ function between(from: PoseParts, to: PoseParts, progress: number): PoseParts {
   return {
     x: lerp(from.x, to.x),
     y: lerp(from.y, to.y),
+    angle: lerp(from.angle, to.angle),
     scale,
     inline: crop(from.inline, to.inline),
     block: crop(from.block, to.block),
@@ -156,7 +173,7 @@ function clipTransform(parts: PoseParts): string {
   const width = parts.scale * visibleShare(parts.inline);
   const height = parts.scale * visibleShare(parts.block);
 
-  return `translate(${parts.x}px, ${parts.y}px) scale(${width}, ${height})`;
+  return `translate(${parts.x}px, ${parts.y}px)${rotation(parts.angle)} scale(${width}, ${height})`;
 }
 
 function imageTransform(parts: PoseParts): string {
@@ -199,7 +216,8 @@ function livePose(flight: Pick<Flight, "element" | "image">): FlipPose {
   return poseOf({
     x: clip.e,
     y: clip.f,
-    scale: clip.a / width,
+    angle: matrixAngle(clip),
+    scale: Math.hypot(clip.a, clip.b) / width,
     inline: (1 - width) / 2,
     block: (1 - height) / 2,
   });
@@ -406,11 +424,24 @@ export function rebaseFlight(flight: Flight, home: Box): FlipPose {
   return poseOf(next);
 }
 
-/** The on-screen box of a flight: the clip box is exactly the visible photo. */
+/**
+ * The on-screen box of a flight: the clip box is exactly the visible photo. Read from its
+ * pose rather than its bounding rect, which a turn would make larger than the photo.
+ */
 export function flightVisibleBox(flight: Flight): Box {
-  const rect = flight.element.getBoundingClientRect();
+  const parts = partsOf(livePose(flight));
+  const { home } = flight;
+  const width = home.width * parts.scale * visibleShare(parts.inline);
+  const height = home.height * parts.scale * visibleShare(parts.block);
 
-  return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  const box = {
+    x: home.x + home.width / 2 + parts.x - width / 2,
+    y: home.y + home.height / 2 + parts.y - height / 2,
+    width,
+    height,
+  };
+
+  return rotation(parts.angle) ? { ...box, angle: parts.angle } : box;
 }
 
 /** Milliseconds left on a flight's animation, or 0 if it is not running. */
@@ -598,7 +629,22 @@ export function readViewTransitionBox(): Box | null {
 
   const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
 
-  return { x: matrix.e, y: matrix.f, width: width * matrix.a, height: height * matrix.d };
+  // The group's box sits at the root's top left and turns and scales about its centre, so its
+  // centre is that of the untransformed box moved by the matrix's translate.
+  const centreX = width / 2 + matrix.e;
+  const centreY = height / 2 + matrix.f;
+  const boxWidth = width * Math.hypot(matrix.a, matrix.b);
+  const boxHeight = height * Math.hypot(matrix.c, matrix.d);
+  const angle = matrixAngle(matrix);
+
+  const box = {
+    x: centreX - boxWidth / 2,
+    y: centreY - boxHeight / 2,
+    width: boxWidth,
+    height: boxHeight,
+  };
+
+  return rotation(angle) ? { ...box, angle } : box;
 }
 
 /** Whether the view transition's crossfades have nothing visible left to do. */
