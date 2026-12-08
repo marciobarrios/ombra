@@ -888,7 +888,7 @@ export function useOmbraViewer() {
       followLayout(() => {
         if (flightRef.current !== flight) return;
 
-        const next = screenBox(thumb);
+        const next = screenBox(thumb, thumbBox.angle);
         const remaining = flightRemaining(flight);
 
         if (remaining <= 0 || boxDistance(next, target) < 0.5) return;
@@ -1775,7 +1775,8 @@ export function useOmbraViewer() {
 
     vtClosingRef.current = true;
 
-    const velocity = from ? releaseVelocity(flick, from, screenBox(thumb)) : 0;
+    const landing = screenBox(thumb);
+    const velocity = from ? releaseVelocity(flick, from, landing) : 0;
 
     const timing = morphTiming(420, velocity);
 
@@ -1803,7 +1804,7 @@ export function useOmbraViewer() {
 
         return (
           box !== null &&
-          boxDistance(box, screenBox(thumb)) < ARRIVED_PX &&
+          boxDistance(box, screenBox(thumb, landing.angle)) < ARRIVED_PX &&
           viewTransitionFaded(FADED_OPACITY)
         );
       },

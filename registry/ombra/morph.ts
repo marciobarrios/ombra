@@ -1,4 +1,4 @@
-import { matrixAngle, rotation } from "./geometry";
+import { matrixAngle, placement } from "./geometry";
 import type { Box, FlipPose, MorphEngine } from "./types";
 
 export const MORPH_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -112,7 +112,7 @@ function poseOf(parts: PoseParts): FlipPose {
   const scale = Math.abs(parts.scale) > 0.0001 ? parts.scale : 1;
 
   return {
-    transform: `translate(${parts.x}px, ${parts.y}px)${rotation(parts.angle)} scale(${scale})`,
+    transform: placement(parts.x, parts.y, parts.angle, scale),
     clipPath: `inset(${parts.block * 100}% ${parts.inline * 100}% round ${FLIGHT_RADIUS / scale}px)`,
   };
 }
@@ -173,7 +173,7 @@ function clipTransform(parts: PoseParts): string {
   const width = parts.scale * visibleShare(parts.inline);
   const height = parts.scale * visibleShare(parts.block);
 
-  return `translate(${parts.x}px, ${parts.y}px)${rotation(parts.angle)} scale(${width}, ${height})`;
+  return placement(parts.x, parts.y, parts.angle, `${width}, ${height}`);
 }
 
 function imageTransform(parts: PoseParts): string {
@@ -202,14 +202,8 @@ function placeFlight(flight: Pick<Flight, "element" | "image" | "cover">, parts:
 
 /** The pose on screen now, read back from the clip box and the image. */
 function livePose(flight: Pick<Flight, "element" | "image">): FlipPose {
-  const read = (element: HTMLElement) => {
-    const { transform } = getComputedStyle(element);
-
-    return new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-  };
-
-  const clip = read(flight.element);
-  const image = read(flight.image);
+  const clip = computedMatrix(getComputedStyle(flight.element));
+  const image = computedMatrix(getComputedStyle(flight.image));
   const width = image.a > 0 ? 1 / image.a : 1;
   const height = image.d > 0 ? 1 / image.d : 1;
 
@@ -424,24 +418,34 @@ export function rebaseFlight(flight: Flight, home: Box): FlipPose {
   return poseOf(next);
 }
 
-/**
- * The on-screen box of a flight: the clip box is exactly the visible photo. Read from its
- * pose rather than its bounding rect, which a turn would make larger than the photo.
- */
-export function flightVisibleBox(flight: Flight): Box {
-  const parts = partsOf(livePose(flight));
-  const { home } = flight;
-  const width = home.width * parts.scale * visibleShare(parts.inline);
-  const height = home.height * parts.scale * visibleShare(parts.block);
+/** A computed `transform` as a matrix, with "none" as the identity. */
+function computedMatrix(style: CSSStyleDeclaration): DOMMatrixReadOnly {
+  return new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+}
 
-  const box = {
-    x: home.x + home.width / 2 + parts.x - width / 2,
-    y: home.y + home.height / 2 + parts.y - height / 2,
+/**
+ * Where a matrix puts `box`, transformed about its centre: moved by the translate, sized by
+ * each axis's scale, and turned. A 2D matrix with no skew, as every pose here is.
+ */
+function transformedBox(box: Box, matrix: DOMMatrixReadOnly): Box {
+  const width = box.width * Math.hypot(matrix.a, matrix.b);
+  const height = box.height * Math.hypot(matrix.c, matrix.d);
+
+  return {
+    x: box.x + (box.width - width) / 2 + matrix.e,
+    y: box.y + (box.height - height) / 2 + matrix.f,
     width,
     height,
+    angle: matrixAngle(matrix),
   };
+}
 
-  return rotation(parts.angle) ? { ...box, angle: parts.angle } : box;
+/**
+ * The on-screen box of a flight: the clip box is exactly the visible photo. Read from its
+ * transform rather than its bounding rect, which a turn would make larger than the photo.
+ */
+export function flightVisibleBox(flight: Flight): Box {
+  return transformedBox(flight.home, computedMatrix(getComputedStyle(flight.element)));
 }
 
 /** Milliseconds left on a flight's animation, or 0 if it is not running. */
@@ -627,24 +631,8 @@ export function readViewTransitionBox(): Box | null {
 
   if (!(width > 0) || !(height > 0)) return null;
 
-  const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
-
-  // The group's box sits at the root's top left and turns and scales about its centre, so its
-  // centre is that of the untransformed box moved by the matrix's translate.
-  const centreX = width / 2 + matrix.e;
-  const centreY = height / 2 + matrix.f;
-  const boxWidth = width * Math.hypot(matrix.a, matrix.b);
-  const boxHeight = height * Math.hypot(matrix.c, matrix.d);
-  const angle = matrixAngle(matrix);
-
-  const box = {
-    x: centreX - boxWidth / 2,
-    y: centreY - boxHeight / 2,
-    width: boxWidth,
-    height: boxHeight,
-  };
-
-  return rotation(angle) ? { ...box, angle } : box;
+  // The group's box sits at the root's top left and turns and scales about its centre.
+  return transformedBox({ x: 0, y: 0, width, height }, computedMatrix(style));
 }
 
 /** Whether the view transition's crossfades have nothing visible left to do. */

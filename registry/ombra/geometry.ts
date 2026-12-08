@@ -22,9 +22,21 @@ export function matrixAngle(matrix: { a: number; b: number }): number {
   return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
 }
 
-/** A `rotate()` to put between a pose's translate and scale, or nothing for an upright box. */
-export function rotation(angle: number | undefined): string {
-  return angle !== undefined && Math.abs(angle) >= UPRIGHT_DEGREES ? ` rotate(${angle}deg)` : "";
+/**
+ * A pose's transform: moved, then turned and scaled about the centre. The turn sits between
+ * the two, so a crop and corners in the scaled box stay in the photo's own frame. An upright
+ * pose leaves the turn out.
+ */
+export function placement(
+  x: number,
+  y: number,
+  angle: number | undefined,
+  scale: number | string,
+): string {
+  const turn =
+    angle !== undefined && Math.abs(angle) >= UPRIGHT_DEGREES ? ` rotate(${angle}deg)` : "";
+
+  return `translate(${x}px, ${y}px)${turn} scale(${scale})`;
 }
 
 /**
@@ -90,11 +102,11 @@ export function turnedBox(
 /**
  * Where an element shows on screen. A turned element, or one in a turned ancestor, has a
  * bounding rect larger than itself, so it gives its upright box centred where it shows,
- * with the turn as `angle`. The morph flies from and lands on that box.
+ * with the turn as `angle`. The morph flies from and lands on that box. A caller measuring
+ * every frame passes the `angle` it read once, since a scroll or resize does not turn it.
  */
-export function screenBox(element: HTMLElement): Box {
+export function screenBox(element: HTMLElement, angle = turnOf(element)): Box {
   const rect = element.getBoundingClientRect();
-  const angle = turnOf(element);
 
   if (Math.abs(angle) < UPRIGHT_DEGREES) return boxFromRect(rect);
 
@@ -180,7 +192,7 @@ export function poseBetween(target: Box, home: Box, crop: Crop): FlipPose {
   const dy = target.y + target.height / 2 - (home.y + home.height / 2);
 
   return {
-    transform: `translate(${dx}px, ${dy}px)${rotation(target.angle)} scale(${scale})`,
+    transform: placement(dx, dy, target.angle, scale),
     // Keep the visible corner at 6px after the flight's scale is applied.
     clipPath: clipInset(crop, 6 / scale),
   };
