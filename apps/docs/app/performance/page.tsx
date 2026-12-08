@@ -29,7 +29,7 @@ export default function PerformancePage() {
         <tbody>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Core JavaScript, gzip</td>
-            <td className="py-3 pr-4">32 KB</td>
+            <td className="py-3 pr-4">33 KB</td>
             <td className="py-3">
               <code className="font-mono">pnpm budget</code>
             </td>
@@ -66,14 +66,15 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 32,643 bytes, so the
-        enforced ceiling is 32 KB (32 × 1024 bytes). 125 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 33,044 bytes, so the
+        enforced ceiling is 33 KB (33 × 1024 bytes). 748 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
-        KB once captions left 78 bytes. Zoom and track arbitration added 571 bytes, keeping a zoomed
-        photo above its neighbours 17, right-to-left scroll clamps 94, and the thumbnail
-        strip&apos;s landmark and one-photo rule 56, and the natural-size zoom ceiling 298.{" "}
+        KB once captions left 78 bytes, and to 33 KB when the morph from and to turned thumbnails
+        added 401. Zoom and track arbitration added 571 bytes, keeping a zoomed photo above its
+        neighbours 17, right-to-left scroll clamps 94, and the thumbnail strip&apos;s landmark and
+        one-photo rule 56, and the natural-size zoom ceiling 298.{" "}
         <code className="font-mono">OmbraTitle</code> saved 6, and the trackpad momentum guard after
         a close added 138, and a trackpad close's focus return without a ring 162. Keeping the page
         locked through every close saved 37, and naming the album cover by its own text 12. The
@@ -97,7 +98,7 @@ export default function PerformancePage() {
         . Gzip is zlib level 9. The script also scans registry imports and{" "}
         <code className="font-mono">registry.json</code> dependencies for Motion, GSAP, anime.js,
         Popmotion, and React Spring, and exits non-zero if it finds one or if the gzipped size is
-        over 32 KB. The unit test feeds the same check a size one byte over the limit and expects
+        over 33 KB. The unit test feeds the same check a size one byte over the limit and expects
         that failure.
       </p>
 

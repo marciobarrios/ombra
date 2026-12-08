@@ -479,6 +479,49 @@ test.describe("thumbnail morph", () => {
     await expect(triggers(page).nth(target)).toBeFocused();
   });
 
+  // MAR-413: `?tilt=1` turns each trigger, so the clone starts and lands turned, on the tile.
+  test("opens from and closes onto a turned thumbnail", async ({ page }) => {
+    await openSpike(page, "engine=flip&slow=1&tilt=1");
+
+    // The tile's bounding rect, so the turned corners are in the comparison.
+    const tile = await boxOf(triggers(page).first());
+    const before = await page.screenshot({ clip: tile });
+
+    const opening = page.evaluate(() => window.morphProbe?.pauseFlight("start"));
+
+    await tap(page, triggers(page).first());
+    await opening;
+
+    expectSameBox(await boxOf(page.locator(flightSelector)), tile, 1);
+    expect(await differingShare(page, before, await page.screenshot({ clip: tile }))).toBeLessThan(
+      MAX_DIFFERING_SHARE,
+    );
+
+    await page.evaluate(() => {
+      window.morphProbe?.resume("start");
+    });
+    await waitOpen(page);
+    await page.evaluate(() => {
+      window.morphProbe?.freezeFrames();
+    });
+
+    const closing = page.evaluate(() => window.morphProbe?.pauseFlight("end"));
+
+    await page.keyboard.press("Escape");
+    await closing;
+
+    expectSameBox(await boxOf(page.locator(flightSelector)), tile, 1);
+    expect(await differingShare(page, before, await page.screenshot({ clip: tile }))).toBeLessThan(
+      MAX_DIFFERING_SHARE,
+    );
+
+    await page.evaluate(() => {
+      window.morphProbe?.resume("end");
+      window.morphProbe?.thawFrames();
+    });
+    await expect(viewer(page)).toHaveCount(0);
+  });
+
   for (const engine of ["flip", "vt"] as const) {
     test(`fades when a scroll container clips the thumbnail: ${engine}`, async ({ page }) => {
       await openSpike(page, `engine=${engine}&slow=1`);

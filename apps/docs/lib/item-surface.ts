@@ -438,7 +438,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-trigger.tsx",
         summary:
-          "Opens its item. Base UI supplies the button semantics, `aria-haspopup`, `aria-expanded` and `aria-controls`; the root decides whether the press opens, so a controlled parent can refuse it. A handler that calls `event.preventBaseUIHandler()` cancels the open. The thumbnail needs a laid-out size, and must not be clipped or sit inside a transformed ancestor.",
+          "Opens its item. Base UI supplies the button semantics, `aria-haspopup`, `aria-expanded` and `aria-controls`; the root decides whether the press opens, so a controlled parent can refuse it. A handler that calls `event.preventBaseUIHandler()` cancels the open. The thumbnail needs a laid-out size, and must not be clipped or skewed. A rotated thumbnail is fine.",
         renders: "A `<button>`, through Base UI's `Dialog.Trigger`.",
         slot: "ombra-trigger",
         tables: [

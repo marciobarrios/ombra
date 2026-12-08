@@ -240,7 +240,7 @@ export const behaviour: Guide = {
           items: [
             "**A laid-out size.** Give the image a width and a height in CSS, so it has a box before the file loads.",
             "**Object fit.** Use `object-fit: cover`. The morph crops the full photo to the thumbnail's box as `cover` would, centred. A different fit, or an `object-position` off centre, starts the morph from a different frame than the one on screen.",
-            "**No clipping and no transformed ancestor.** The morph measures the thumbnail's box on screen and flies its copy above the page, untransformed. A parent with `overflow: hidden` that cuts the thumbnail off, or a rotated, skewed or animating ancestor, makes the flight start or land somewhere the visible thumbnail is not. Round the image itself rather than a clipping wrapper.",
+            "**No clipping and no skew.** The morph measures the thumbnail's box on screen and flies its copy above the page. A parent with `overflow: hidden` that cuts the thumbnail off, a skewed ancestor, or a transform that animates while the photo flies makes the flight start or land somewhere the visible thumbnail is not. A rotation, on the thumbnail or any ancestor, is fine: the flight starts at the thumbnail's angle, turns upright as it opens, and turns back as it closes. Round the image itself rather than a clipping wrapper.",
           ],
         },
         {

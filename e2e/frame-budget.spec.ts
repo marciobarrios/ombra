@@ -32,7 +32,7 @@ test("the performance report renders the budget", async ({ page }) => {
   await page.getByRole("link", { name: "Performance budget" }).click();
   await expect(page).toHaveURL(/\/performance$/);
   await expect(page.getByRole("heading", { name: "Performance budget" })).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("32 KB");
+  await expect(page.getByRole("table")).toContainText("33 KB");
   await page.getByRole("link", { name: "Open the morph spike" }).click();
   // The spike writes its engine into the query once it hydrates, so the URL may carry one.
   await expect(page).toHaveURL(/\/spike(\?|$)/);

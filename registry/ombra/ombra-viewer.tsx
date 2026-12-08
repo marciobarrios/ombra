@@ -20,7 +20,6 @@ import {
   boxContains,
   boxDistance,
   boxFromRect,
-  clipInset,
   containBox,
   coverCrop,
   isRendered,
@@ -30,6 +29,7 @@ import {
   RESTING_POSE,
   restsOnSlide,
   revealElement,
+  screenBox,
   imageIn,
   uncropBox,
 } from "./geometry";
@@ -651,9 +651,7 @@ export function useOmbraViewer() {
       flickRef.current = 0;
       resumeRef.current = null;
 
-      const velocity = existing
-        ? releaseVelocity(flick, boxFromRect(existing.element.getBoundingClientRect()), home)
-        : 0;
+      const velocity = existing ? releaseVelocity(flick, flightVisibleBox(existing), home) : 0;
 
       const timing =
         driverRef.current === "fade"
@@ -826,7 +824,7 @@ export function useOmbraViewer() {
       // and fade the scrim from the opacity the drag already reached.
       holdPulledSheet(pull);
 
-      const thumbBox = boxFromRect(thumb.getBoundingClientRect());
+      const thumbBox = screenBox(thumb);
       const crop = coverCrop(item.width, item.height, thumbBox.width, thumbBox.height);
       const endPose = poseBetween(thumbBox, home, crop);
       const fromBox = pulledBox ?? home;
@@ -890,7 +888,7 @@ export function useOmbraViewer() {
       followLayout(() => {
         if (flightRef.current !== flight) return;
 
-        const next = boxFromRect(thumb.getBoundingClientRect());
+        const next = screenBox(thumb, thumbBox.angle);
         const remaining = flightRemaining(flight);
 
         if (remaining <= 0 || boxDistance(next, target) < 0.5) return;
@@ -1029,7 +1027,7 @@ export function useOmbraViewer() {
 
     if (!thumb || !isRendered(trigger)) return null;
 
-    return boxFromRect(thumb.getBoundingClientRect());
+    return screenBox(thumb);
   }
 
   /** The current slide's trigger, or the nearest one still on the page if it is gone. */
@@ -1605,13 +1603,15 @@ export function useOmbraViewer() {
       // from the DOM behind it. Replace the pseudo-elements with a FLIP clone at
       // the same frame, which every later step already knows how to reverse.
       const crop = coverCrop(item.width, item.height, box.width, box.height);
-      const pose = { transform: RESTING_POSE.transform, clipPath: clipInset(crop) };
+      const home = uncropBox(box, crop);
+      // On its own box, the pose only crops, and turns the photo as far as the group was.
+      const pose = poseBetween(box, home, crop);
 
       const oldRoot = getComputedStyle(document.documentElement, "::view-transition-old(root)");
       const scrim = Number.parseFloat(oldRoot.opacity);
 
       resume = { backdrop: scrim || 0, popup: scrim || 0 };
-      flightRef.current = mountFlight(uncropBox(box, crop), pose, cachedSrc(closingIndex));
+      flightRef.current = mountFlight(home, pose, cachedSrc(closingIndex));
       vtClosingRef.current = false;
       vtRef.current?.skipTransition();
       vtRef.current = null;
@@ -1653,7 +1653,7 @@ export function useOmbraViewer() {
       engineRef.current,
       reducedRef.current || !thumb || !mostlyUnclipped(trigger),
     );
-    originRef.current = boxFromRect((thumb ?? trigger).getBoundingClientRect());
+    originRef.current = screenBox(thumb ?? trigger);
 
     if (thumb && !handoff && driverRef.current === "vt" && !flightRef.current) {
       openWithViewTransition(nextIndex, itemId, thumb);
@@ -1775,9 +1775,8 @@ export function useOmbraViewer() {
 
     vtClosingRef.current = true;
 
-    const velocity = from
-      ? releaseVelocity(flick, from, boxFromRect(thumb.getBoundingClientRect()))
-      : 0;
+    const landing = screenBox(thumb);
+    const velocity = from ? releaseVelocity(flick, from, landing) : 0;
 
     const timing = morphTiming(420, velocity);
 
@@ -1805,7 +1804,7 @@ export function useOmbraViewer() {
 
         return (
           box !== null &&
-          boxDistance(box, boxFromRect(thumb.getBoundingClientRect())) < ARRIVED_PX &&
+          boxDistance(box, screenBox(thumb, landing.angle)) < ARRIVED_PX &&
           viewTransitionFaded(FADED_OPACITY)
         );
       },

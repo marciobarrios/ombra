@@ -33,11 +33,14 @@ export type OmbraGalleryItem = {
   video?: readonly OmbraVideoSource[];
 };
 
+/** A box on screen. With an `angle`, x, y, width and height are the box before it turns. */
 export type Box = {
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Clockwise turn in degrees about the box's centre, as CSS `rotate()`. 0 when left out. */
+  angle?: number;
 };
 
 export type Crop = {
