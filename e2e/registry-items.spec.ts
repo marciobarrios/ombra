@@ -3,9 +3,13 @@ import { basename, dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { composite, contrast, resolveColour } from "../apps/docs/lib/contrast.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 
 type RegistryFile = { path: string; type: string; target?: string };
+
+/** shadcn's css field: a string leaf is a declaration, an object is a rule or an at-rule block. */
+type CssRules = { [selector: string]: string | CssRules };
 
 type RegistryItem = {
   name: string;
@@ -15,7 +19,7 @@ type RegistryItem = {
   docs?: string;
   dependencies?: string[];
   registryDependencies?: string[];
-  css?: object;
+  css?: CssRules;
   files: RegistryFile[];
 };
 
@@ -162,6 +166,9 @@ test.describe("registry items", () => {
       expect(item.description, item.name).toBeTruthy();
       expect(item.docs, item.name).toBeTruthy();
 
+      // A theme installs the core item, whose docs carry these; its own docs are about the look.
+      if (item.type === "registry:theme") continue;
+
       for (const sentence of constraints) {
         expect(item.docs, `${item.name}: ${sentence}`).toContain(sentence);
       }
@@ -221,5 +228,149 @@ test.describe("registry items", () => {
         }
       }
     }
+  });
+
+  test.describe("themes", () => {
+    const themes = registry.items.filter((item) => item.type === "registry:theme");
+
+    /** Every rule block at any depth, keyed by its selector, with its at-rule if any. */
+    function blocks(
+      rules: CssRules = {},
+      media = "",
+    ): { media: string; selector: string; rule: CssRules }[] {
+      return Object.entries(rules).flatMap(([key, value]) => {
+        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- shadcn's css field is a JSON tree: a string leaf is a declaration, an object is a rule block.
+        if (typeof value === "string") return [];
+
+        return key.startsWith("@") ? blocks(value, key) : [{ media, selector: key, rule: value }];
+      });
+    }
+
+    test("there are at least two, each CSS only on top of the core item", () => {
+      expect(themes.length).toBeGreaterThanOrEqual(2);
+
+      for (const theme of themes) {
+        expect(theme.files, theme.name).toEqual([]);
+        expect(theme.dependencies ?? [], theme.name).toEqual([]);
+        expect(theme.registryDependencies, theme.name).toEqual([
+          "https://www.useombra.dev/r/ombra.json",
+        ]);
+        expect(theme.css, theme.name).toBeTruthy();
+      }
+    });
+
+    // A theme selects parts by their data-slot, so a renamed slot would silently drop a rule.
+    test("every slot a theme selects is one the registry source sets", () => {
+      const sources = core!.files
+        .map((file) => readFileSync(join(root, file.path), "utf8"))
+        .join("\n");
+
+      for (const theme of themes) {
+        for (const [, slot] of JSON.stringify(theme.css).matchAll(/data-slot=\\"([a-z-]+)\\"/g)) {
+          expect(sources, `${theme.name}: ${slot}`).toMatch(new RegExp(`slot"?[=:] ?"?${slot}\\b`));
+        }
+      }
+    });
+
+    // The core's own tokens, and the pages a theme is checked on: shadcn's default light and dark
+    // tokens, and this site's (apps/docs/app/globals.css). A theme derives its colours from them.
+    const coreTokens = {
+      "--ombra-surface": "var(--color-background, white)",
+      "--ombra-ink": "var(--color-foreground, black)",
+    };
+
+    const pages = {
+      "shadcn light": {
+        "--color-background": "oklch(1 0 0)",
+        "--color-foreground": "oklch(0.145 0 0)",
+      },
+      "shadcn dark": {
+        "--color-background": "oklch(0.145 0 0)",
+        "--color-foreground": "oklch(0.985 0 0)",
+      },
+      "docs light": {
+        "--color-background": "oklch(0.955 0.012 85)",
+        "--color-foreground": "oklch(0.25 0.02 55)",
+      },
+      "docs dark": {
+        "--color-background": "oklch(0.145 0 0)",
+        "--color-foreground": "oklch(0.985 0 0)",
+      },
+    };
+
+    test("text and icons pass WCAG contrast on light and dark pages, and over any photo", () => {
+      for (const theme of themes) {
+        const tokens = Object.fromEntries(
+          Object.entries(blocks(theme.css)[0]?.rule ?? {}).map(([name, value]) => [
+            name,
+            String(value),
+          ]),
+        );
+
+        for (const [page, colours] of Object.entries(pages)) {
+          const properties = { ...colours, ...coreTokens, ...tokens };
+          const read = (name: string) => resolveColour(`var(${name})`, properties);
+          const label = `${theme.name} on ${page}`;
+
+          const surface = read("--ombra-surface").rgb;
+          const ink = read("--ombra-ink").rgb;
+
+          // Body text: the counter and the caption sit on the backdrop.
+          expect(contrast(ink, surface), `${label}: ink`).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrast(composite(read("--ombra-theme-muted"), surface), surface),
+            `${label}: muted`,
+          ).toBeGreaterThanOrEqual(4.5);
+
+          // Icons on a control: 3:1 for graphics, on the surface and over a white or black photo.
+          for (const [under, rgb] of [
+            ["surface", surface],
+            ["white", [1, 1, 1]],
+            ["black", [0, 0, 0]],
+          ] as const) {
+            for (const control of ["--ombra-theme-control", "--ombra-theme-control-hover"]) {
+              expect(
+                contrast(ink, composite(read(control), rgb)),
+                `${label}: ${control} over ${under}`,
+              ).toBeGreaterThanOrEqual(3);
+            }
+          }
+        }
+      }
+    });
+
+    test("forced colours drop blur and reduced motion drops transitions", () => {
+      for (const theme of themes) {
+        const all = blocks(theme.css);
+
+        const uses = (property: string, media: string) =>
+          all.filter((block) => block.media === media && property in block.rule);
+
+        for (const block of uses("backdrop-filter", "")) {
+          const reset = uses("backdrop-filter", "@media (forced-colors: active)");
+
+          expect(
+            reset.some((entry) => entry.rule["backdrop-filter"] === "none"),
+            `${theme.name}: ${block.selector}`,
+          ).toBe(true);
+        }
+
+        // shadcn merges a theme's forced-colors rules into the core's block, earlier in the file,
+        // so a theme leaves the core's Highlight border alone by colouring borders only outside
+        // forced colours.
+        expect(uses("border-color", ""), theme.name).toEqual([]);
+
+        for (const block of uses("transition", "")) {
+          const reset = uses("transition", "@media (prefers-reduced-motion: reduce)");
+
+          expect(
+            reset.some(
+              (entry) => entry.selector === block.selector && entry.rule.transition === "none",
+            ),
+            `${theme.name}: ${block.selector}`,
+          ).toBe(true);
+        }
+      }
+    });
   });
 });

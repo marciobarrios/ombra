@@ -169,6 +169,58 @@ test.describe("accessibility", () => {
     });
   }
 
+  // A theme derives its colours from the page's, so a dark page gets a dark viewer and a light
+  // page a light one, and axe checks the contrast each way (MAR-36). The theme's CSS is on its
+  // docs page only, so the demo there wears it.
+  test("each theme restyles the open viewer with no axe violations", async ({ page }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+
+      for (const theme of ["glass", "paper"]) {
+        await page.goto(`/docs/ombra-theme-${theme}`);
+
+        const viewer = page.locator("[data-slot=ombra-viewer]");
+
+        // A click before hydration does nothing, so retry it until the viewer opens.
+        await expect(async () => {
+          await page.locator("[data-slot=ombra-trigger]").first().click();
+          await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 1_000 });
+        }).toPass();
+
+        const lightness = await page.locator("[data-slot=ombra-backdrop]").evaluate((element) => {
+          // The colour may compute to oklch() or color-mix(), so let a canvas turn it into sRGB.
+          const context = document.createElement("canvas").getContext("2d");
+
+          if (!context) return 0;
+
+          context.fillStyle = getComputedStyle(element).backgroundColor;
+          context.fillRect(0, 0, 1, 1);
+
+          const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+
+          return (r + g + b) / 3;
+        });
+
+        expect(lightness > 128, `${theme} on a ${colorScheme} page`).toBe(colorScheme === "light");
+        await settle(page);
+        await expectNoViolations(page, "[data-slot=ombra-viewer]");
+      }
+    }
+
+    // Next.js keeps the page you leave mounted but hidden, so its theme must leave with it.
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("navigation", { name: "Previous and next page" })
+      .getByRole("link", { name: /^Previous/ })
+      .click();
+    await expect(page).toHaveURL(/\/docs\/ombra-theme-glass$/);
+    await expect(page.locator("style[data-ombra-theme]")).toHaveCount(1);
+    await expect(page.locator("style[data-ombra-theme]")).toHaveAttribute(
+      "data-ombra-theme",
+      "ombra-theme-glass",
+    );
+  });
+
   test("the open dialog names itself, traps focus, and escape returns focus", async ({ page }) => {
     await page.goto("/spike?engine=fade");
 

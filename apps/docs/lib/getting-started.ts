@@ -115,19 +115,25 @@ function code(names: readonly string[]): string {
 function itemSection(item: RegistryItem): Guide["sections"][number] {
   const contents = itemContents(item);
 
+  const theme = item.type === "registry:theme";
+
   const adds = [
-    `${contents.files.length} files in \`${contents.directory}\`.`,
+    ...(contents.files.length > 0
+      ? [`${contents.files.length} files in \`${contents.directory}\`.`]
+      : []),
     ...(contents.dependencies.length > 0
       ? [`The npm packages ${code(contents.dependencies)}.`]
       : []),
-    ...(contents.registryDependencies.length > 0
-      ? [
-          `shadcn's ${code(contents.registryDependencies)} item (\`lib/utils.ts\`), when your project does not have it yet.`,
-        ]
-      : []),
+    ...contents.registryDependencies.map((dependency) =>
+      dependency === "utils"
+        ? "shadcn's `utils` item (`lib/utils.ts`), when your project does not have it yet."
+        : `The \`${dependency.slice(dependency.lastIndexOf("/") + 1, -".json".length)}\` item, when your project does not have it yet.`,
+    ),
     ...(contents.css
       ? [
-          "Rules in your global CSS file for pull to dismiss, hiding the chrome, and forced colours.",
+          theme
+            ? "Rules in your global CSS file that restyle the viewer through its `data-slot` names."
+            : "Rules in your global CSS file for pull to dismiss, hiding the chrome, and forced colours.",
         ]
       : []),
   ];
@@ -137,7 +143,9 @@ function itemSection(item: RegistryItem): Guide["sections"][number] {
     { kind: "install", item: item.name },
     { kind: "text", text: "It adds:" },
     { kind: "list", items: adds },
-    { kind: "tree", text: fileTree(contents.directory, contents.files) },
+    ...(contents.files.length > 0
+      ? [{ kind: "tree", text: fileTree(contents.directory, contents.files) } as const]
+      : []),
   ];
 
   return { id: item.name, title: item.name, blocks };
@@ -162,7 +170,7 @@ export const installation: Guide = {
         },
         {
           kind: "text",
-          text: "Most projects want `ombra`, the whole lightbox. It already includes the files of `ombra-morph` and `ombra-zoom`. Install one of those alone only to use a helper without the lightbox. `ombra-bento`, `ombra-mosaic` and `ombra-masonry` are gallery layouts; each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "Most projects want `ombra`, the whole lightbox. It already includes the files of `ombra-morph` and `ombra-zoom`. Install one of those alone only to use a helper without the lightbox. `ombra-bento`, `ombra-mosaic` and `ombra-masonry` are gallery layouts; each installs `ombra` with it. `ombra-theme-glass` and `ombra-theme-paper` are themes: CSS only, each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },

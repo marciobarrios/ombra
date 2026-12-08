@@ -31,6 +31,8 @@ const goals = {
   "ombra-masonry": "Show my Ombra gallery as a masonry of columns.",
   "ombra-morph": "Use Ombra's morph helpers in my React app.",
   "ombra-zoom": "Add Ombra pinch and double-tap zoom to my React app.",
+  "ombra-theme-glass": "Give my Ombra lightbox the glass theme.",
+  "ombra-theme-paper": "Give my Ombra lightbox the paper theme.",
 } as const;
 
 function exampleSource(name: string): string {
@@ -247,6 +249,8 @@ function goalFor(name: string): string {
     case "ombra-masonry":
     case "ombra-morph":
     case "ombra-zoom":
+    case "ombra-theme-glass":
+    case "ombra-theme-paper":
       return goals[name];
     default:
       throw new Error(`No prompt goal for ${name}`);
@@ -290,7 +294,9 @@ test.describe("agent docs", () => {
     for (const item of items) {
       expect(body).toContain(`${origin}/docs/${item.name}.md`);
       expect(body).toContain(item.description);
-      expect(body).toContain(item.docs);
+
+      // llms.txt carries the core constraints once. A theme's own notes are in its prompt.
+      if (item.type !== "registry:theme") expect(body).toContain(item.docs);
     }
 
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}.md`);
@@ -386,7 +392,10 @@ test.describe("agent docs", () => {
       expect(prompt).toContain(example);
       expect(prompt).toContain(item.docs);
       expect(prompt).toContain(`Docs: ${origin}/docs/${item.name}`);
-      expect(prompt).toContain("Props:");
+
+      // A theme is CSS only, so its prompt lists no props.
+      if (item.type === "registry:theme") expect(prompt).not.toContain("Props:");
+      else expect(prompt).toContain("Props:");
 
       expect(await pageOverflows(page)).toBe(false);
 

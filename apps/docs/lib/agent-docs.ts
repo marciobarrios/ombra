@@ -83,6 +83,22 @@ const pageMeta = {
     props: zoomParams,
     fields: [],
   },
+  "ombra-theme-glass": {
+    goal: "Give my Ombra lightbox the glass theme.",
+    exampleFile: "ombra-theme-glass.tsx",
+    usageFile: "photos.tsx",
+    propsTitle: "Props",
+    props: [],
+    fields: [],
+  },
+  "ombra-theme-paper": {
+    goal: "Give my Ombra lightbox the paper theme.",
+    exampleFile: "ombra-theme-paper.tsx",
+    usageFile: "photos.tsx",
+    propsTitle: "Props",
+    props: [],
+    fields: [],
+  },
 } satisfies Record<ItemName, PageMeta>;
 
 export type ItemDoc = {
@@ -117,6 +133,10 @@ function metaFor(name: string): PageMeta {
       return pageMeta["ombra-morph"];
     case "ombra-zoom":
       return pageMeta["ombra-zoom"];
+    case "ombra-theme-glass":
+      return pageMeta["ombra-theme-glass"];
+    case "ombra-theme-paper":
+      return pageMeta["ombra-theme-paper"];
     default:
       throw new Error(`No docs page for registry item ${name}`);
   }
@@ -165,7 +185,9 @@ export type PromptBlock = { text: string; lang?: "bash" | "tsx" };
 
 /** The prompt in order. `promptFor` joins the blocks with newlines. */
 export function promptBlocks(doc: ItemDoc): readonly PromptBlock[] {
-  const names = doc.props.map((prop) => prop.name).join(", ");
+  // A theme is CSS only, so it has no props to list.
+  const props =
+    doc.props.length > 0 ? `\nProps: ${doc.props.map((prop) => prop.name).join(", ")}.\n` : "";
 
   return [
     { text: `${doc.goal}\n\nInstall:` },
@@ -173,7 +195,7 @@ export function promptBlocks(doc: ItemDoc): readonly PromptBlock[] {
     { text: `\n${AFTER_INSTALL}\n\nUsage:` },
     { text: doc.example, lang: "tsx" },
     {
-      text: `\nProps: ${names}.\n\nConstraints:\n${doc.constraints}\n\nDocs: ${doc.pageUrl}`,
+      text: `${props}\nConstraints:\n${doc.constraints}\n\nDocs: ${doc.pageUrl}`,
     },
   ];
 }
@@ -188,6 +210,9 @@ export function markdownFor(doc: ItemDoc): string {
   const fieldSection =
     doc.fields.length > 0 ? `\n## Item fields\n\n${notesMarkdown(doc.fields)}\n` : "";
 
+  const propsSection =
+    doc.props.length > 0 ? `\n## ${doc.propsTitle}\n\n${notesMarkdown(doc.props)}\n` : "";
+
   return `# ${doc.title}
 
 ${doc.description}
@@ -197,11 +222,7 @@ ${doc.description}
 \`\`\`text
 ${promptFor(doc)}
 \`\`\`
-
-## ${doc.propsTitle}
-
-${notesMarkdown(doc.props)}
-${fieldSection}`;
+${propsSection}${fieldSection}`;
 }
 
 export function indexMarkdown(): string {

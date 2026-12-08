@@ -6,7 +6,7 @@ type ParsedColour = { rgb: Rgb; alpha: number };
 /** WCAG AA for body text, with a little room so axe's own rounding cannot tip a token under. */
 const TARGET_RATIO = 4.6;
 
-function parseHex(hex: string): ParsedColour {
+export function parseHex(hex: string): ParsedColour {
   const value = hex.replace("#", "");
   const channel = (index: number) => parseInt(value.slice(index, index + 2), 16) / 255;
 
@@ -37,7 +37,8 @@ function luminance(rgb: Rgb): number {
   return 0.2126 * toLinear(rgb[0]) + 0.7152 * toLinear(rgb[1]) + 0.0722 * toLinear(rgb[2]);
 }
 
-function contrast(first: Rgb, second: Rgb): number {
+/** The WCAG contrast ratio of two opaque colours. */
+export function contrast(first: Rgb, second: Rgb): number {
   const a = luminance(first);
   const b = luminance(second);
 
@@ -114,4 +115,120 @@ export function readableOn(color: string, background: string): string {
   cache.set(key, result);
 
   return result;
+}
+
+/** An sRGB colour with alpha, as a browser would composite it. */
+export type Colour = { rgb: Rgb; alpha: number };
+
+const NAMED_COLOURS = new Map<string, Colour>([
+  ["white", { rgb: [1, 1, 1], alpha: 1 }],
+  ["black", { rgb: [0, 0, 0], alpha: 1 }],
+  ["transparent", { rgb: [0, 0, 0], alpha: 0 }],
+]);
+
+/** The comma-separated arguments of a CSS function, split only at its own depth. */
+function splitArguments(body: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index];
+
+    depth += (char === "(" ? 1 : 0) - (char === ")" ? 1 : 0);
+
+    if (char === "," && depth === 0) {
+      parts.push(body.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+
+  parts.push(body.slice(start).trim());
+
+  return parts;
+}
+
+/** The text between a function's outer parentheses. */
+function functionBody(value: string, name: string): string | null {
+  return value.startsWith(`${name}(`) && value.endsWith(")")
+    ? value.slice(name.length + 1, -1)
+    : null;
+}
+
+/**
+ * Resolves the colour syntax the themes use (hex, `oklch()`, `white`, `black`, `transparent`,
+ * `var()` with a fallback, and `color-mix(in oklab, …)`) against a set of custom properties,
+ * so a theme's tokens can be checked for contrast on a given page without a browser.
+ */
+export function resolveColour(value: string, properties: Record<string, string>): Colour {
+  const text = value.trim();
+
+  const named = NAMED_COLOURS.get(text);
+
+  if (named) return named;
+
+  if (text.startsWith("#")) return parseHex(text);
+
+  const variable = functionBody(text, "var");
+
+  if (variable !== null) {
+    const [name = "", fallback] = splitArguments(variable);
+    const known = properties[name] ?? fallback;
+
+    if (known === undefined) throw new Error(`Unset custom property ${name}`);
+
+    return resolveColour(known, properties);
+  }
+
+  const oklch = functionBody(text, "oklch");
+
+  if (oklch !== null) {
+    const [lightness = 0, chroma = 0, hue = 0] = oklch.split(/\s+/).map(Number);
+    const angle = (hue * Math.PI) / 180;
+
+    return {
+      rgb: fromOklab([lightness, chroma * Math.cos(angle), chroma * Math.sin(angle)]),
+      alpha: 1,
+    };
+  }
+
+  const mix = functionBody(text, "color-mix");
+
+  if (mix !== null) {
+    const [space, first = "", second = ""] = splitArguments(mix);
+
+    if (space !== "in oklab") throw new Error(`Unsupported colour space in ${text}`);
+
+    const stop = (part: string) => {
+      const match = /^(.*?)(?:\s+(\d+(?:\.\d+)?)%)?$/.exec(part);
+
+      return { colour: resolveColour(match?.[1] ?? part, properties), share: match?.[2] };
+    };
+
+    const a = stop(first);
+    const b = stop(second);
+    const shareA = a.share === undefined ? 1 - Number(b.share ?? 50) / 100 : Number(a.share) / 100;
+    const shareB = b.share === undefined ? 1 - shareA : Number(b.share) / 100;
+
+    // color-mix interpolates premultiplied colours, so a transparent stop only lowers alpha.
+    const alpha = a.colour.alpha * shareA + b.colour.alpha * shareB;
+    const labA = toOklab(a.colour.rgb);
+    const labB = toOklab(b.colour.rgb);
+
+    const channel = (index: 0 | 1 | 2) =>
+      alpha === 0
+        ? 0
+        : (labA[index] * a.colour.alpha * shareA + labB[index] * b.colour.alpha * shareB) / alpha;
+
+    return { rgb: fromOklab([channel(0), channel(1), channel(2)]), alpha };
+  }
+
+  throw new Error(`Unsupported colour ${text}`);
+}
+
+/** A colour with alpha laid over an opaque one, as the reader sees it. */
+export function composite(top: Colour, under: Rgb): Rgb {
+  const mix = (index: 0 | 1 | 2) => top.rgb[index] * top.alpha + under[index] * (1 - top.alpha);
+
+  return [mix(0), mix(1), mix(2)];
 }

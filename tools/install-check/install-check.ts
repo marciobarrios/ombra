@@ -32,10 +32,14 @@ const examples = path.join(root, "apps/docs/examples");
 /** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
 const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
 
+/** shadcn's css field: a string leaf is a declaration, an object is a rule or an at-rule block. */
+type CssRules = { [selector: string]: string | CssRules };
+
 type RegistryItem = {
   name: string;
   type: string;
   files: { path: string; type: string; target: string }[];
+  css?: CssRules;
 };
 
 /** What the consumer's config files hold. */
@@ -148,6 +152,13 @@ async function checkItem(item: RegistryItem, origin: string): Promise<void> {
       } else if (!existsSync(installed)) {
         throw new Error(`${file.target} was not installed`);
       }
+    }
+
+    // A theme is only CSS, so its rules must land in the global stylesheet.
+    const firstRule = Object.keys(item.css ?? {})[0];
+
+    if (firstRule && !readFileSync(path.join(dir, "src/index.css"), "utf8").includes(firstRule)) {
+      throw new Error(`${firstRule} was not written to src/index.css`);
     }
 
     if (item.type !== "registry:example") {

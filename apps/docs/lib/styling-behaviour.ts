@@ -1,6 +1,6 @@
 import { browserSupport } from "./getting-started";
 import type { Guide } from "./guides";
-import { registryItems } from "./install";
+import { registryItem } from "./install";
 import { listApiParts } from "./item-surface";
 import type { ApiHook, ApiPart } from "./item-surface";
 
@@ -10,6 +10,7 @@ import type { ApiHook, ApiPart } from "./item-surface";
  * what the registry ships.
  */
 
+/** shadcn's css field: a string leaf is a declaration, an object is a rule or an at-rule block. */
 type CssRules = { [selector: string]: string | CssRules };
 
 function cssText(rules: CssRules, depth = 0): string {
@@ -25,11 +26,17 @@ function cssText(rules: CssRules, depth = 0): string {
     .join("\n");
 }
 
-/** The global CSS every item ships through its `css` field, as `shadcn add` writes it. */
-function registryCss(): string {
-  return registryItems()
-    .flatMap((item) => ("css" in item && item.css ? [cssText(item.css)] : []))
-    .join("\n\n");
+/** The global CSS an item ships through its `css` field, as `shadcn add` writes it. */
+export function itemCss(name: string): string {
+  const item = registryItem(name);
+
+  if (!item || !("css" in item) || !item.css) return "";
+
+  // The JSON import types each item's css as its own literal shape, and their union does not
+  // narrow to one recursive type. `registry:validate` checks the field against shadcn's schema.
+  const rules: CssRules = JSON.parse(JSON.stringify(item.css));
+
+  return cssText(rules);
 }
 
 function partList(part: ApiPart): string {
@@ -154,6 +161,10 @@ export const styling: Guide = {
         },
         {
           kind: "text",
+          text: "For a finished look without writing it yourself, install a theme: [glass](/docs/ombra-theme-glass), frosted controls over your page's own colours, or [paper](/docs/ombra-theme-paper), a warm, tinted backdrop with a serif caption. A theme is CSS only. `shadcn add` writes its rules into your global stylesheet next to the `ombra` item's, keyed on the `data-slot` names, so it restyles every viewer without touching a component file. Its colours are mixed from your `background` and `foreground` tokens, so it follows your light and dark mode, whichever way you switch it. Install one at a time, and delete its rules to go back to the default look.",
+        },
+        {
+          kind: "text",
           text: "iOS Safari 26 picks the colour of its status bar and toolbar once, while the backdrop is still fading in, and falls back to its default glass, which follows the system appearance. The bars blend in when your theme matches the system setting. When a manual choice differs from it, such as a dark theme on a phone set to light, the bars can show the other appearance around the viewer. Keep `color-scheme` on the root in step with the chosen theme.",
         },
       ],
@@ -175,7 +186,7 @@ export const styling: Guide = {
             "In forced colours, the buttons get a border, focus a `Highlight` outline, and the active thumbnail a `Highlight` border.",
           ],
         },
-        { kind: "code", lang: "css", title: "The ombra item's css", text: registryCss() },
+        { kind: "code", lang: "css", title: "The ombra item's css", text: itemCss("ombra") },
         {
           kind: "text",
           text: "The morph's View Transition styles and the thumbnail strip's edge cues ship as `<style>` elements the parts render, not as global CSS.",
