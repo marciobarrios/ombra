@@ -4,6 +4,10 @@
  * its own docs example, and its Next.js pages are copied in, since shadcn writes pages only
  * into a Next.js project.
  *
+ * Every item installs into a project on shadcn's Base UI base. The library items also install
+ * into one on its UI SDK base, which ships `@ui-sdk/react` and no Base UI, so `shadcn add` must
+ * bring in `@base-ui/react` itself. Examples add nothing base-specific, so they skip that run.
+ *
  * The snippet is `shadcn add <origin>/r/<item>.json`. Here the origin is a local server for a
  * fresh `shadcn build`, and the consumer mirrors create-vite's React template: no `@types/node`,
  * since registry code must compile without it. shadcn fetches the `utils` dependency from its own
@@ -31,6 +35,21 @@ const examples = path.join(root, "apps/docs/examples");
 
 /** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
 const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
+
+/**
+ * The shadcn bases a consumer may start from, as `shadcn init -b <base> -p nova` sets them up:
+ * the style it writes to components.json and the packages it installs besides React.
+ */
+const bases = {
+  base: { label: "Base UI", style: "base-nova", dependencies: {} },
+  "ui-sdk": {
+    label: "UI SDK",
+    style: "ui-sdk-nova",
+    dependencies: { "@ui-sdk/core": "0.1.0-beta.24", "@ui-sdk/react": "0.1.0-beta.24" },
+  },
+} as const;
+
+type Base = keyof typeof bases;
 
 type RegistryItem = {
   name: string;
@@ -61,7 +80,7 @@ function run(command: string, args: readonly string[], cwd: string): Promise<str
   });
 }
 
-function writeConsumer(dir: string): void {
+function writeConsumer(dir: string, base: Base): void {
   const json = (file: string, value: JsonValue) =>
     writeFileSync(path.join(dir, file), `${JSON.stringify(value, null, 2)}\n`);
 
@@ -69,7 +88,7 @@ function writeConsumer(dir: string): void {
     name: "ombra-consumer",
     private: true,
     type: "module",
-    dependencies: { react: "19.3.1", "react-dom": "19.3.1" },
+    dependencies: { react: "19.3.1", "react-dom": "19.3.1", ...bases[base].dependencies },
     devDependencies: {
       "@types/react": "19.3.3",
       "@types/react-dom": "19.3.0",
@@ -81,7 +100,7 @@ function writeConsumer(dir: string): void {
   });
   json("components.json", {
     $schema: "https://ui.shadcn.com/schema.json",
-    style: "base-nova",
+    style: bases[base].style,
     rsc: false,
     tsx: true,
     tailwind: {
@@ -129,11 +148,11 @@ function writeConsumer(dir: string): void {
   writeFileSync(path.join(dir, "src/index.css"), '@import "tailwindcss";\n');
 }
 
-async function checkItem(item: RegistryItem, origin: string): Promise<void> {
-  const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-consumer-`));
+async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
+  const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
   try {
-    writeConsumer(dir);
+    writeConsumer(dir, base);
     await run("npm", ["install", "--no-audit", "--no-fund"], dir);
     await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes"], dir);
 
@@ -162,10 +181,12 @@ async function checkItem(item: RegistryItem, origin: string): Promise<void> {
 
     rmSync(dir, { recursive: true, force: true });
     console.log(
-      `✔ ${item.name}: installs and typechecks with TypeScript ${Object.values(compilers).join(", ")}`,
+      `✔ ${item.name} (${bases[base].label}): installs and typechecks with TypeScript ${Object.values(compilers).join(", ")}`,
     );
   } catch (error) {
-    throw new Error(`${item.name} (consumer kept at ${dir})`, { cause: error });
+    throw new Error(`${item.name} on ${bases[base].label} (consumer kept at ${dir})`, {
+      cause: error,
+    });
   }
 }
 
@@ -191,7 +212,13 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address() as AddressInfo;
 
 try {
-  for (const item of registry.items) await checkItem(item, `http://127.0.0.1:${port}`);
+  const origin = `http://127.0.0.1:${port}`;
+
+  for (const item of registry.items) {
+    await checkItem(item, "base", origin);
+
+    if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
+  }
 } finally {
   server.close();
   rmSync(out, { recursive: true, force: true });

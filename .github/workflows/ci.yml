@@ -31,7 +31,8 @@ jobs:
       - run: pnpm registry:validate
 
   # Runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
-  # TypeScript 5, 6 and 7. It needs the network (npm and shadcn's registry), so it has a job.
+  # TypeScript 5, 6 and 7. Consumers start on shadcn's Base UI base, and the library items also
+  # on its UI SDK base. It needs the network (npm and shadcn's registry), so it has a job.
   install:
     runs-on: ubuntu-latest
     steps:
