@@ -305,7 +305,7 @@ export const troubleshooting: Guide = {
           items: [
             "**`Ombra parts must be rendered inside <OmbraRoot>.`** A trigger, the portal or a control sits outside the root. Move it inside, or move the root up the tree.",
             "**`<OmbraMedia> must be rendered inside <OmbraSlide>.`** The same holds for `OmbraZoom` and `OmbraVideo`: each one belongs to the slide around it.",
-            "**`a gallery layout must render inside OmbraGallery.`** `OmbraBento`, `OmbraMosaic`, `OmbraMasonry` and `OmbraGalleryGrid` read the gallery's items. Render them as its children.",
+            "**`a gallery layout must render inside OmbraGallery.`** `OmbraBento`, `OmbraMosaic` and `OmbraGalleryGrid` read the gallery's items. Render them as its children.",
             '**`nothing is registered as "…", so it cannot open.`** A trigger names an item missing from `itemIds`. Check that both use the same ID.',
             '**`activeId "…" matches no registered item.`** The same, for `activeId` or `defaultActiveId`. The viewer shows the first item instead.',
             '**`more than one item is registered as "…".`** Two items share an ID. Give each a unique, stable one, such as its database ID.',

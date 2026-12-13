@@ -645,17 +645,17 @@ test.describe("thumbnail morph", () => {
     await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 8");
   });
 
-  // MAR-73: the masonry reads in item order, and a close after a reflow lands on the tile's
-  // new box.
+  // MAR-73, MAR-230: the default grid's masonry reads in item order, and a close after a
+  // reflow lands on the tile's new box.
   test("the masonry's tiles read in item order, and a close after a reflow lands on the moved tile", async ({
     page,
   }) => {
     await page.addInitScript(installProbe);
     await page.setViewportSize({ width: 900, height: 1000 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/docs/ombra-masonry");
+    await page.goto("/spike");
 
-    const tiles = page.locator("[data-slot=ombra-masonry] [data-slot=ombra-trigger]");
+    const tiles = page.locator("[data-slot=ombra-gallery-grid] [data-slot=ombra-trigger]");
     const tile = tiles.nth(4);
 
     const tops = await tiles.evaluateAll((nodes) =>
@@ -677,7 +677,7 @@ test.describe("thumbnail morph", () => {
       .toBe(true);
     await tap(page, tile);
     await waitOpen(page);
-    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 10");
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText(`5 / ${photos.length}`);
 
     // Two columns from here: the tile moves while the viewer covers it.
     const before = await boxOf(tile.locator("img"));

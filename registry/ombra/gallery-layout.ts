@@ -1,4 +1,4 @@
-// Layout decisions for the gallery's default grid and its bento, mosaic and masonry layouts,
+// Layout decisions for the gallery's default masonry grid and its bento and mosaic layouts,
 // kept free of React and the DOM so a unit spec covers every case.
 
 /** The most tiles a bento shows, the overflow tile included. */
@@ -44,13 +44,6 @@ export function frameRatio(frame: string): number {
   const ratio = Number(width) / Number(height);
 
   return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
-}
-
-/** Width over height of a photo: its intrinsic size when both sides are given, else its frame. */
-export function photoRatio(photo: { width?: number; height?: number; frame: string }): number {
-  const { width = 0, height = 0 } = photo;
-
-  return width > 0 && height > 0 ? width / height : frameRatio(photo.frame);
 }
 
 /**

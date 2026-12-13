@@ -325,14 +325,15 @@ only IDs.
   header, previous and next over the photo, a caption, and the thumbnail strip. Photos
   are native `<img>` with zoom. It takes no debug props: the spike page wraps it in
   `OmbraDiagnostics`.
-- **Gallery layouts (MAR-26, MAR-73).** `OmbraBento` (`ombra-bento`), `OmbraMosaic`
-  (`ombra-mosaic`) and `OmbraMasonry` (`ombra-masonry`) are registry items of their own,
-  rendered as the gallery's children.
+- **Gallery layouts (MAR-26, MAR-73).** `OmbraBento` (`ombra-bento`) and `OmbraMosaic`
+  (`ombra-mosaic`) are registry items of their own, rendered as the gallery's children.
+  The `ombra-masonry` item is retired (MAR-230): the default grid is the same masonry,
+  and a `frame` of each photo's `width / height` shows it uncropped.
   A layout reads the items with `useOmbraGalleryItems()` and renders an
   `OmbraGalleryTile` (an `OmbraTrigger` with the thumbnail) per photo. The bento's
   "+N" tile opens the first photo without a tile, and takes whichever hidden photo the
   open viewer shows, so the close lands on the same image; once closed it shows the
-  first hidden photo again. The masonry keeps the DOM in item order and places each
+  first hidden photo again. The default grid's masonry keeps the DOM in item order and places each
   photo in the shortest column, so Tab and the slides follow reading order, not
   column order; its tiles are positioned by CSS alone (a grid row with a percentage top
   margin), so a reflow moves them before a close measures its target. The tile, count

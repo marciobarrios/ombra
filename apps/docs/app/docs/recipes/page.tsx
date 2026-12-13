@@ -23,6 +23,12 @@ function RecipesDemo() {
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraGallery</h3>
         <GalleryRecipe />
       </div>
+      <div data-demo="masonry">
+        <h3 className="mb-4 font-mono text-xs text-foreground/70">
+          OmbraGallery, uncropped masonry
+        </h3>
+        <MasonryRecipe />
+      </div>
       <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraGallery with OmbraBento</h3>
         <BentoRecipe />
@@ -30,12 +36,6 @@ function RecipesDemo() {
       <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraGallery with OmbraMosaic</h3>
         <MosaicRecipe />
-      </div>
-      <div>
-        <h3 className="mb-4 font-mono text-xs text-foreground/70">
-          OmbraGallery with OmbraMasonry
-        </h3>
-        <MasonryRecipe />
       </div>
       <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraAlbum</h3>
