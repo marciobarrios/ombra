@@ -156,7 +156,7 @@ export function OmbraSlides({
   const reducedRef = useRef(reduced);
   const reachRef = useRef(mountReach);
   const handleRef = useRef<OmbraSlidesHandle | null>(null);
-  const snapRef = useRef<((behavior: ScrollBehavior) => void) | null>(null);
+  const snapRef = useRef<((behavior: ScrollBehavior, relaid?: boolean) => void) | null>(null);
   const announceRef = useRef(announce ?? defaultAnnouncement);
 
   const [{ text }, sendLive] = useReducerWithBailout(liveReducer, {
@@ -189,6 +189,9 @@ export function OmbraSlides({
     let gliding = false;
     let timer = 0;
     let answerTimer = 0;
+    // Where the track was at its last scroll event. A scroll moves `scrollLeft` at once but
+    // reports it only at the next frame, which a busy main thread can delay (MAR-461).
+    let reported = node.scrollLeft;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -229,6 +232,8 @@ export function OmbraSlides({
       const moves = Math.abs(left - node.scrollLeft) >= 1;
 
       node.scrollTo({ left, behavior });
+      // Its own writes are not a swipe on its way.
+      reported = node.scrollLeft;
 
       return moves;
     };
@@ -242,7 +247,7 @@ export function OmbraSlides({
     };
 
     /** Scrolls to the root's active item when the track rests on another slide. */
-    const snapToActive = (to: ScrollBehavior) => {
+    const snapToActive = (to: ScrollBehavior, relaid = false) => {
       const activeId = rootRef.current.latestActiveId();
 
       if (activeId === null || rootRef.current.state.phase !== "open") return;
@@ -264,7 +269,10 @@ export function OmbraSlides({
         return;
       }
 
-      if (!settled) return;
+      // A scroll the track has not reported yet is a new choice on its way: its settle decides,
+      // rather than a parent's answer that lands first and drags the track back.
+      // A relayout moves the track too, and that is no swipe.
+      if (!settled || (!relaid && Math.abs(node.scrollLeft - reported) >= 1)) return;
 
       const here = centred();
 
@@ -315,6 +323,7 @@ export function OmbraSlides({
 
     const onScroll = () => {
       settled = false;
+      reported = node.scrollLeft;
       window.clearTimeout(timer);
       window.clearTimeout(answerTimer);
       timer = window.setTimeout(settle, SCROLL_REST_MS);
@@ -399,7 +408,7 @@ export function OmbraSlides({
   const order = root.state.itemIds.join("\n");
 
   useLayoutEffect(() => {
-    snapRef.current?.("auto");
+    snapRef.current?.("auto", true);
   }, [order]);
 
   // A controlled parent can choose another item while the viewer is open.
