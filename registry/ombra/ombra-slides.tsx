@@ -189,6 +189,9 @@ export function OmbraSlides({
     let gliding = false;
     let timer = 0;
     let answerTimer = 0;
+    // Where the track was at its last scroll event. A scroll moves `scrollLeft` at once but
+    // reports it only at the next frame, which a busy main thread can delay (MAR-461).
+    let reported = node.scrollLeft;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -264,7 +267,9 @@ export function OmbraSlides({
         return;
       }
 
-      if (!settled) return;
+      // A scroll the track has not reported yet is a new choice on its way: its settle decides,
+      // rather than a parent's answer that lands first and drags the track back.
+      if (!settled || Math.abs(node.scrollLeft - reported) >= 1) return;
 
       const here = centred();
 
@@ -315,6 +320,7 @@ export function OmbraSlides({
 
     const onScroll = () => {
       settled = false;
+      reported = node.scrollLeft;
       window.clearTimeout(timer);
       window.clearTimeout(answerTimer);
       timer = window.setTimeout(settle, SCROLL_REST_MS);
