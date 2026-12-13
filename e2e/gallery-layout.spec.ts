@@ -5,7 +5,6 @@ import {
   frameRatio,
   masonryLayout,
   overflowIndex,
-  photoRatio,
 } from "../registry/ombra/gallery-layout";
 
 // MAR-26: the bento's tiles and overflow, and the mosaic's row ratios.
@@ -42,12 +41,6 @@ test.describe("gallery layouts", () => {
     expect(frameRatio("2")).toBe(2);
     expect(frameRatio("auto")).toBe(1);
     expect(frameRatio("3 / 0")).toBe(1);
-  });
-
-  test("reads a photo's shape from its size, and from its frame without one", () => {
-    expect(photoRatio({ width: 1600, height: 2400, frame: "1 / 1" })).toBeCloseTo(2 / 3);
-    expect(photoRatio({ frame: "16 / 9" })).toBeCloseTo(16 / 9);
-    expect(photoRatio({ width: 1600, height: 0, frame: "4 / 5" })).toBe(0.8);
   });
 
   test("each photo goes to the shortest column, leftmost on a tie", () => {

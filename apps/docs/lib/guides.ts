@@ -916,7 +916,7 @@ export const recipes: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The demo above renders both recipes, and the gallery in its three layouts, from this file. The recipes come with the `ombra` registry item, at `components/ombra/ombra-gallery.tsx` and `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento`, `ombra-mosaic` and `ombra-masonry` items.",
+          text: "The demo above renders both recipes, and the gallery cropped, as a masonry and in its two other layouts, from this file. The recipes come with the `ombra` registry item, at `components/ombra/ombra-gallery.tsx` and `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento` and `ombra-mosaic` items.",
         },
         { kind: "file", file: "recipes.tsx" },
         photosFile,
@@ -938,15 +938,28 @@ export const recipes: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The gallery's children are its layout. Left out, it is `OmbraGalleryGrid`: columns without gaps, each tile in its item's `frame`, in reading order. Three more install as registry items of their own, and each one is a file to edit like the recipes. A layout of your own reads the items with `useOmbraGalleryItems()` and renders an `OmbraGalleryTile` per photo, so every tile is a trigger the morph flies from.",
+          text: "The gallery's children are its layout. Left out, it is `OmbraGalleryGrid`: columns without gaps, each tile in its item's `frame`, in reading order. Two more install as registry items of their own, and each one is a file to edit like the recipes. A layout of your own reads the items with `useOmbraGalleryItems()` and renders an `OmbraGalleryTile` per photo, so every tile is a trigger the morph flies from.",
         },
         {
           kind: "list",
           items: [
             '**`OmbraBento`** (`ombra-bento`): one large photo and up to four around it. Past `max` tiles, the last one dims its photo under a "+N" count and opens the first photo without a tile. While the viewer is open on a hidden photo, that tile takes it, so the close lands on the tile, and it shows the first hidden photo again once closed.',
             "**`OmbraMosaic`** (`ombra-mosaic`): justified rows of equal height that fill the width, in reading order. `--ombra-row-height` sets the target height.",
-            "**`OmbraMasonry`** (`ombra-masonry`): columns of equal width, each photo uncropped at its own aspect ratio. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the slides follow that order. It places tiles as the default grid does, without the `frame` crop.",
           ],
+        },
+      ],
+    },
+    {
+      id: "masonry",
+      title: "Masonry layout",
+      blocks: [
+        {
+          kind: "text",
+          text: "The default grid is a masonry: each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the slides follow that order. Each tile takes its item's `frame`, so set each item's `frame` to `${width} / ${height}` of its photo, and every photo shows uncropped. `MasonryRecipe` in the file above does this, and the demo shows it under the cropped grid.",
+        },
+        {
+          kind: "text",
+          text: "**Breaking change:** this replaces the `ombra-masonry` registry item and its `OmbraMasonry` layout, which are retired. If you installed it, delete `components/ombra/ombra-masonry.tsx`, remove the `OmbraMasonry` import and `<OmbraMasonry />` from your `OmbraGallery`, and give each item with a `width` and `height` a `frame` of `${width} / ${height}`; keep the `frame` of items without them. If your copy of `ombra-gallery.tsx` predates the masonry grid, update the `ombra` item too.",
         },
       ],
     },

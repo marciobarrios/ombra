@@ -44,7 +44,7 @@ export type ApiHook = { name: string; note: string };
 export type ApiPart = {
   name: string;
   /** The registry item that installs it. */
-  item: "ombra" | "ombra-bento" | "ombra-mosaic" | "ombra-masonry" | "ombra-morph" | "ombra-zoom";
+  item: "ombra" | "ombra-bento" | "ombra-mosaic" | "ombra-morph" | "ombra-zoom";
   /** Its file under `components/ombra`. */
   file: string;
   /** What it does. Backticks render as code. */
@@ -127,7 +127,7 @@ export const galleryProps = [
   {
     name: "children",
     type: "ReactNode",
-    note: "The triggers' layout: `OmbraGalleryGrid` when left out, or `OmbraBento`, `OmbraMosaic`, `OmbraMasonry` or your own tiles.",
+    note: "The triggers' layout: `OmbraGalleryGrid` when left out, or `OmbraBento`, `OmbraMosaic` or your own tiles.",
   },
   ...rootProps,
 ] as const satisfies readonly SurfaceNote[];
@@ -158,15 +158,6 @@ export const mosaicProps = [
     name: "className",
     type: "string",
     note: "Class on the mosaic, merged after the defaults. Set `--ombra-row-height` here or on an ancestor to change the row height at every width.",
-  },
-] as const satisfies readonly SurfaceNote[];
-
-/** Props of `OmbraMasonry`, its item page's first table. */
-export const masonryProps = [
-  {
-    name: "className",
-    type: "string",
-    note: "Class on the masonry grid, merged after the defaults. The gap is `MASONRY_GAP` in `gallery-layout.ts`, a share of the column width, so the placement and the tiles on screen agree at every width.",
   },
 ] as const satisfies readonly SurfaceNote[];
 
@@ -1010,7 +1001,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-gallery.tsx",
         summary:
-          "The gallery's default layout: columns of equal width, two and three from 768px, each tile in its item's `frame`, stacked without gaps. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order. The same placement as `OmbraMasonry`, which shows each photo uncropped instead.",
+          "The gallery's default layout: columns of equal width, two and three from 768px, each tile in its item's `frame`, stacked without gaps. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order. Plain CSS grid with no measuring, so it reflows with the page and a close lands on the tile wherever it moved. Set each item's `frame` to its `width / height` for an uncropped masonry.",
         renders: "A `<div>` of `OmbraGalleryTile` triggers. Renders inside `OmbraGallery`.",
         slot: "ombra-gallery-grid",
         tables: [
@@ -1110,18 +1101,6 @@ export const apiGroups: readonly ApiGroup[] = [
             name: "--ombra-row-height",
             note: "Read, not set: the target row height. Unset, it is 8rem, and 12rem from 768px. Rows stretch past it to fill the width, up to 1.5 times; a taller row crops its photos.",
           },
-        ],
-      },
-      {
-        name: "OmbraMasonry",
-        item: "ombra-masonry",
-        file: "ombra-masonry.tsx",
-        summary:
-          "A masonry gallery layout: two columns, three from 768px, each photo at its own aspect ratio (its `width` over `height`, or its `frame` without them), uncropped. The default grid uses the same placement with each tile in its `frame`. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order rather than one column after another. Plain CSS grid with no measuring, so it reflows with the page and a close lands on the tile wherever it moved.",
-        renders: "A `<div>` grid of `OmbraGalleryTile` triggers. Renders inside `OmbraGallery`.",
-        slot: "ombra-masonry",
-        tables: [
-          { kind: "object", title: "Props", of: "OmbraMasonryProps", entries: masonryProps },
         ],
       },
       {

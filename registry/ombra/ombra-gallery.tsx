@@ -44,8 +44,8 @@ export type OmbraGalleryProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
   thumbnails?: boolean;
   className?: string;
   /**
-   * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic`,
-   * `OmbraMasonry` or your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
+   * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic` or
+   * your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
    */
   children?: ReactNode;
 };
@@ -199,6 +199,7 @@ function PlayBadge() {
  * The default layout: columns of equal width, each tile in its item's `frame`, stacked without
  * gaps. Each photo goes to the shortest column, so the tiles read in item order from the top,
  * and Tab and the viewer's slides follow that order rather than one column after another.
+ * Give each item a `frame` of its `width / height` for an uncropped masonry.
  */
 export function OmbraGalleryGrid({ className }: { className?: string }) {
   const items = useOmbraGalleryItems();
