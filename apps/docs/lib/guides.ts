@@ -959,7 +959,7 @@ export const recipes: Guide = {
         },
         {
           kind: "text",
-          text: "**Breaking change:** this replaces the `ombra-masonry` registry item and its `OmbraMasonry` layout, which are retired. If you installed it, delete `components/ombra/ombra-masonry.tsx`, remove `<OmbraMasonry />` from your `OmbraGallery`, and give each item a `frame` of its `width / height`.",
+          text: "**Breaking change:** this replaces the `ombra-masonry` registry item and its `OmbraMasonry` layout, which are retired. If you installed it, delete `components/ombra/ombra-masonry.tsx`, remove the `OmbraMasonry` import and `<OmbraMasonry />` from your `OmbraGallery`, and give each item with a `width` and `height` a `frame` of `${width} / ${height}`; keep the `frame` of items without them. If your copy of `ombra-gallery.tsx` predates the masonry grid, update the `ombra` item too.",
         },
       ],
     },

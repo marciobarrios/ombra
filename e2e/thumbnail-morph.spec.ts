@@ -650,10 +650,7 @@ test.describe("thumbnail morph", () => {
   test("the masonry's tiles read in item order, and a close after a reflow lands on the moved tile", async ({
     page,
   }) => {
-    await page.addInitScript(installProbe);
-    await page.setViewportSize({ width: 900, height: 1000 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike");
+    await openSpike(page, "");
 
     const tiles = page.locator("[data-slot=ombra-gallery-grid] [data-slot=ombra-trigger]");
     const tile = tiles.nth(4);

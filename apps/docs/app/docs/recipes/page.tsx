@@ -23,7 +23,7 @@ function RecipesDemo() {
         <h3 className="mb-4 font-mono text-xs text-foreground/70">OmbraGallery</h3>
         <GalleryRecipe />
       </div>
-      <div data-demo="masonry">
+      <div>
         <h3 className="mb-4 font-mono text-xs text-foreground/70">
           OmbraGallery, uncropped masonry
         </h3>
