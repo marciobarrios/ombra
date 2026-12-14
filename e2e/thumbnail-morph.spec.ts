@@ -27,6 +27,9 @@ type MorphProbe = {
   resume: (at: "start" | "end") => void;
   scrollPageBy: (delta: number) => Promise<void>;
   resumeAfterRetarget: () => Promise<void>;
+  holdDecodes: () => void;
+  releaseDecodes: () => void;
+  landedClone: () => { flight: Rect; animations: number } | null;
   record: (thumbIndex: number) => void;
   frames: Frame[];
   landings: Landing[];
@@ -239,6 +242,61 @@ function installProbe() {
 
         tick();
       });
+    },
+    holdDecodes() {
+      // The gallery waits for the photo under a landed clone to decode, capped by a
+      // timer. Holding both keeps the clone on screen until the test releases it.
+      const decode = HTMLImageElement.prototype.decode;
+      const setTimer = window.setTimeout;
+      const clearTimer = window.clearTimeout;
+      const decodes: (() => void)[] = [];
+      const timers = new Map<unknown, () => void>();
+      let nextTimer = 1;
+
+      HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+        return new Promise<void>((resolve) => decodes.push(resolve));
+      };
+
+      // SAFETY: the stand-in takes the same arguments and returns an id clearTimeout accepts.
+      window.setTimeout = ((handler: TimerHandler, _delay?: number, ...rest: unknown[]) => {
+        const id = -nextTimer;
+
+        nextTimer += 1;
+        timers.set(id, () => setTimer(handler, 0, ...rest));
+
+        return id;
+      }) as typeof window.setTimeout;
+
+      window.clearTimeout = (id) => {
+        if (timers.delete(id)) return;
+
+        clearTimer(id);
+      };
+
+      probe.releaseDecodes = () => {
+        HTMLImageElement.prototype.decode = decode;
+        window.setTimeout = setTimer;
+        window.clearTimeout = clearTimer;
+
+        for (const release of decodes.splice(0)) release();
+
+        for (const start of timers.values()) start();
+
+        timers.clear();
+      };
+    },
+    releaseDecodes() {},
+    landedClone() {
+      const flight = document.querySelector(flightSelector);
+
+      if (!flight || probe.landings.length === 0) return null;
+
+      // A landed flight keeps its finished, filled animations; only a running one moves it.
+      const running = flight
+        .getAnimations()
+        .filter((animation) => animation.playState === "running");
+
+      return { flight: box(flight), animations: running.length };
     },
     record(index) {
       thumbIndex = index;
@@ -480,6 +538,68 @@ test.describe("thumbnail morph", () => {
   });
 
   // MAR-413: `?tilt=1` turns each trigger, so the clone starts and lands turned, on the tile.
+  // MAR-153: a landed clone waits for the photo under it to decode. A resize or a
+  // scroll in that wait moves it straight onto the new box, so the swap does not jump.
+  test("a landed clone follows a resize and a scroll while the photo decodes", async ({ page }) => {
+    await openSpike(page, "engine=flip");
+
+    const screenRect = (selector: string) =>
+      page.evaluate((selector) => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+
+        return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+      }, selector);
+
+    const landed = async () => {
+      await expect.poll(() => page.evaluate(() => window.morphProbe?.landedClone())).toBeTruthy();
+    };
+
+    const expectCloneOn = async (selector: string) => {
+      await expect
+        .poll(async () => {
+          const clone = await page.evaluate(() => window.morphProbe?.landedClone());
+          const target = await screenRect(selector);
+
+          if (!clone || !target || clone.animations > 0) return Number.POSITIVE_INFINITY;
+
+          return Math.max(
+            Math.abs(clone.flight.x - target.x),
+            Math.abs(clone.flight.y - target.y),
+            Math.abs(clone.flight.width - target.width),
+            Math.abs(clone.flight.height - target.height),
+          );
+        })
+        .toBeLessThan(1);
+    };
+
+    await page.evaluate(() => {
+      window.morphProbe?.record(0);
+      window.morphProbe?.holdDecodes();
+    });
+    await tap(page, triggers(page).first());
+    await landed();
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expectCloneOn("[data-slot=ombra-image][data-active=true]");
+    await page.evaluate(() => {
+      window.morphProbe?.releaseDecodes();
+    });
+    await waitOpen(page);
+
+    await page.evaluate(() => {
+      window.morphProbe?.record(0);
+      window.morphProbe?.holdDecodes();
+    });
+    await page.keyboard.press("Escape");
+    await landed();
+    await page.evaluate(() => window.morphProbe?.scrollPageBy(200));
+    await expectCloneOn("[data-slot=ombra-trigger] img");
+    await page.evaluate(() => {
+      window.morphProbe?.releaseDecodes();
+    });
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(page.locator(flightSelector)).toHaveCount(0);
+  });
+
   test("opens from and closes onto a turned thumbnail", async ({ page }) => {
     await openSpike(page, "engine=flip&slow=1&tilt=1");
 

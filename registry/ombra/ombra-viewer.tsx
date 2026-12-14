@@ -726,16 +726,23 @@ export function useOmbraViewer() {
       // The viewer fills the visual viewport, so an address bar that collapses or
       // returns mid-flight moves the photo's resting box. Rebase onto the new box
       // and fly the rest of the way there, so the clone lands where the photo is.
+      // A clone that already landed and waits on the decode moves straight there:
+      // its landing has run, so it must not run again.
       followLayout(() => {
         if (flightRef.current !== flight) return;
 
         const next = restingBox(item, slide);
 
+        if (boxDistance(next, flight.home) < 0.5) return;
+
         const remaining = flightRemaining(flight);
-
-        if (remaining <= 0 || boxDistance(next, flight.home) < 0.5) return;
-
         const pose = rebaseFlight(flight, next);
+
+        if (remaining <= 0) {
+          void playFlight(flight, pose, RESTING_POSE, 0);
+
+          return;
+        }
 
         void playFlight(flight, pose, RESTING_POSE, remaining, timing.easing).then(land);
       });
@@ -885,25 +892,28 @@ export function useOmbraViewer() {
 
       // A page that scrolls or a viewport that resizes mid-close moves the thumbnail.
       // Fly the rest of the way to where it is now instead of its old coordinates.
+      // A clone that already landed and waits on the decode moves straight there:
+      // its landing has run, so it must not run again.
       followLayout(() => {
         if (flightRef.current !== flight) return;
 
         const next = screenBox(thumb, thumbBox.angle);
-        const remaining = flightRemaining(flight);
 
-        if (remaining <= 0 || boxDistance(next, target) < 0.5) return;
+        if (boxDistance(next, target) < 0.5) return;
 
         target = next;
 
+        const remaining = flightRemaining(flight);
         const nextCrop = coverCrop(item.width, item.height, next.width, next.height);
+        const pose = poseBetween(next, home, nextCrop);
 
-        void playFlight(
-          flight,
-          flight.hold(),
-          poseBetween(next, home, nextCrop),
-          remaining,
-          timing.easing,
-        ).then(land);
+        if (remaining <= 0) {
+          void playFlight(flight, flight.hold(), pose, 0);
+
+          return;
+        }
+
+        void playFlight(flight, flight.hold(), pose, remaining, timing.easing).then(land);
       });
 
       armCloseInput(
