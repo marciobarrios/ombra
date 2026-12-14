@@ -25,9 +25,16 @@ pnpm build
 pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
 ```
 
-- Dev server: `pnpm dev` (docs app, Next.js dev). For evidence and E2E, use the
-  production server on `http://127.0.0.1:3000` (`pnpm build && pnpm start`);
-  Playwright starts it itself when it isn't already running.
+- Dev server: `pnpm dev` (docs app, Next.js dev) on `https://ombra.localhost`, via
+  portless. In a worktree the branch is a subdomain; run `pnpm exec portless list`
+  for the exact URL. If the proxy is not running, ask the user to start it with
+  `pnpm exec portless proxy start --https` (it needs sudo once). `PORTLESS=0 pnpm dev`
+  skips the proxy and serves on a plain port.
+- For evidence, use the production server (`pnpm build && pnpm start`, on
+  `http://127.0.0.1:3000`, or `PORT=<free port> pnpm start` when 3000 is taken).
+- E2E: after `pnpm build`, Playwright starts its own `next start` on a port derived
+  from the worktree's path, so parallel worktrees never share a server. It fails
+  rather than test a server already on that port. `E2E_PORT` overrides the port.
 - Playwright projects: `chromium`, `webkit`, `chromium-mobile` (Pixel 7),
   `webkit-mobile` (iPhone 13). Run one with `pnpm test:e2e --project=webkit-mobile`.
 

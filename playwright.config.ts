@@ -1,10 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 3000;
+import { serverPort } from "./e2e/server-port";
+
+// Each worktree serves its build on a port of its own, so two checkouts can run the suite at the
+// same time without one testing the other's server. Set E2E_PORT to choose the port.
+const port = serverPort(import.meta.dirname, process.env.E2E_PORT);
 
 // Specs that test plain functions and files. They need no browser, so they run once.
 const unitSpecs =
-  /(gallery-layout|gallery-state|geometry|gesture-arbitration|history-entry|load-window|media-status|registry-items|scroll-range|slide-window|spring|video-playback|wheel-momentum|zoom-limit)\.spec\.ts$/;
+  /(gallery-layout|gallery-state|geometry|gesture-arbitration|history-entry|load-window|media-status|registry-items|scroll-range|server-port|slide-window|spring|video-playback|wheel-momentum|zoom-limit)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,7 +25,10 @@ export default defineConfig({
   webServer: {
     command: "pnpm --filter docs start",
     url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env.CI,
+    env: { PORT: String(port) },
+    // Playwright starts its own server. A server already on the port fails the run instead of
+    // being tested, unless E2E_REUSE_SERVER=1 says it is this checkout's own `pnpm start`.
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
     timeout: 120_000,
   },
   projects: [
