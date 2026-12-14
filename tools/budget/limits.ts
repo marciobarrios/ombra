@@ -14,12 +14,13 @@
  * answers (MAR-33) 99. The morph from and to turned thumbnails (MAR-413) added 401, past the
  * 32 KB ceiling, which moved to 33 KB. Mounting the slides near the view before the frame paints
  * (MAR-395) added 22, and the ceiling moved to 34 KB to leave room for the rest of v1. Keeping
- * a swipe the track has not reported yet from a parent's late answer (MAR-461) added 33.
+ * a swipe the track has not reported yet from a parent's late answer (MAR-461) added 33. Hiding the
+ * viewer in print and the gallery's strip on short screens (MAR-392) added 44.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 33_099;
+export const CORE_GZIP_MEASURED_BYTES = 33_143;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
