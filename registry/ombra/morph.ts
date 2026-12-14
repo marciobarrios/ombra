@@ -229,6 +229,8 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
 
   element.setAttribute("aria-hidden", "true");
   element.dataset.slot = "ombra-flight";
+  // A print prints the page, as the viewer does, not a copy stuck mid-flight.
+  element.className = "print:hidden";
   Object.assign(element.style, {
     position: "fixed",
     left: `${home.x}px`,

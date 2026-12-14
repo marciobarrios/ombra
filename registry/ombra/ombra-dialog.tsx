@@ -24,6 +24,12 @@ const PULL_VAR = "[--ombra-pull:var(--ombra-pull-live,0)]";
 /** `--ombra-zoom` is the active photo's scale, 1 at its fitted size. The zoom gesture writes it. */
 const ZOOM_VAR = "[--ombra-zoom:1]";
 
+/**
+ * Printing with the viewer open prints the page behind it. A fixed viewer would repeat on
+ * every sheet and cover the page.
+ */
+const PRINT_HIDDEN = "print:hidden";
+
 export type OmbraPortalProps = ComponentPropsWithRef<typeof Dialog.Portal>;
 
 export type OmbraBackdropProps = ComponentPropsWithRef<typeof Dialog.Backdrop>;
@@ -93,6 +99,7 @@ export function OmbraBackdrop({ ref, className, ...props }: OmbraBackdropProps) 
           cn(
             VIEWER_THEME,
             PULL_VAR,
+            PRINT_HIDDEN,
             "fixed inset-0 z-50 touch-pan-x touch-pan-y bg-(--ombra-surface)",
             viewer?.backdropProps.className,
           ),
@@ -161,6 +168,7 @@ export function OmbraContent({
             VIEWER_THEME,
             PULL_VAR,
             ZOOM_VAR,
+            PRINT_HIDDEN,
             // Descendants may narrow pan-x pan-y for their own gesture handling.
             "fixed inset-0 z-50 flex h-dvh w-full touch-pan-x touch-pan-y flex-col overflow-hidden bg-transparent pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-(--ombra-ink) outline-none",
             viewerClassName,
