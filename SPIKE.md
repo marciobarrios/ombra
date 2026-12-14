@@ -76,16 +76,16 @@ Log the iOS version. Repeat with Low Power Mode on. The readout stays on screen.
 
 A running FLIP or VT close accepts input through window capture listeners (`registry/ombra/close-input.ts`), because the popup ignores pointers while closing and a view transition sends every hit to the root:
 
-- **Upward pan anywhere:** 12 px up, more vertical than horizontal, reopens the same photo from its current pose. The gesture's speed seeds the spring.
+- **Upward pan anywhere:** 12 px up, more vertical than horizontal, reopens the same photo from its current pose. With `?spring=1`, the gesture's speed seeds the spring.
 - **Tap on the flying photo or its thumbnail:** reopens the same photo from its current pose.
 - **Tap on another thumbnail:** the flying photo fades out in place, and the tapped photo opens from its thumbnail.
 - **Anything else** lets the close finish. Fade closes, including reduced motion and off-screen fallbacks, take no input.
 
-A close ends as soon as the photo is within 1.5 px of its thumbnail and the fades are done, which drops the last sliver of spring overshoot. That tail is invisible, but it would keep the page locked and read a swipe as a reversal after the photo looks home.
+A close ends as soon as the photo is within 1.5 px of its thumbnail and the fades are done, which drops the last sliver of the easing's tail (and, with `?spring=1`, of its overshoot). That tail is invisible, but it would keep the page locked and read a swipe as a reversal after the photo looks home.
 
 A view transition cannot run backwards, and its dialog has already unmounted. The handoff reads the live `::view-transition-group` box, mounts a FLIP clone at that frame, skips the transition, and reopens with FLIP. The scrim resumes from the `::view-transition-old(root)` opacity.
 
-The reversal starts from the flying photo's position but does not carry its momentum: a tap reverses from rest, and a pan uses the finger's speed. Real-touch verification on an iPhone is still pending.
+The reversal starts from the flying photo's position but does not carry its momentum: a tap reverses from rest, and with `?spring=1` a pan uses the finger's speed. The default cubic ignores it. Real-touch verification on an iPhone is still pending.
 
 ### Engine decision — 6 November 2026
 
@@ -100,7 +100,7 @@ The [5 November iOS Simulator session](SPIKE-IOS-SIMULATOR-2026-11-05.md) record
 
 ## Spring
 
-The spring is a spike diagnostic, not the product easing: the default is the cubic `cubic-bezier(0.22, 1, 0.36, 1)` (see the engine decision above). Consumers reach it only through `OmbraDiagnostics`.
+The spring is a spike diagnostic, not the product easing: the default is the cubic `cubic-bezier(0.22, 1, 0.36, 1)` (see the engine decision above). Consumers turn it on only by opting in: the `spring` prop of `OmbraDiagnostics` for the viewer, or the `spring` parameter of `useZoom` for a standalone zoom. Both are documented as spike experiments.
 
 `?spring=1` samples a slightly under-damped spring (`registry/ombra/spring.ts`) into a CSS `linear()` easing. Open and close, the pull snap-back, and the zoom release (zoom buttons, double-tap, pinch past the limits) use it. View Transitions take the same easing on the shared pseudo-elements through `--ombra-vt-easing`. A browser without `linear()` gets a nearby `cubic-bezier`, distinct from `cubic-bezier(0.22, 1, 0.36, 1)`. Velocity is the release speed divided by the distance the animation travels, so a fast flick keeps its momentum. `?slow=1` still triples the settle time. Reduced motion stays on the fade.
 
