@@ -76,22 +76,22 @@ Log the iOS version. Repeat with Low Power Mode on. The readout stays on screen.
 
 A running FLIP or VT close accepts input through window capture listeners (`registry/ombra/close-input.ts`), because the popup ignores pointers while closing and a view transition sends every hit to the root:
 
-- **Upward pan anywhere:** 12 px up, more vertical than horizontal, reopens the same photo from its current pose. The gesture's speed seeds the spring.
+- **Upward pan anywhere:** 12 px up, more vertical than horizontal, reopens the same photo from its current pose. With `?spring=1`, the gesture's speed seeds the spring.
 - **Tap on the flying photo or its thumbnail:** reopens the same photo from its current pose.
 - **Tap on another thumbnail:** the flying photo fades out in place, and the tapped photo opens from its thumbnail.
 - **Anything else** lets the close finish. Fade closes, including reduced motion and off-screen fallbacks, take no input.
 
-A close ends as soon as the photo is within 1.5 px of its thumbnail and the fades are done, which drops the last sliver of spring overshoot. That tail is invisible, but it would keep the page locked and read a swipe as a reversal after the photo looks home.
+A close ends as soon as the photo is within 1.5 px of its thumbnail and the fades are done, which drops the last sliver of the easing's tail (and, with `?spring=1`, of its overshoot). That tail is invisible, but it would keep the page locked and read a swipe as a reversal after the photo looks home.
 
 A view transition cannot run backwards, and its dialog has already unmounted. The handoff reads the live `::view-transition-group` box, mounts a FLIP clone at that frame, skips the transition, and reopens with FLIP. The scrim resumes from the `::view-transition-old(root)` opacity.
 
-The reversal starts from the flying photo's position but does not carry its momentum: a tap reverses from rest, and a pan uses the finger's speed. Real-touch verification on an iPhone is still pending.
+The reversal starts from the flying photo's position but does not carry its momentum: a tap reverses from rest, and with `?spring=1` a pan uses the finger's speed. The default cubic ignores it. Real-touch verification on an iPhone is still pending.
 
 ### Engine decision — 6 November 2026
 
 - **Default:** WAAPI FLIP. **Optional:** native View Transitions. Both backends ship behind one morph option.
 - Reduced motion keeps the fade behavior. The spike's missing `?engine=` already selects `flip`, so the documented decision requires no runtime change here.
-- Spring versus cubic remains **undecided**. Marcio is leaning toward spring; keep the comparison available during interaction tuning.
+- **Easing:** the cubic `cubic-bezier(0.22, 1, 0.36, 1)` is the default (MAR-12, 12 November 2026; confirmed by Marcio on 13 December 2026). The spring (`?spring=1`) stays only as a spike diagnostic for comparing the two.
 - Further gesture tuning is planned. MAR-60 and MAR-61 track the reversal and zoom/header findings; the gesture model is not signed off by the general phone feedback.
 
 Marcio tested on a real **iPhone 18 Pro**, reported that it worked fine, and found little perceptual difference between VT and FLIP. The phone's iOS version, Low Power Mode coverage, and ten-run frame measurements were not supplied. This is qualitative feedback, not a performance benchmark. The [project decision addendum](https://linear.app/marciobarrios/document/ombra-motion-decisions-flip-default-and-iphone-feedback-28ad1887de32) records the confirmed choice and pending items.
@@ -99,6 +99,8 @@ Marcio tested on a real **iPhone 18 Pro**, reported that it worked fine, and fou
 The [5 November iOS Simulator session](SPIKE-IOS-SIMULATOR-2026-11-05.md) records the earlier correctness pass on iPhone 18 Pro / iOS 27.2, including the results, Linear follow-ups, and attached evidence. Its simulator version must not be attributed to the real phone. A 6 November retest of the newer VT fix was attempted but did not run because the simulator remained owned by another session; MAR-59 stays open for verification.
 
 ## Spring
+
+The spring is a spike diagnostic, not the product easing: the default is the cubic `cubic-bezier(0.22, 1, 0.36, 1)` (see the engine decision above). Consumers turn it on only by opting in: the `spring` prop of `OmbraDiagnostics` for the viewer, or the `spring` parameter of `useZoom` for a standalone zoom. Both are documented as spike experiments.
 
 `?spring=1` samples a slightly under-damped spring (`registry/ombra/spring.ts`) into a CSS `linear()` easing. Open and close, the pull snap-back, and the zoom release (zoom buttons, double-tap, pinch past the limits) use it. View Transitions take the same easing on the shared pseudo-elements through `--ombra-vt-easing`. A browser without `linear()` gets a nearby `cubic-bezier`, distinct from `cubic-bezier(0.22, 1, 0.36, 1)`. Velocity is the release speed divided by the distance the animation travels, so a fast flick keeps its momentum. `?slow=1` still triples the settle time. Reduced motion stays on the fade.
 
