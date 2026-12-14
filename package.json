@@ -25,6 +25,7 @@
     "esbuild": "0.28.2",
     "oxfmt": "0.76.0",
     "oxlint": "1.91.0",
+    "portless": "0.18.1",
     "shadcn": "4.23.0",
     "typescript": "7.0.2"
   },

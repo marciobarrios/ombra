@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "portless run --name ombra next dev",
     "build": "pnpm --dir ../.. run registry:build && next build",
-    "start": "next start --hostname 127.0.0.1 --port 3000",
+    "start": "next start --hostname 127.0.0.1",
     "typecheck": "node ../../tools/api-types/generate.ts && next typegen && tsc --noEmit"
   },
   "dependencies": {

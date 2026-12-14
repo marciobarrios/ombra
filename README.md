@@ -15,7 +15,9 @@ pnpm install
 pnpm dev
 ```
 
-The docs app serves the home page and the spike at <http://127.0.0.1:3000/spike>.
+The docs app serves the home page and the spike at <https://ombra.localhost/spike>.
+
+`pnpm dev` runs through [portless](https://portless.sh), which gives the dev server a stable HTTPS `.localhost` name instead of a port. The first run starts the proxy, which needs `sudo` once to bind port 443 and trust its local certificate; if a non-interactive run fails with "no TTY is available for sudo", start the proxy yourself with `pnpm exec portless proxy start --https`. In a git worktree the last segment of the branch name becomes a subdomain, for example `https://mar-123-fix-zoom.ombra.localhost`, so worktrees run side by side. A detached worktree has no branch name and would claim `ombra.localhost`, so set `PORTLESS_PREFIX` there. `pnpm exec portless list` shows the running URLs, and `PORTLESS=0 pnpm dev` skips the proxy and serves on a plain port (<http://localhost:3000>).
 
 | Script                              | What it does                                              |
 | ----------------------------------- | --------------------------------------------------------- |
@@ -29,7 +31,7 @@ The docs app serves the home page and the spike at <http://127.0.0.1:3000/spike>
 | `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`                  |
 | `pnpm registry:validate`            | `shadcn registry validate` on `registry.json`             |
 
-`pnpm test:e2e` expects a production build already, because Playwright starts `next start`.
+`pnpm test:e2e` expects a production build already, because Playwright starts `next start`. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
 
 ## Performance
 
