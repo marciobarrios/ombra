@@ -263,5 +263,12 @@ test.describe("OmbraRoot", () => {
     await openFrom(page, "payload", second.alt);
     await expectActive(page, second.alt, "2 / 2");
     expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(second.id);
+
+    // Back to the first message: its first photo is reported too, though the switch made it
+    // the default.
+    await page.keyboard.press("Escape");
+    await expect(viewer(page)).toHaveCount(0);
+    await openFrom(page, "payload", third.alt);
+    expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(third.id);
   });
 });

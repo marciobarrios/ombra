@@ -813,11 +813,21 @@ export function OmbraRoot({
     }, REQUEST_LAPSE_MS);
   }, []);
 
+  /**
+   * The active item the consumer knows of. None when the item it chose left the collection,
+   * as after a switch of gallery, so pressing the new gallery's first item still reports it.
+   */
+  const knownActive = useCallback(() => {
+    const chosen = requestedRef.current;
+
+    return chosen !== null && idsRef.current.includes(chosen) ? activeRef.current : null;
+  }, []);
+
   /** Starts the driver, then reports what changed. */
   const startOpen = useCallback(
     (itemId: string, intent: OmbraOpenIntent) => {
       const wasClosed = !isOpening(phaseRef.current);
-      const changed = itemId !== activeRef.current;
+      const changed = itemId !== knownActive();
 
       if (!driver().open(itemId, intent)) return false;
 
@@ -832,7 +842,7 @@ export function OmbraRoot({
 
       return true;
     },
-    [driver],
+    [driver, knownActive],
   );
 
   const requestOpen = useCallback(
@@ -870,7 +880,7 @@ export function OmbraRoot({
       const { controlledOpen: openIsControlled, controlledActive: activeIsControlled } =
         props.current;
 
-      if (activeIsControlled && itemId !== activeRef.current) askParentForActive(itemId);
+      if (activeIsControlled && itemId !== knownActive()) askParentForActive(itemId);
 
       if (openIsControlled) {
         // The parent decides. The effect below starts the morph once `open` arrives.
@@ -881,7 +891,7 @@ export function OmbraRoot({
         return true;
       }
 
-      if (activeIsControlled && itemId !== activeRef.current) {
+      if (activeIsControlled && itemId !== knownActive()) {
         // Refusing the item refuses the open, so the viewer never shows an item the parent declined.
         holdForParent({ itemId, intent, awaitsActive: true, activeBefore: requestedRef.current });
 
@@ -890,7 +900,7 @@ export function OmbraRoot({
 
       return startOpen(itemId, intent);
     },
-    [askParentForActive, holdForParent, send, startOpen, warnOnce],
+    [askParentForActive, holdForParent, knownActive, send, startOpen, warnOnce],
   );
 
   const requestClose = useCallback(() => {
@@ -958,7 +968,7 @@ export function OmbraRoot({
       }
     } else if (pending?.awaitsActive) {
       // Accepted: open on it. Answered with another item: refused. Otherwise still waiting.
-      if (activeRef.current === pending.itemId) {
+      if (knownActive() === pending.itemId) {
         pendingOpen.current = null;
         startOpen(pending.itemId, pending.intent);
       } else if (requestedRef.current !== pending.activeBefore) {
