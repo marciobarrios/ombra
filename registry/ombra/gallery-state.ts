@@ -11,6 +11,11 @@ export type GalleryState = {
   itemIds: readonly string[];
   /** Bumped when a FLIP or fade morph has to start again, even if `phase` did not change. */
   epoch: number;
+  /**
+   * The key the last trigger pressed carried, such as the ID of the message its photos belong
+   * to. The root builds the collection from it. Null when no trigger carried one.
+   */
+  payload: string | null;
 };
 
 export type GalleryAction =
@@ -21,10 +26,15 @@ export type GalleryAction =
   | { type: "closed" }
   | { type: "active-changed"; itemId: string }
   /** The registered items changed: added, removed, or reordered. */
-  | { type: "items-registered"; itemIds: readonly string[] };
+  | { type: "items-registered"; itemIds: readonly string[] }
+  /** A trigger with another payload asked to open, so the root builds that payload's collection. */
+  | { type: "payload-changed"; payload: string | null };
 
-export function createGalleryState(activeId: string | null = null): GalleryState {
-  return { phase: "closed", activeId, itemIds: [], epoch: 0 };
+export function createGalleryState(
+  activeId: string | null = null,
+  payload: string | null = null,
+): GalleryState {
+  return { phase: "closed", activeId, itemIds: [], epoch: 0, payload };
 }
 
 export const initialGalleryState: GalleryState = createGalleryState();
@@ -90,6 +100,11 @@ export function galleryReducer(state: GalleryState, action: GalleryAction): Gall
         activeId: activeAfterChange(state.itemIds, itemIds, state.activeId),
       };
     }
+
+    case "payload-changed":
+      if (state.payload === action.payload) return state;
+
+      return { ...state, payload: action.payload };
   }
 }
 
@@ -125,6 +140,24 @@ export function neighbourAfterRemoval(
   for (const id of previous.slice(0, Math.max(0, at)).reverse()) if (next.includes(id)) return id;
 
   return null;
+}
+
+/** An open that waits for the root to hold another payload, and the payload it held before. */
+export type PayloadWait = { payload: string; before: string | null };
+
+/**
+ * Where an open that waits for a payload stands. It opens once the root holds the payload and
+ * its collection has committed with the item, and is refused when the payload became another.
+ */
+export function payloadAnswer(
+  wait: PayloadWait,
+  payload: string | null,
+  itemIds: readonly string[],
+  itemId: string,
+): "open" | "waiting" | "refused" {
+  if (payload === wait.payload) return itemIds.includes(itemId) ? "open" : "waiting";
+
+  return payload === wait.before ? "waiting" : "refused";
 }
 
 /** IDs registered more than once, each listed once. */

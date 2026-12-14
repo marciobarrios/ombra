@@ -38,7 +38,10 @@ import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 export type { OmbraGalleryItem };
 
-export type OmbraGalleryProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
+export type OmbraGalleryProps = Omit<
+  OmbraRootProps,
+  "children" | "itemIds" | "payload" | "defaultPayload" | "onPayloadChange"
+> & {
   /** Each item's `id` is its stable identity: a reorder keeps the open photo open. */
   items: readonly OmbraGalleryItem[];
   /** Shows the thumbnail strip under the photo. Defaults to true. A single photo never has one. */

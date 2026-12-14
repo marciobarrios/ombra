@@ -34,7 +34,10 @@ export type OmbraAlbumPhoto = {
   sources?: readonly { srcSet: string; type: string }[];
 };
 
-export type OmbraAlbumProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
+export type OmbraAlbumProps = Omit<
+  OmbraRootProps,
+  "children" | "itemIds" | "payload" | "defaultPayload" | "onPayloadChange"
+> & {
   /** The album's name: the cover's label and the viewer's visible title. */
   title: string;
   /** The first photo is the cover. */

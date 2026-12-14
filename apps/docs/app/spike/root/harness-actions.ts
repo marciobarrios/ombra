@@ -16,5 +16,7 @@ export type HarnessAction =
 declare global {
   interface Window {
     ombraHarness?: { dispatch: (action: HarnessAction) => void };
+    /** Renders of each feed row (`row:<message ID>`) and each trigger (its photo ID). */
+    ombraRenders?: Record<string, number>;
   }
 }

@@ -9,6 +9,7 @@ import type { OmbraGalleryItem } from "../../../../../registry/ombra/ombra-galle
 import { photos } from "../photos";
 
 import type { HarnessAction, Section } from "./harness-actions";
+import { PayloadBench } from "./payload-bench";
 
 const initialItems = photos.slice(0, 5);
 
@@ -287,6 +288,11 @@ export function RootHarness() {
           <OmbraGalleryGrid />
           <OmbraHistory param="photo" />
         </OmbraGallery>
+      </section>
+
+      <section data-testid="payload" className="grid gap-4">
+        <h2 className="text-lg text-foreground">One root, a gallery per message</h2>
+        <PayloadBench />
       </section>
 
       <section data-testid="unmatched" className="grid gap-4">

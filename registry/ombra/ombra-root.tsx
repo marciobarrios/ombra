@@ -21,8 +21,9 @@ import {
   isOpen,
   isOpening,
   neighbourAfterRemoval,
+  payloadAnswer,
 } from "./gallery-state";
-import type { GalleryAction, GalleryState, Phase } from "./gallery-state";
+import type { GalleryAction, GalleryState, PayloadWait, Phase } from "./gallery-state";
 import type { OmbraMorphFallback } from "./morph-fallback";
 import type { RevealResult } from "./reveal-wait";
 import type { MorphEngine } from "./types";
@@ -48,9 +49,10 @@ export type OmbraRootProps = {
   children?: ReactNode;
   /**
    * The collection, in navigation order. The slides mount only with the viewer, so the root
-   * learns which items a closed viewer can open on from here.
+   * learns which items a closed viewer can open on from here. A function builds it from the
+   * payload of the trigger pressed, so one root can hold a gallery per message or post.
    */
-  itemIds?: readonly string[];
+  itemIds?: readonly string[] | ((payload: string | null) => readonly string[]);
   /**
    * The morph between a trigger and the viewer: `flip` (the default), `vt` or `fade`. A
    * browser without View Transitions runs FLIP for `vt`, and reduced motion always fades.
@@ -83,6 +85,15 @@ export type OmbraRootProps = {
    * cannot be shown, and the close fades at once. A close that waits too long fades too.
    */
   revealItem?: (itemId: string) => RevealResult;
+  /** Controlled payload. Null when no gallery is chosen. */
+  payload?: string | null;
+  /** The payload before any trigger is pressed, so a deep-linked viewer opens on its gallery. */
+  defaultPayload?: string | null;
+  /**
+   * Called when a trigger with another payload asks to open. The open waits for the payload:
+   * a controlled parent that keeps its own refuses it.
+   */
+  onPayloadChange?: (payload: string) => void;
 };
 
 /** A trigger's element, and the media a morph flies from. */
@@ -95,6 +106,8 @@ export type OmbraTriggerSource = {
 export type OmbraTriggerRegistration = {
   itemId: string;
   element: HTMLElement;
+  /** The key the trigger carries to the viewer, read when it is pressed. */
+  payload?: () => string | undefined;
   /** The thumbnail a morph starts from. Defaults to the first image inside the trigger. */
   media?: () => HTMLElement | null;
 };
@@ -164,8 +177,11 @@ export type OmbraRootContextValue = {
   /** Whether the viewer may fall back to a cheaper morph on a device that cannot keep up. */
   morphFallback: OmbraMorphFallback;
   send: (action: GalleryAction) => void;
-  /** Asks to open on `itemId`. False when it is not registered, or the driver could not start. */
-  requestOpen: (itemId: string, intent?: OmbraOpenIntent) => boolean;
+  /**
+   * Asks to open on `itemId`. False when it is not registered, or the driver could not start.
+   * A `payload` other than the current one is asked for first, and the open follows it.
+   */
+  requestOpen: (itemId: string, intent?: OmbraOpenIntent, payload?: string) => boolean;
   requestClose: () => void;
   /** Asks to make `itemId` active. Safe on a hot path: an unchanged ID does nothing. */
   requestActive: (itemId: string) => void;
@@ -219,19 +235,51 @@ export type OmbraRootContextValue = {
   dialogActionsRef: RefObject<Dialog.Root.Actions | null>;
 };
 
-const OmbraRootContext = createContext<OmbraRootContextValue | null>(null);
+/** The root's registries and requests. They never change, so reading them renders nothing. */
+export type OmbraRootActions = Omit<OmbraRootContextValue, "state">;
+
+// Two contexts, so a part that only registers, such as a trigger in a long feed, does not
+// render again on every open, phase and swipe.
+const OmbraRootContext = createContext<OmbraRootActions | null>(null);
+const OmbraStateContext = createContext<GalleryState | null>(null);
+
+const outsideRoot = "Ombra parts must be rendered inside <OmbraRoot>.";
+
+/** The root's actions, without its state. A part that reads only these renders only with its props. */
+export function useOmbraRootActions(): OmbraRootActions {
+  const actions = useContext(OmbraRootContext);
+
+  if (!actions) throw new Error(outsideRoot);
+
+  return actions;
+}
 
 export function useOmbraRoot(): OmbraRootContextValue {
-  const context = useContext(OmbraRootContext);
+  const root = useOptionalOmbraRoot();
 
-  if (!context) throw new Error("Ombra parts must be rendered inside <OmbraRoot>.");
+  if (!root) throw new Error(outsideRoot);
 
-  return context;
+  return root;
 }
 
 /** The root around a part, or null for a shell part composed under a plain Base UI dialog. */
 export function useOptionalOmbraRoot(): OmbraRootContextValue | null {
-  return useContext(OmbraRootContext);
+  const actions = useContext(OmbraRootContext);
+  const state = useContext(OmbraStateContext);
+
+  return useMemo(() => (actions && state ? { ...actions, state } : null), [actions, state]);
+}
+
+/**
+ * The payload of the trigger that opened the viewer, or the root's `defaultPayload`. The viewer
+ * renders that gallery's slides from it. Null when no trigger carried one.
+ */
+export function useOmbraPayload(): string | null {
+  const state = useContext(OmbraStateContext);
+
+  if (!state) throw new Error(outsideRoot);
+
+  return state.payload;
 }
 
 export type OmbraState = {
@@ -263,6 +311,8 @@ type Registration = { itemId: string; node: Element | null };
 type PendingOpen = {
   itemId: string;
   intent: OmbraOpenIntent;
+  /** Waits for the root to hold this payload and its collection before it opens. */
+  awaitsPayload?: PayloadWait;
   /** Uncontrolled open, controlled active item: opens only if the parent selects `itemId`. */
   awaitsActive: boolean;
   /** The controlled `activeId` when the request was made, to tell a refusal from a wait. */
@@ -316,6 +366,13 @@ function firstConnected<Part extends { itemId: string; element: HTMLElement }>(
   return first;
 }
 
+function collectionOf(
+  itemIds: OmbraRootProps["itemIds"],
+  payload: string | null,
+): readonly string[] | undefined {
+  return itemIds instanceof Function ? itemIds(payload) : itemIds;
+}
+
 function sourceOf(trigger: OmbraTriggerRegistration): OmbraTriggerSource {
   const media = trigger.media?.() ?? trigger.element.querySelector("img");
 
@@ -359,11 +416,21 @@ export function OmbraRoot({
   defaultActiveId = null,
   onActiveIdChange,
   revealItem: revealProp,
+  payload: payloadProp,
+  defaultPayload,
+  onPayloadChange,
 }: OmbraRootProps) {
-  const [state, send] = useReducerWithBailout(galleryReducer, createGalleryState(defaultActiveId));
+  const [state, send] = useReducerWithBailout(
+    galleryReducer,
+    createGalleryState(defaultActiveId, defaultPayload ?? null),
+  );
+
   const controlledOpen = openProp !== undefined;
   const controlledActive = activeProp !== undefined;
+  const controlledPayload = payloadProp !== undefined;
   const requested = controlledActive ? activeProp : state.activeId;
+  const payload = controlledPayload ? payloadProp : state.payload;
+  const collection = collectionOf(itemIds, payload);
 
   // The collection the requested item was last seen in, so a controlled item that was
   // removed resolves to its neighbour before the parent has picked one.
@@ -406,10 +473,15 @@ export function OmbraRoot({
   const props = useRef({
     controlledOpen,
     controlledActive,
+    controlledPayload,
     onOpenChange,
     onActiveIdChange,
+    onPayloadChange,
     revealProp,
+    itemIds,
   });
+
+  const payloadRef = useRef(payload);
 
   // Unresolved, so an initial or controlled ID still counts before its item registers.
   const requestedRef = useRef(requested);
@@ -420,12 +492,16 @@ export function OmbraRoot({
     props.current = {
       controlledOpen,
       controlledActive,
+      controlledPayload,
       onOpenChange,
       onActiveIdChange,
+      onPayloadChange,
       revealProp,
+      itemIds,
     };
     phaseRef.current = state.phase;
     activeRef.current = activeId;
+    payloadRef.current = payload;
     requestedRef.current = requested;
 
     if (activeProp !== undefined && activeProp === askedActive.current) askedActive.current = null;
@@ -497,11 +573,11 @@ export function OmbraRoot({
 
   // Registered without nodes, the order of `itemIds` holds even when a trigger leaves the
   // page. Keyed by content, so a list rebuilt on every render registers once.
-  const itemKey = itemIds === undefined ? null : JSON.stringify(itemIds);
-  const itemIdsRef = useRef(itemIds);
+  const itemKey = collection === undefined ? null : JSON.stringify(collection);
+  const itemIdsRef = useRef(collection);
 
   useInsertionEffect(() => {
-    itemIdsRef.current = itemIds;
+    itemIdsRef.current = collection;
   });
 
   useLayoutEffect(() => {
@@ -760,7 +836,31 @@ export function OmbraRoot({
   );
 
   const requestOpen = useCallback(
-    (itemId: string, intent: OmbraOpenIntent = { reason: "trigger" }) => {
+    (itemId: string, intent: OmbraOpenIntent = { reason: "trigger" }, payload?: string) => {
+      if (payload !== undefined && payload !== payloadRef.current) {
+        // The viewer can only open on the payload's collection once the root holds it. The
+        // effect below opens it then, or drops the request if a controlled parent refuses.
+        if (!collectionOf(props.current.itemIds, payload)?.includes(itemId)) {
+          warnOnce(`unmatched:${itemId}`, `the payload's itemIds do not include "${itemId}".`);
+
+          return false;
+        }
+
+        holdForParent({
+          itemId,
+          intent,
+          awaitsActive: false,
+          activeBefore: requestedRef.current,
+          awaitsPayload: { payload, before: payloadRef.current },
+        });
+
+        if (!props.current.controlledPayload) send({ type: "payload-changed", payload });
+
+        props.current.onPayloadChange?.(payload);
+
+        return true;
+      }
+
       if (!idsRef.current.includes(itemId)) {
         warnOnce(`unmatched:${itemId}`, `nothing is registered as "${itemId}", so it cannot open.`);
 
@@ -790,7 +890,7 @@ export function OmbraRoot({
 
       return startOpen(itemId, intent);
     },
-    [askParentForActive, holdForParent, startOpen, warnOnce],
+    [askParentForActive, holdForParent, send, startOpen, warnOnce],
   );
 
   const requestClose = useCallback(() => {
@@ -818,9 +918,18 @@ export function OmbraRoot({
   // from the prop, as a View Transition opening can, is put right.
   useLayoutEffect(() => {
     const ids = idsRef.current;
+    const waiting = pendingOpen.current?.awaitsPayload;
 
-    // A request for an item that has since left the collection is void.
-    if (pendingOpen.current && !ids.includes(pendingOpen.current.itemId)) {
+    if (pendingOpen.current && waiting) {
+      const { itemId, intent } = pendingOpen.current;
+      // The viewer has rendered the payload's collection once the state holds it.
+      const answer = payloadAnswer(waiting, payload, state.itemIds, itemId);
+
+      if (answer !== "waiting") pendingOpen.current = null;
+
+      if (answer === "open") requestOpen(itemId, intent);
+    } else if (pendingOpen.current && !ids.includes(pendingOpen.current.itemId)) {
+      // A request for an item that has since left the collection is void.
       pendingOpen.current = null;
     }
 
@@ -925,9 +1034,16 @@ export function OmbraRoot({
     }
   }, [state.itemIds, controlledActive, defaultActiveId, warnOnce]);
 
-  const value = useMemo<OmbraRootContextValue>(
+  const resolved = useMemo<GalleryState>(
+    () =>
+      activeId === state.activeId && payload === state.payload
+        ? state
+        : { ...state, activeId, payload },
+    [state, activeId, payload],
+  );
+
+  const actions = useMemo<OmbraRootActions>(
     () => ({
-      state: activeId === state.activeId ? state : { ...state, activeId },
       morph,
       morphFallback,
       send,
@@ -959,8 +1075,6 @@ export function OmbraRoot({
       dialogActionsRef,
     }),
     [
-      state,
-      activeId,
       morph,
       morphFallback,
       send,
@@ -989,37 +1103,41 @@ export function OmbraRoot({
   );
 
   return (
-    <OmbraRootContext.Provider value={value}>
-      <Dialog.Root
-        open={isOpen(state)}
-        triggerId={ownerId}
-        // The page stays locked until the close lands. Unlocked, a scroll during the
-        // flight (momentum the browser no longer lets the viewer cancel) moves the
-        // thumbnail away and the photo chases it off screen.
-        modal
-        actionsRef={dialogActionsRef}
-        onOpenChange={(next, details) => {
-          if (next) {
-            // The root opens the viewer, so Base UI does not open it a second time.
-            details.cancel();
+    <OmbraRootContext.Provider value={actions}>
+      <OmbraStateContext.Provider value={resolved}>
+        <Dialog.Root
+          open={isOpen(state)}
+          triggerId={ownerId}
+          // The page stays locked until the close lands. Unlocked, a scroll during the
+          // flight (momentum the browser no longer lets the viewer cancel) moves the
+          // thumbnail away and the photo chases it off screen.
+          modal
+          actionsRef={dialogActionsRef}
+          onOpenChange={(next, details) => {
+            if (next) {
+              // The root opens the viewer, so Base UI does not open it a second time.
+              details.cancel();
 
-            const pressed = [...triggers.current].find(
-              (trigger) => trigger.element === details.trigger,
-            );
+              const pressed = [...triggers.current].find(
+                (trigger) => trigger.element === details.trigger,
+              );
 
-            if (pressed) requestOpen(pressed.itemId, { reason: "trigger" });
+              if (pressed) {
+                requestOpen(pressed.itemId, { reason: "trigger" }, pressed.payload?.());
+              }
 
-            return;
-          }
+              return;
+            }
 
-          // The viewer stays mounted until the driver's close morph lands.
-          details.preventUnmountOnClose();
+            // The viewer stays mounted until the driver's close morph lands.
+            details.preventUnmountOnClose();
 
-          requestClose();
-        }}
-      >
-        {children}
-      </Dialog.Root>
+            requestClose();
+          }}
+        >
+          {children}
+        </Dialog.Root>
+      </OmbraStateContext.Provider>
     </OmbraRootContext.Provider>
   );
 }

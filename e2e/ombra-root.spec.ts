@@ -221,4 +221,41 @@ test.describe("OmbraRoot", () => {
     await expectActive(page, fifth.alt, "5 / 5");
     expect(await asks(page, "free-readout", "open")).toEqual([true, false]);
   });
+
+  test("a trigger's payload picks its gallery, and the feed never renders again", async ({
+    page,
+  }) => {
+    const renders = () => page.evaluate(() => ({ ...window.ombraRenders }));
+    const others = [first.id, second.id, fifth.id];
+
+    await page.waitForFunction(() => window.ombraRenders?.["row:m2"] !== undefined);
+    const before = await renders();
+
+    // The second message holds the third to fifth photos: its gallery has three.
+    await openFrom(page, "payload", third.alt);
+    await expectActive(page, third.alt, "1 / 3");
+    const opened = await renders();
+
+    await page.keyboard.press("ArrowRight");
+    await expectActive(page, fourth.alt, "2 / 3");
+    const swiped = await renders();
+
+    await page.keyboard.press("Escape");
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(
+      page.getByTestId("payload").getByRole("button", { name: fourth.alt, exact: true }),
+    ).toBeFocused();
+    const closed = await renders();
+
+    // The rows never render again, and a swipe renders only the triggers whose
+    // `aria-expanded` changes. Base UI hands every trigger new props once as the dialog
+    // opens and once as it closes.
+    expect(closed["row:m1"]).toBe(before["row:m1"]);
+    expect(closed["row:m2"]).toBe(before["row:m2"]);
+
+    for (const key of others) {
+      expect(swiped[key], key).toBe(opened[key]);
+      expect(closed[key]! - before[key]!, key).toBeLessThanOrEqual(2);
+    }
+  });
 });
