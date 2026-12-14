@@ -257,5 +257,11 @@ test.describe("OmbraRoot", () => {
       expect(swiped[key], key).toBe(opened[key]);
       expect(closed[key]! - before[key]!, key).toBeLessThanOrEqual(2);
     }
+
+    // Another message's second photo opens on itself, and is the last item reported: the
+    // switch of gallery is not a removal that hands over to the first photo.
+    await openFrom(page, "payload", second.alt);
+    await expectActive(page, second.alt, "2 / 2");
+    expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(second.id);
   });
 });

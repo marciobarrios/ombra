@@ -18,5 +18,7 @@ declare global {
     ombraHarness?: { dispatch: (action: HarnessAction) => void };
     /** Renders of each feed row (`row:<message ID>`) and each trigger (its photo ID). */
     ombraRenders?: Record<string, number>;
+    /** The payload bench's `onActiveIdChange` calls, in order. */
+    ombraActiveAsks?: string[];
   }
 }

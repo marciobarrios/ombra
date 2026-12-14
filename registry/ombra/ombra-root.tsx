@@ -983,22 +983,38 @@ export function OmbraRoot({
   // An active item that left the collection hands over to its neighbour. The consumer
   // only hears about it here, because no request made the change.
   const previousActive = useRef(activeId);
+  // The payload the registered collection was built for. Its items register a render after
+  // the payload changes, so this tells another gallery from a removal.
+  const itemsFor = useRef({ itemIds: state.itemIds, payload });
 
   useLayoutEffect(() => {
     const previous = previousActive.current;
+    const built = itemsFor.current;
+    const galleryChanged = built.itemIds !== state.itemIds && built.payload !== payload;
 
     previousActive.current = activeId;
 
+    if (built.itemIds !== state.itemIds) itemsFor.current = { itemIds: state.itemIds, payload };
+
     if (previous === null || activeId === null || previous === activeId) return;
 
-    if (state.itemIds.includes(previous)) return;
+    // Another gallery replaced the collection: the press that chose it names the item.
+    if (galleryChanged || state.itemIds.includes(previous)) return;
 
     // The parent picked the replacement itself in the same update.
     if (controlledActive && activeId === activeProp) return;
 
     if (controlledActive) askParentForActive(activeId);
     else onActiveIdChange?.(activeId);
-  }, [activeId, activeProp, state.itemIds, controlledActive, askParentForActive, onActiveIdChange]);
+  }, [
+    activeId,
+    activeProp,
+    state.itemIds,
+    payload,
+    controlledActive,
+    askParentForActive,
+    onActiveIdChange,
+  ]);
 
   useLayoutEffect(() => {
     if (!controlledActive || activeProp === null || state.itemIds.length === 0) return;

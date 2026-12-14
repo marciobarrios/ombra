@@ -105,7 +105,14 @@ function Viewer() {
 /** One root for a feed of messages, each its own gallery. */
 export function PayloadBench() {
   return (
-    <OmbraRoot itemIds={(messageId) => photosOf(messageId).map((photo) => photo.id)} morph="fade">
+    <OmbraRoot
+      itemIds={(messageId) => photosOf(messageId).map((photo) => photo.id)}
+      morph="fade"
+      // Kept outside React state, so recording an ask renders nothing.
+      onActiveIdChange={(itemId) => {
+        (window.ombraActiveAsks ??= []).push(itemId);
+      }}
+    >
       <ol className="grid gap-2">
         {messages.map((message) => (
           <Row key={message.id} message={message} />
