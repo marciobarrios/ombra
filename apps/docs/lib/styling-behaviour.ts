@@ -281,7 +281,7 @@ export const behaviour: Guide = {
         },
         {
           kind: "text",
-          text: "**Inside another dialog.** Triggers can live in a dialog of your own, such as a Base UI `Dialog` or a shadcn `Sheet`. Render the `OmbraRoot` inside that dialog's popup, so Base UI knows the viewer is nested: the viewer stacks above it with its own backdrop, focus trap and scroll lock, `Escape` and a backdrop press close only the viewer, and focus returns to the trigger inside the outer dialog. Closing the outer dialog then returns focus to its own trigger.",
+          text: "**Inside another dialog or popover.** Triggers can live in a layer of your own, such as a Base UI `Dialog` or `Popover`, or a shadcn `Sheet`. Render the `OmbraRoot` inside that layer's popup, so Base UI knows the viewer is nested: the viewer stacks above it with its own backdrop, focus trap and scroll lock, `Escape` and a backdrop press close only the viewer, and focus returns to the trigger inside it. Closing the outer layer then returns focus to its own trigger.",
         },
       ],
     },
