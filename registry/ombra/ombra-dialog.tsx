@@ -210,7 +210,16 @@ export function OmbraPortal(props: OmbraPortalProps) {
   return root ? <ViewerPortal {...props} /> : <ShellPortal {...props} />;
 }
 
-export function OmbraBackdrop({ ref, className, ...props }: OmbraBackdropProps) {
+/**
+ * The viewer's surface. It renders inside another dialog too, such as a sheet the triggers
+ * live in, where Base UI would otherwise leave a nested dialog's backdrop out (MAR-391).
+ */
+export function OmbraBackdrop({
+  ref,
+  className,
+  forceRender = true,
+  ...props
+}: OmbraBackdropProps) {
   const viewer = useContext(ViewerContext);
 
   return useRender({
@@ -219,6 +228,7 @@ export function OmbraBackdrop({ ref, className, ...props }: OmbraBackdropProps) 
       <Dialog.Backdrop
         data-slot="ombra-backdrop"
         {...props}
+        forceRender={forceRender}
         className={classesFor(
           cn(
             VIEWER_THEME,

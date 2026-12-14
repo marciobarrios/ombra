@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@base-ui/react/dialog";
 import { useReducer, useRef } from "react";
 import type { ComponentPropsWithRef, Dispatch } from "react";
 
@@ -60,6 +61,49 @@ function photo(at: number) {
   if (!item) throw new Error(`The bench has no photo ${at}.`);
 
   return item;
+}
+
+/** A viewer whose triggers live inside another modal dialog, such as a sheet (MAR-391). */
+function SheetViewer() {
+  return (
+    <OmbraPortal>
+      <OmbraBackdrop />
+      <OmbraContent className="inset-8 h-auto w-auto p-4">
+        <OmbraTitle>Sheet photos</OmbraTitle>
+        <OmbraClose>Close sheet photos</OmbraClose>
+      </OmbraContent>
+    </OmbraPortal>
+  );
+}
+
+function PhotoSheet() {
+  const sheetItems = items.slice(0, 2);
+
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger className="w-fit">Open photo sheet</Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Popup
+          data-testid="photo-sheet"
+          className="fixed inset-y-0 right-0 z-50 grid w-80 content-start gap-3 bg-background p-6 text-foreground"
+        >
+          <Dialog.Title>Photo sheet</Dialog.Title>
+          <OmbraRoot itemIds={sheetItems.map((item) => item.id)}>
+            <div className="grid grid-cols-2 gap-3">
+              {sheetItems.map((item) => (
+                <OmbraTrigger key={item.id} itemId={item.id} className="block">
+                  <img src={item.thumbSrc} alt={item.alt} className="aspect-square object-cover" />
+                </OmbraTrigger>
+              ))}
+            </div>
+            <SheetViewer />
+          </OmbraRoot>
+          <Dialog.Close className="w-fit">Close photo sheet</Dialog.Close>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
 }
 
 function Viewer({
@@ -209,6 +253,7 @@ export function TriggerHarness() {
         </div>
         <Viewer dispatch={dispatch} inspect={inspect} />
       </OmbraRoot>
+      <PhotoSheet />
     </main>
   );
 }

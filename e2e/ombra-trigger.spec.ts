@@ -100,6 +100,53 @@ test.describe("OmbraTrigger", () => {
     await expect(trigger(page, ridge.alt)).toBeFocused();
     await expect(page.locator("[data-slot=ombra-trigger][aria-expanded=true]")).toHaveCount(0);
   });
+
+  test("inside another modal dialog, the viewer stacks, closes alone and returns focus", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    const opener = page.getByRole("button", { name: "Open photo sheet" });
+    const sheet = page.getByRole("dialog", { name: "Photo sheet" });
+    const photos = page.getByRole("dialog", { name: "Sheet photos" });
+    // By test id: the open viewer hides the sheet from the accessibility tree.
+    const inner = page.getByTestId("photo-sheet").locator("[data-slot=ombra-trigger]").first();
+
+    await opener.click();
+    await inner.click();
+    await expect(photos.getByRole("button", { name: "Close sheet photos" })).toBeFocused();
+    // The viewer covers the sheet: a point on the sheet's trigger hits the viewer.
+    expect(
+      await inner.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+
+        return hit?.closest("[data-slot=ombra-portal]") !== null;
+      }),
+    ).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(photos).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await expect(inner).toBeFocused();
+
+    await inner.click();
+    await page.locator("[data-slot=ombra-backdrop]").click({ position: { x: 5, y: 5 } });
+    await expect(photos).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await expect(inner).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page.locator("html")).not.toHaveAttribute("data-base-ui-scroll-locked");
+    expect(errors).toEqual([]);
+  });
 });
 
 declare global {
