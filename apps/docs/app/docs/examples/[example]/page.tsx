@@ -23,6 +23,7 @@ import { SocialFeed } from "../../../../examples/social-feed";
 import { ThumbnailsAndCaptions } from "../../../../examples/thumbnails-and-captions";
 import { VideoGallery } from "../../../../examples/video-gallery";
 import { ViewAllPhotos } from "../../../../examples/view-all-photos";
+import { VirtualizedFeed } from "../../../../examples/virtualized-feed";
 import { exampleGuide, exampleNames } from "../../../../lib/guides";
 import { linkClassName } from "../../code";
 import { GuidePage } from "../../guide-page";
@@ -67,6 +68,7 @@ const demos = new Map<string, ComponentType>([
   ["modal-routes", ModalRoutesDemo],
   ["load-more", LoadMore],
   ["live-feed", LiveFeed],
+  ["virtualized-feed", VirtualizedFeed],
   ["reduced-motion", ReducedMotion],
   ["product-gallery", ProductGallery],
   ["chat-attachments", ChatAttachments],

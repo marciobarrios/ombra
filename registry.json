@@ -189,6 +189,11 @@
           "target": "@components/ombra/load-window.ts"
         },
         {
+          "path": "registry/ombra/reveal-wait.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/reveal-wait.ts"
+        },
+        {
           "path": "registry/ombra/slide-window.ts",
           "type": "registry:lib",
           "target": "@components/ombra/slide-window.ts"
@@ -743,6 +748,32 @@
           "path": "apps/docs/examples/live-feed.tsx",
           "type": "registry:example",
           "target": "@components/ombra/examples/live-feed.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-virtualized-feed",
+      "type": "registry:example",
+      "title": "Virtualized feed example",
+      "description": "A feed of 1,200 photos that renders only the rows in view. Closing the viewer scrolls the feed to the photo and lands on its tile.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Pass every item to itemIds, mounted or not, and scroll your virtualizer to the item in revealItem. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs @tanstack/react-virtual for the feed and lucide-react for its icons; Ombra itself depends on neither.",
+      "dependencies": ["@tanstack/react-virtual", "lucide-react"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "apps/docs/examples/virtualized-feed.tsx",
+          "type": "registry:example",
+          "target": "components/ombra/examples/virtualized-feed.tsx"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/landscapes.ts"
+        },
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "components/ombra/examples/photos.ts"
         }
       ]
     },

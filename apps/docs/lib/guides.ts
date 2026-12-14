@@ -150,7 +150,7 @@ export const anatomy: Guide = {
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
             "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
             "[Open from another element](/docs/examples/view-all-photos), [outside controls](/docs/examples/outside-controls) and [Next.js modal routes](/docs/examples/modal-routes): the viewer opened, moved and closed from outside it.",
-            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, and the `fade` engine beside `flip`. [Planned pages](/docs/planned-examples) wait on features that have not shipped.",
+            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed), [virtualized feed](/docs/examples/virtualized-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, a feed that only mounts the rows in view, and the `fade` engine beside `flip`. [Planned pages](/docs/planned-examples) wait on features that have not shipped.",
           ],
         },
       ],
@@ -752,6 +752,36 @@ const liveFeed: Guide = {
   ],
 };
 
+const virtualizedFeed: Guide = {
+  slug: "examples/virtualized-feed",
+  title: "Virtualized feed",
+  description:
+    "A feed of 1,200 photos where only the rows in view are on the page. Closing the viewer far from where it opened scrolls the feed to the photo and lands on its tile.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "virtualized-feed.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "The feed renders only the rows near its scroll position, with [TanStack Virtual](https://tanstack.com/virtual). Any virtualizer works: Ombra never imports it, and the example installs it for itself.",
+            "`itemIds` lists all 1,200 posts, so the root knows every item whether its trigger is mounted or not, and a row that scrolls away never changes the open viewer.",
+            "`revealItem` on `OmbraRoot` scrolls the feed to a post whose trigger is not mounted. The viewer calls it while it is open, each time it moves to a post with no tile on the page, and again when it closes.",
+            "The close waits a few frames for the tile to mount and hold still, then morphs onto it, and focus returns to that tile. Return a Promise to make it wait for something first, or `false` for a post the feed cannot show, which fades. A tile that has not arrived within a second fades too.",
+            "The feed scrolls inside its own box. The viewer locks the page's scroll while it is open, so a virtualizer that follows the window scroll may not be able to move.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const reducedMotion: Guide = {
   slug: "examples/reduced-motion",
   title: "Reduced motion",
@@ -793,6 +823,7 @@ export const scenarioExamples: readonly Guide[] = [
   modalRoutes,
   loadMore,
   liveFeed,
+  virtualizedFeed,
   reducedMotion,
 ].map(withInstall);
 

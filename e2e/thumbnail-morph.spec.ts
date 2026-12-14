@@ -871,6 +871,49 @@ test.describe("thumbnail morph", () => {
     await expect(tile).toBeFocused();
   });
 
+  // MAR-465: the feed mounts only the rows in view. The grid follows the viewer, and a close
+  // whose tile has scrolled away asks the page to bring it back, then lands on it.
+  test("a virtualized feed brings the tile back and the close lands on it", async ({ page }) => {
+    await page.addInitScript(installProbe);
+    await page.setViewportSize({ width: 900, height: 1100 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/docs/examples/virtualized-feed");
+
+    const feed = page.getByTestId("virtualized-feed");
+    const content = page.locator("[data-slot=ombra-content]");
+
+    const tile = (number: number) =>
+      feed.locator(`[data-slot=ombra-trigger]:has(img[alt^="${number}. "])`);
+
+    await tile(1).click();
+    await expect(content).toHaveAttribute("data-phase", "open");
+    await page.keyboard.press("End");
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("1200 / 1200");
+    // The grid behind followed the viewer to the last row.
+    await expect(tile(1200)).toHaveCount(1);
+
+    // Scrolled back to the top, the last row unmounts, so the close has to reveal it again.
+    await feed.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(tile(1200)).toHaveCount(0);
+
+    await page.evaluate(() => window.morphProbe?.record(0));
+    await page.keyboard.press("Escape");
+    await expect(content).toHaveCount(0, { timeout: 8_000 });
+
+    // A morph, not a fade, and its clone ended on the revealed tile.
+    const landing = await page.evaluate(() => window.morphProbe?.landings.at(-1)?.flight);
+
+    expect(landing).toBeDefined();
+    expectSameBox(
+      landing ?? { x: 0, y: 0, width: 0, height: 0 },
+      await boxOf(tile(1200).locator("img")),
+      0.5,
+    );
+    await expect(tile(1200)).toBeFocused();
+  });
+
   test("fades and focuses the nearest thumbnail when the trigger unmounts", async ({ page }) => {
     await openSpike(page, "engine=flip&slow=1");
     await tap(page, triggers(page).first());

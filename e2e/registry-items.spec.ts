@@ -126,11 +126,12 @@ test.describe("registry items", () => {
     }
   });
 
-  // The docs examples draw their icons with lucide-react, and one renders Next.js Image.
+  // The docs examples draw their icons with lucide-react, one renders Next.js Image, and the
+  // virtualized feed renders its rows with TanStack Virtual.
   test("npm dependencies stay Base UI and cn", () => {
     for (const item of registry.items) {
       const allowed = isExample(item)
-        ? ["@base-ui/react", "cn", "lucide-react", "next"]
+        ? ["@base-ui/react", "cn", "lucide-react", "next", "@tanstack/react-virtual"]
         : ["@base-ui/react", "cn"];
 
       for (const dependency of item.dependencies ?? []) {
