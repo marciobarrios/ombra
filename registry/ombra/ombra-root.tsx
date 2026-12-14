@@ -24,6 +24,7 @@ import {
 } from "./gallery-state";
 import type { GalleryAction, GalleryState, Phase } from "./gallery-state";
 import type { OmbraMorphFallback } from "./morph-fallback";
+import type { RevealResult } from "./reveal-wait";
 import type { MorphEngine } from "./types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -74,6 +75,14 @@ export type OmbraRootProps = {
   defaultActiveId?: string | null;
   /** Called when the viewer asks to show another item. A controlled parent may ignore it. */
   onActiveIdChange?: (itemId: string) => void;
+  /**
+   * Brings back an item whose trigger is not mounted, such as a row a virtualized list left
+   * out: scroll the list to it. Called when the active item changes while the viewer is open,
+   * and when it closes. The close then waits a few frames for the trigger to mount and hold
+   * still, or for a returned Promise first, and morphs onto it. Return `false` when the item
+   * cannot be shown, and the close fades at once. A close that waits too long fades too.
+   */
+  revealItem?: (itemId: string) => RevealResult;
 };
 
 /** A trigger's element, and the media a morph flies from. */
@@ -170,6 +179,11 @@ export type OmbraRootContextValue = {
   registerTrigger: (trigger: OmbraTriggerRegistration) => () => void;
   /** The first trigger still on the page for `itemId`, in document order. */
   triggerFor: (itemId: string) => OmbraTriggerSource | null;
+  /**
+   * Calls the consumer's `revealItem` for `itemId` and returns what it answered: `false`
+   * when it threw. Null when the root has no `revealItem`.
+   */
+  revealItem: (itemId: string) => { result: RevealResult } | null;
   /** Registers a slide's element for its item. */
   registerSlide: (slide: OmbraSlideRegistration) => () => void;
   /** The first slide still on the page for `itemId`, in document order. */
@@ -344,6 +358,7 @@ export function OmbraRoot({
   activeId: activeProp,
   defaultActiveId = null,
   onActiveIdChange,
+  revealItem: revealProp,
 }: OmbraRootProps) {
   const [state, send] = useReducerWithBailout(galleryReducer, createGalleryState(defaultActiveId));
   const controlledOpen = openProp !== undefined;
@@ -387,7 +402,14 @@ export function OmbraRoot({
   const driverRef = useRef<OmbraDriver | null>(null);
   const dialogActionsRef = useRef<Dialog.Root.Actions | null>(null);
   const triggers = useRef(new Set<OmbraTriggerRegistration>());
-  const props = useRef({ controlledOpen, controlledActive, onOpenChange, onActiveIdChange });
+
+  const props = useRef({
+    controlledOpen,
+    controlledActive,
+    onOpenChange,
+    onActiveIdChange,
+    revealProp,
+  });
 
   // Unresolved, so an initial or controlled ID still counts before its item registers.
   const requestedRef = useRef(requested);
@@ -395,7 +417,7 @@ export function OmbraRoot({
   // The latest render's values, for callbacks and effects. An insertion effect runs before
   // every layout effect in the tree, so the viewer's effects never read the previous commit.
   useInsertionEffect(() => {
-    props.current = { controlledOpen, controlledActive, onOpenChange, onActiveIdChange };
+    props.current = { controlledOpen, controlledActive, onOpenChange, onActiveIdChange, revealProp };
     phaseRef.current = state.phase;
     activeRef.current = activeId;
     requestedRef.current = requested;
@@ -491,6 +513,28 @@ export function OmbraRoot({
 
     return first && sourceOf(first);
   }, []);
+
+  const revealItem = useCallback(
+    (itemId: string): { result: RevealResult } | null => {
+      const reveal = props.current.revealProp;
+
+      if (!reveal) return null;
+
+      try {
+        const result = reveal(itemId);
+
+        // The viewer only waits on it; a rejection is the consumer's to report.
+        if (result instanceof Promise) result.catch(() => undefined);
+
+        return { result };
+      } catch (error) {
+        warnOnce(`reveal:${String(error)}`, `revealItem threw for "${itemId}": ${String(error)}`);
+
+        return { result: false };
+      }
+    },
+    [warnOnce],
+  );
 
   const slideParts = useRef(new Set<OmbraSlideRegistration>());
   const mediaParts = useRef(new Set<OmbraMediaSource>());
@@ -849,6 +893,14 @@ export function OmbraRoot({
     warnOnce(`unmatched:${activeProp}`, `activeId "${activeProp}" matches no registered item.`);
   }, [state.itemIds, activeProp, controlledActive, seen, warnOnce]);
 
+  // The page behind follows the viewer: an active item with no trigger mounted, such as a row a
+  // virtualized list left out, asks the consumer to bring it back, so a close finds it in place.
+  useLayoutEffect(() => {
+    if (state.phase !== "open" || activeId === null || triggerFor(activeId)) return;
+
+    revealItem(activeId);
+  }, [state.phase, activeId, triggerFor, revealItem]);
+
   // Checked once, against the first items that register.
   const defaultChecked = useRef(false);
 
@@ -881,6 +933,7 @@ export function OmbraRoot({
       registerItem,
       registerTrigger,
       triggerFor,
+      revealItem,
       registerSlide,
       slideFor,
       slideItem,
@@ -912,6 +965,7 @@ export function OmbraRoot({
       registerItem,
       registerTrigger,
       triggerFor,
+      revealItem,
       registerSlide,
       slideFor,
       slideItem,

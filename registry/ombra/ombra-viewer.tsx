@@ -75,6 +75,8 @@ import type { Flight } from "./morph";
 import { navigateTo, stepFrom, viewerShortcut } from "./ombra-controls";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraMediaSource } from "./ombra-root";
+import { revealAnswer, revealStep, startRevealWait } from "./reveal-wait";
+import type { RevealResult } from "./reveal-wait";
 import { MORPH_SPRING, normalizeVelocity, springCurve } from "./spring";
 import type { Box, FlipPose, FrameSample, MorphEngine, MorphKind } from "./types";
 import { motionDuration } from "./types";
@@ -89,6 +91,9 @@ import type { PinchOut, ZoomLimit } from "./use-zoom";
 // would keep the page locked and read a swipe as a reversal, so a close ends here.
 const ARRIVED_PX = 1.5;
 const FADED_OPACITY = 0.02;
+
+/** What a close leaves from, read when it starts: a wait for the trigger keeps it. */
+type CloseStart = { flick: number; pull: number; scrimFrom: number; popupFrom: number };
 
 /** The rest of an opening morph, running on the real photo after a swipe took over. */
 type HeroMorph = { index: number; hero: HTMLElement; animations: Animation[] };
@@ -835,12 +840,7 @@ export function useOmbraViewer() {
       restoreVisibility();
 
       const itemIndex = indexRef.current;
-      const item = mediaAt(itemIndex);
-      const trigger = triggerAt(itemIndex);
-      const thumb = thumbAt(itemIndex);
-      // A trigger that unmounted, or one a scroll container still clips after
-      // revealing it, has no box to land on. Fade instead of flying somewhere wrong.
-      const revealed = item && thumb && isRendered(trigger) ? revealElement(trigger) : "hidden";
+      const itemId = idsRef.current[itemIndex];
       const flick = flickRef.current;
 
       flickRef.current = 0;
@@ -851,8 +851,95 @@ export function useOmbraViewer() {
 
       // Read before the pull is cleared. A close that cuts an opening short leaves
       // from the scrim and chrome it reached instead of jumping to full strength.
-      const scrimFrom = opacityOf(backdropRef.current);
-      const popupFrom = opacityOf(popupRef.current);
+      const start: CloseStart = {
+        flick,
+        pull,
+        scrimFrom: opacityOf(backdropRef.current),
+        popupFrom: opacityOf(popupRef.current),
+      };
+
+      // A trigger a virtualized list left out can come back: ask the consumer for it. A
+      // fade has no box to wait for, but focus still returns to the trigger if it arrives.
+      const reveal =
+        itemId !== undefined && !rootRef.current.triggerFor(itemId)
+          ? rootRef.current.revealItem(itemId)
+          : null;
+
+      if (!reveal || driverRef.current === "fade") {
+        closeFrom(itemIndex, start, false);
+
+        return;
+      }
+
+      const answer = revealAnswer(reveal.result);
+
+      if (answer === "refused") {
+        closeFrom(itemIndex, start, true);
+
+        return;
+      }
+
+      // The sheet keeps the pose a pull released it at while the trigger comes in.
+      document.documentElement.style.setProperty("--ombra-pull-live", "0");
+      holdPulledSheet(pull);
+      waitForTrigger(itemIndex, answer, reveal.result, start);
+    }
+
+    /** Waits, frame by frame, for a revealed trigger to mount and hold still, then closes. */
+    function waitForTrigger(
+      itemIndex: number,
+      answer: "answered" | "pending",
+      result: RevealResult,
+      start: CloseStart,
+    ) {
+      const began = performance.now();
+      let wait = startRevealWait(answer);
+      let rejected = false;
+
+      if (result instanceof Promise) {
+        result.then(
+          () => {
+            wait = { ...wait, answered: true };
+          },
+          () => {
+            rejected = true;
+          },
+        );
+      }
+
+      const frame = () => {
+        if (!alive || tokenRef.current !== token) return;
+
+        const trigger = triggerAt(itemIndex);
+        const thumb = thumbAt(itemIndex);
+        const box = thumb && isRendered(trigger) ? screenBox(thumb) : null;
+        const step = revealStep(wait, { elapsed: performance.now() - began, box });
+
+        wait = step.wait;
+
+        if (!rejected && step.verdict === "wait") {
+          requestAnimationFrame(frame);
+
+          return;
+        }
+
+        closeFrom(itemIndex, start, rejected || step.verdict === "fade");
+      };
+
+      requestAnimationFrame(frame);
+    }
+
+    /** The close itself: a morph onto the trigger when it has a box to land on, else a fade. */
+    function closeFrom(itemIndex: number, start: CloseStart, fade: boolean) {
+      const { flick, pull, scrimFrom, popupFrom } = start;
+      const item = mediaAt(itemIndex);
+      const trigger = triggerAt(itemIndex);
+      const thumb = thumbAt(itemIndex);
+
+      // A trigger that unmounted, or one a scroll container still clips after
+      // revealing it, has no box to land on. Fade instead of flying somewhere wrong.
+      const revealed =
+        !fade && item && thumb && isRendered(trigger) ? revealElement(trigger) : "hidden";
 
       if (driverRef.current === "fade" || revealed === "hidden" || !item || !thumb) {
         const fadeDuration = motionDuration(200, slowRef.current, reducedRef.current);
@@ -899,6 +986,8 @@ export function useOmbraViewer() {
       const pulledBox = slide ? shownBox(item, slide) : null;
 
       document.documentElement.style.setProperty("--ombra-pull-live", "0");
+      // A wait for the trigger held the pulled pose on the sheet. Measure the rest without it.
+      clearSheetHold();
 
       const home = slide ? restingBox(item, slide) : flightRef.current?.home;
 
