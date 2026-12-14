@@ -839,8 +839,7 @@ export function useOmbraViewer() {
     function runClose() {
       restoreVisibility();
 
-      const itemIndex = indexRef.current;
-      const itemId = idsRef.current[itemIndex];
+      const itemId = idsRef.current[indexRef.current];
       const flick = flickRef.current;
 
       flickRef.current = 0;
@@ -866,7 +865,7 @@ export function useOmbraViewer() {
           : null;
 
       if (!reveal || driverRef.current === "fade") {
-        closeFrom(itemIndex, start, false);
+        closeFrom(itemId, start, false);
 
         return;
       }
@@ -874,20 +873,23 @@ export function useOmbraViewer() {
       const answer = revealAnswer(reveal.result);
 
       if (answer === "refused") {
-        closeFrom(itemIndex, start, true);
+        closeFrom(itemId, start, true);
 
         return;
       }
 
-      // The sheet keeps the pose a pull released it at while the trigger comes in.
-      document.documentElement.style.setProperty("--ombra-pull-live", "0");
+      // The sheet and scrim keep the pose a pull released them at while the trigger comes
+      // in: the pull hook clears its variable once the viewer stops taking pulls.
       holdPulledSheet(pull);
-      waitForTrigger(itemIndex, answer, reveal.result, start);
+
+      if (backdropRef.current) backdropRef.current.style.opacity = String(start.scrimFrom);
+
+      waitForTrigger(itemId, answer, reveal.result, start);
     }
 
     /** Waits, frame by frame, for a revealed trigger to mount and hold still, then closes. */
     function waitForTrigger(
-      itemIndex: number,
+      itemId: string,
       answer: "answered" | "pending",
       result: RevealResult,
       start: CloseStart,
@@ -910,9 +912,8 @@ export function useOmbraViewer() {
       const frame = () => {
         if (!alive || tokenRef.current !== token) return;
 
-        const trigger = triggerAt(itemIndex);
-        const thumb = thumbAt(itemIndex);
-        const box = thumb && isRendered(trigger) ? screenBox(thumb) : null;
+        const source = rootRef.current.triggerFor(itemId);
+        const box = source?.media && isRendered(source.element) ? screenBox(source.media) : null;
         const step = revealStep(wait, { elapsed: performance.now() - began, box });
 
         wait = step.wait;
@@ -923,15 +924,19 @@ export function useOmbraViewer() {
           return;
         }
 
-        closeFrom(itemIndex, start, rejected || step.verdict === "fade");
+        closeFrom(itemId, start, rejected || step.verdict === "fade");
       };
 
       requestAnimationFrame(frame);
     }
 
-    /** The close itself: a morph onto the trigger when it has a box to land on, else a fade. */
-    function closeFrom(itemIndex: number, start: CloseStart, fade: boolean) {
+    /**
+     * The close itself: a morph onto the trigger when it has a box to land on, else a fade.
+     * Found by ID, since the collection may have changed while the close waited.
+     */
+    function closeFrom(itemId: string | undefined, start: CloseStart, fade: boolean) {
       const { flick, pull, scrimFrom, popupFrom } = start;
+      const itemIndex = itemId === undefined ? -1 : idsRef.current.indexOf(itemId);
       const item = mediaAt(itemIndex);
       const trigger = triggerAt(itemIndex);
       const thumb = thumbAt(itemIndex);
