@@ -51,7 +51,7 @@ import type {
   useOmbraGalleryItems,
 } from "${ombra}/ombra-gallery";
 import type { OmbraMosaicProps } from "${ombra}/ombra-mosaic";
-import type { OmbraRootProps, useOmbraState } from "${ombra}/ombra-root";
+import type { OmbraRootProps, useOmbraPayload, useOmbraState } from "${ombra}/ombra-root";
 import type { OmbraMediaProps, OmbraSlideProps, OmbraSlidesProps } from "${ombra}/ombra-slides";
 import type { OmbraTriggerProps } from "${ombra}/ombra-trigger";
 import type { OmbraVideoProps } from "${ombra}/ombra-video";
@@ -102,6 +102,7 @@ export type Referenced = [
   OmbraMosaicProps,
   OmbraRootProps,
   typeof useOmbraState,
+  typeof useOmbraPayload,
   OmbraMediaProps,
   OmbraSlideProps,
   OmbraSlidesProps,

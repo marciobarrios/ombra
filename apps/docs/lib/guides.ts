@@ -782,6 +782,36 @@ const virtualizedFeed: Guide = {
   ],
 };
 
+const messageGalleries: Guide = {
+  slug: "examples/message-galleries",
+  title: "Message galleries",
+  description:
+    "A chat of 200 messages with one root. Each photo carries its message as the payload, so the viewer moves through that message's photos only.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "message-galleries.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Each `OmbraTrigger` passes its message's ID as `payload`. `itemIds` is a function of that payload, so the root builds the pressed message's collection, and the counter and the arrows stay inside it.",
+            "The viewer reads the payload with `useOmbraPayload()` and renders that message's slides. The payload stays after the close, so the closing morph and Forward keep the same message.",
+            "Item IDs are unique across the whole chat: a photo sent twice gets an ID per message.",
+            "Triggers read none of the viewer's state, so opening, swiping and closing never render a message bubble again. A chat of thousands of messages costs no more while the viewer is open.",
+            "`OmbraHistory` gives the open viewer a history entry: Back closes it onto the photo's bubble. For a deep link, pass the message that holds the linked photo as `defaultPayload`.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const reducedMotion: Guide = {
   slug: "examples/reduced-motion",
   title: "Reduced motion",
@@ -824,6 +854,7 @@ export const scenarioExamples: readonly Guide[] = [
   loadMore,
   liveFeed,
   virtualizedFeed,
+  messageGalleries,
   reducedMotion,
 ].map(withInstall);
 

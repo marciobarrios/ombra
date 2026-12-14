@@ -13,6 +13,7 @@ import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
 import { Listing } from "../../../../examples/listing";
 import { LiveFeed } from "../../../../examples/live-feed";
+import { MessageGalleries } from "../../../../examples/message-galleries";
 import { LoadMore } from "../../../../examples/load-more";
 import { MinimalLightbox } from "../../../../examples/minimal-lightbox";
 import { OutsideControls } from "../../../../examples/outside-controls";
@@ -69,6 +70,7 @@ const demos = new Map<string, ComponentType>([
   ["load-more", LoadMore],
   ["live-feed", LiveFeed],
   ["virtualized-feed", VirtualizedFeed],
+  ["message-galleries", MessageGalleries],
   ["reduced-motion", ReducedMotion],
   ["product-gallery", ProductGallery],
   ["chat-attachments", ChatAttachments],
