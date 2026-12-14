@@ -189,7 +189,7 @@ export const behaviour: Guide = {
   slug: "behaviour",
   title: "Behaviour notes",
   description:
-    "How the morph engines differ, what the trigger image needs, the accessibility you supply, the keyboard shortcuts, the gestures, and browser support.",
+    "How the morph engines differ, what the trigger image needs, the accessibility you supply, the keyboard shortcuts, the gestures, print and small screens, and browser support.",
   sections: [
     {
       id: "morph-engines",
@@ -319,6 +319,20 @@ export const behaviour: Guide = {
         {
           kind: "text",
           text: "One gesture owns the photo at a time: a pinch never scales a photo that is being pulled, and a pull ignores a second finger once it starts. A vertical drag during a `flip` or `fade` opening cuts it and closes from where the photo is; during a `vt` opening, a press closes the viewer as a press outside it. A trackpad swipe that closes the viewer does not scroll the page with the momentum that follows.",
+        },
+      ],
+    },
+    {
+      id: "print-and-small-screens",
+      title: "Print and small screens",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "**Print** prints the page, not the viewer. `OmbraBackdrop`, `OmbraContent` and the morph's flying copy are hidden in print, so the page behind the viewer prints as it would with the viewer closed, rather than a fixed viewer repeated over every sheet. The viewer stays open on screen. To print a photo on its own, link to its file.",
+            "**Narrow screens.** The photo fits the space the chrome leaves, at any width, and the controls keep their 44px targets inside the viewport down to 280px wide.",
+            "**Short screens.** Below 30rem (480px) of height, such as a phone held sideways, `OmbraGallery` hides its thumbnail strip so the photo keeps the height. Previous, next, the keyboard and a swipe still move between photos.",
+          ],
         },
       ],
     },

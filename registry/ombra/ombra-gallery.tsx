@@ -395,9 +395,15 @@ function GalleryParts({
 
             <OmbraChrome>
               <footer className="pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-                <OmbraCaption className="mb-3">{active?.caption}</OmbraCaption>
+                <OmbraCaption className="mb-3 [@media(max-height:30rem)]:mb-0">
+                  {active?.caption}
+                </OmbraCaption>
                 {thumbnails && (
-                  <OmbraThumbnails aria-label="Thumbnails">
+                  // A short landscape phone needs the height for the photo; the arrows still navigate.
+                  <OmbraThumbnails
+                    aria-label="Thumbnails"
+                    className="[@media(max-height:30rem)]:hidden"
+                  >
                     {items.map((item) => (
                       <OmbraThumbnail key={item.id} itemId={item.id} aria-label={item.alt}>
                         {/* The grid's source, so the strip costs no extra request. */}

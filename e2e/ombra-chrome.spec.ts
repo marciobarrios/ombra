@@ -142,6 +142,44 @@ test("safe-area padding clears the thumbnail strip", async ({ page }) => {
   });
 });
 
+// MAR-392: a short landscape phone drops the strip so the photo keeps its height, and a
+// print hides the viewer so the page behind it prints.
+test("a short screen keeps the controls in reach, and a print shows the page", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 280 });
+  await openGallery(page);
+
+  for (const name of ["Close", "Previous photo", "Next photo", "Zoom in"]) {
+    const box = await boxOf(page.getByRole("button", { name, exact: true }));
+
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(640);
+    expect(box.y + box.height).toBeLessThanOrEqual(280);
+  }
+
+  await expect(page.locator("[data-slot=ombra-thumbnails]")).toBeHidden();
+  expect((await boxOf(page.locator("[data-slot=ombra-track]"))).height).toBeGreaterThan(150);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(viewer(page)).toBeHidden();
+  await expect(page.locator("[data-slot=ombra-backdrop]")).toBeHidden();
+
+  await page.emulateMedia({ media: "screen" });
+  await expect(viewer(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(viewer(page)).toHaveCount(0);
+  // The scroll lock's inline styles are gone, so the page scrolls again.
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        document.documentElement.style.overflowY,
+        document.body.style.overflowY,
+        document.body.style.position,
+      ]),
+    )
+    .toEqual(["", "", ""]);
+});
+
 test("a long caption is cut inside a stable box and a node stays the description", async ({
   page,
 }) => {
