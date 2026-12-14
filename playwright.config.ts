@@ -26,9 +26,9 @@ export default defineConfig({
     command: "pnpm --filter docs start",
     url: `http://127.0.0.1:${port}`,
     env: { PORT: String(port) },
-    // Playwright starts its own server. A server already on the port fails the run instead of
-    // being tested, unless E2E_REUSE_SERVER=1 says it is this checkout's own `pnpm start`.
-    reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
+    // Playwright always starts its own server. A server already on the port fails the run instead
+    // of being tested, because it may belong to another checkout.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [

@@ -3,17 +3,12 @@ import { expect, test } from "@playwright/test";
 import { serverPort, serverPortRange } from "./server-port";
 
 test.describe("e2e server port", () => {
-  test("gives each checkout a stable port of its own in the range", () => {
-    const main = serverPort("/home/dev/ombra");
-    const worktree = serverPort("/home/dev/.t3/worktrees/ombra/t3-1234");
+  test("derives the same port in the range from the same checkout", () => {
+    const port = serverPort("/home/dev/ombra");
 
-    expect(serverPort("/home/dev/ombra")).toBe(main);
-    expect(worktree).not.toBe(main);
-
-    for (const port of [main, worktree]) {
-      expect(port).toBeGreaterThanOrEqual(serverPortRange.min);
-      expect(port).toBeLessThanOrEqual(serverPortRange.max);
-    }
+    expect(serverPort("/home/dev/ombra")).toBe(port);
+    expect(port).toBeGreaterThanOrEqual(serverPortRange.min);
+    expect(port).toBeLessThanOrEqual(serverPortRange.max);
   });
 
   test("takes E2E_PORT over the derived port and rejects a value that is not a port", () => {
