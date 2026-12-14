@@ -231,12 +231,17 @@ test.describe("spike navigation", () => {
     await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
 
     // A script scroll, which moves no active item, to the end at one and a half slides a
-    // frame: about 30,000 px/s on a phone, faster than a real fling.
+    // frame: about 30,000 px/s on a phone, faster than a real fling. It jumps most of the way
+    // at once and flings the last 60 slides. Headless WebKit on Linux spends 60 to 300 ms
+    // painting each frame on a busy CI runner, so 200 frames over all 300 slides could outlast
+    // the test's 30 s (MAR-577). The jump is a scroll like any other, and its frame is checked.
     const fling = await track.evaluate(async (node) => {
       const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
-      const step = 1.5 * Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
+      const pitch = Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
+      const step = 1.5 * pitch;
       const end = node.scrollWidth - node.clientWidth;
       let missing = 0;
+      let jumped = false;
 
       node.style.scrollSnapType = "none";
 
@@ -259,7 +264,8 @@ test.describe("spike navigation", () => {
             return;
           }
 
-          node.scrollLeft = Math.min(end, node.scrollLeft + step);
+          node.scrollLeft = jumped ? Math.min(end, node.scrollLeft + step) : end - 60 * pitch;
+          jumped = true;
           requestAnimationFrame(frame);
         };
 
