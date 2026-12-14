@@ -117,9 +117,18 @@ test.describe("OmbraTrigger", () => {
     // By test id: the open viewer hides the sheet from the accessibility tree.
     const inner = page.getByTestId("photo-sheet").locator("[data-slot=ombra-trigger]").first();
 
+    // Base UI locks with overflow on <html> or <body>; its attribute shows only with inset scrollbars.
+    const locked = () =>
+      page.evaluate(() =>
+        [document.documentElement, document.body].some((node) =>
+          /hidden|clip/.test(getComputedStyle(node).overflowY),
+        ),
+      );
+
     await opener.click();
     await inner.click();
     await expect(photos.getByRole("button", { name: "Close sheet photos" })).toBeFocused();
+    await expect.poll(locked).toBe(true);
     // The viewer covers the sheet: a point on the sheet's trigger hits the viewer.
     expect(
       await inner.evaluate((node) => {
@@ -144,7 +153,7 @@ test.describe("OmbraTrigger", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(opener).toBeFocused();
-    await expect(page.locator("html")).not.toHaveAttribute("data-base-ui-scroll-locked");
+    await expect.poll(locked).toBe(false);
     expect(errors).toEqual([]);
   });
 });
