@@ -66,8 +66,8 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 33,155 bytes, so the
-        enforced ceiling is 34 KB (34 × 1024 bytes). 1,661 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 33,261 bytes, so the
+        enforced ceiling is 34 KB (34 × 1024 bytes). 1,555 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
@@ -91,6 +91,8 @@ export default function PerformancePage() {
         empty slide, added 22. Keeping a swipe the track has not reported yet from a parent&apos;s
         late answer added 33, and hiding the viewer in print and the gallery&apos;s strip on short
         screens 44, and moving a landed clone with a scroll or resize while the photo decodes 12.
+        Updating the hooks&apos; latest values after render rather than during it, so a Next.js
+        app&apos;s React Compiler lint rules pass, added 106.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
