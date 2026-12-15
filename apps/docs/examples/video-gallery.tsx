@@ -2,7 +2,10 @@ import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 import type { OmbraGalleryItem } from "@/components/ombra/ombra-gallery";
 
 /** A video item: its poster is the thumbnail and the image the morph flies. */
-function film(name: string, details: Pick<OmbraGalleryItem, "id" | "alt" | "caption" | "frame">) {
+function film(
+  name: string,
+  details: Pick<OmbraGalleryItem, "id" | "alt" | "caption" | "frame" | "duration">,
+) {
   const base = `/videos/${name}`;
 
   return {
@@ -37,6 +40,7 @@ const items: readonly OmbraGalleryItem[] = [
     alt: "A girl leaps from a ruined wall as a dragon swoops past",
     caption: "Sintel, the chase over the rooftops.",
     frame: "16 / 9",
+    duration: 7,
   }),
   photo("02", {
     id: "ridge",
@@ -51,6 +55,7 @@ const items: readonly OmbraGalleryItem[] = [
     alt: "Wind moving over empty desert dunes",
     caption: "Sintel, crossing the desert.",
     frame: "4 / 3",
+    duration: 9,
   }),
   photo("03", {
     id: "forest",
