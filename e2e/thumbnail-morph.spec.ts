@@ -642,6 +642,58 @@ test.describe("thumbnail morph", () => {
     await expect(viewer(page)).toHaveCount(0);
   });
 
+  // MAR-598: the morph reads the thumbnail's `object-position`, so an off-centre crop shows
+  // the same pixels on the first frame of the open and the last of the close.
+  test("opens from and closes onto an off-centre crop", async ({ page }) => {
+    await openSpike(page, "engine=flip&slow=1");
+
+    const image = thumbImage(page, 0);
+
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate((element) => {
+      // The spike's tiles share their photo's ratio. A shorter box crops the photo.
+      element.style.height = "60%";
+      element.style.objectPosition = "right bottom";
+    });
+
+    const thumb = await boxOf(image);
+    const before = await page.screenshot({ clip: thumb });
+
+    const opening = page.evaluate(() => window.morphProbe?.pauseFlight("start"));
+
+    await tap(page, triggers(page).first());
+    await opening;
+
+    expectSameBox(await boxOf(page.locator(flightSelector)), thumb, 0.5);
+    expect(await differingShare(page, before, await page.screenshot({ clip: thumb }))).toBeLessThan(
+      MAX_DIFFERING_SHARE,
+    );
+
+    await page.evaluate(() => {
+      window.morphProbe?.resume("start");
+    });
+    await waitOpen(page);
+    await page.evaluate(() => {
+      window.morphProbe?.freezeFrames();
+    });
+
+    const closing = page.evaluate(() => window.morphProbe?.pauseFlight("end"));
+
+    await page.keyboard.press("Escape");
+    await closing;
+
+    expectSameBox(await boxOf(page.locator(flightSelector)), thumb, 0.5);
+    expect(await differingShare(page, before, await page.screenshot({ clip: thumb }))).toBeLessThan(
+      MAX_DIFFERING_SHARE,
+    );
+
+    await page.evaluate(() => {
+      window.morphProbe?.resume("end");
+      window.morphProbe?.thawFrames();
+    });
+    await expect(viewer(page)).toHaveCount(0);
+  });
+
   for (const engine of ["flip", "vt"] as const) {
     test(`fades when a scroll container clips the thumbnail: ${engine}`, async ({ page }) => {
       await openSpike(page, `engine=${engine}&slow=1`);

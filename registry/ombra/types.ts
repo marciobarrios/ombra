@@ -43,9 +43,24 @@ export type Box = {
   angle?: number;
 };
 
+/** What a cover fit cuts off each side of a photo, as a share of the photo's width or height. */
 export type Crop = {
-  inline: number;
-  block: number;
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+
+/** One axis of an `object-position`: a share of the free space plus an offset in pixels. */
+export type PositionAxis = {
+  share: number;
+  px: number;
+};
+
+/** A computed `object-position`, as `parseObjectPosition` reads it. */
+export type ObjectPosition = {
+  x: PositionAxis;
+  y: PositionAxis;
 };
 
 export type FlipPose = {

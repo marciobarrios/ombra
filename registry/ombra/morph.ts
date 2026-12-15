@@ -1,5 +1,5 @@
-import { matrixAngle, placement } from "./geometry";
-import type { Box, FlipPose, MorphEngine } from "./types";
+import { clipInset, cropShift, matrixAngle, placement } from "./geometry";
+import type { Box, Crop, FlipPose, MorphEngine } from "./types";
 
 export const MORPH_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
@@ -18,8 +18,11 @@ export type Flight = {
   cover: HTMLCanvasElement | null;
   /** The clip box's animation. The image's runs beside it on the same timing. */
   animation: Animation | null;
-  /** The flight as `transform` and `clip-path` keyframes, for a hand-off onto the real photo. */
-  keyframes: Keyframe[];
+  /**
+   * The flight as `transform` and `clip-path` keyframes, for a hand-off onto the real photo.
+   * Built only when one happens, so a morph's first frame does not sample the path twice.
+   */
+  keyframes: () => Keyframe[];
   home: Box;
   destroy: () => void;
   hold: () => FlipPose;
@@ -34,18 +37,21 @@ export type Flight = {
 };
 
 /**
- * A pose as numbers: the image's translate, turn in degrees and uniform scale from its home
- * box, and the symmetric crop as a share of each side. The turn sits between the translate
- * and the scale, so the crop and the corners stay in the photo's own frame.
+ * A pose as numbers: how far the visible box's centre moves from the home box's centre, the
+ * turn in degrees, the uniform scale, and the crop as a share of each side. The turn sits
+ * between the translate and the scale, so the crop and the corners stay in the photo's own
+ * frame. An off-centre crop (MAR-598) puts the visible centre off the photo's, so reading a
+ * pose's translate needs the home box's size.
  */
 type PoseParts = {
   x: number;
   y: number;
   angle: number;
   scale: number;
-  inline: number;
-  block: number;
+  crop: Crop;
 };
+
+type Size = Pick<Box, "width" | "height">;
 
 // The photo's corner radius on screen, at rest and on the thumbnail alike.
 const FLIGHT_RADIUS = 6;
@@ -64,28 +70,34 @@ export function readPose(element: HTMLElement): FlipPose {
   };
 }
 
-function partsOf(pose: FlipPose): PoseParts {
-  const matrix = new DOMMatrixReadOnly(pose.transform);
-  const inset = /inset\(([\d.]+)%(?: ([\d.]+)%)?/.exec(pose.clipPath);
-  const block = Number.parseFloat(inset?.[1] ?? "0") / 100;
-  const inline = Number.parseFloat(inset?.[2] ?? inset?.[1] ?? "0") / 100;
+/** An `inset()`'s one to four percentages, as CSS's shorthand spreads them over the sides. */
+function insetCrop(clipPath: string): Crop {
+  const sides = [...clipPath.replace(/round.*/, "").matchAll(/(-?[\d.]+(?:e[+-]?\d+)?)%/gi)].map(
+    (match) => Number(match[1]) / 100,
+  );
 
-  return {
-    x: matrix.e,
-    y: matrix.f,
-    angle: matrixAngle(matrix),
-    scale: Math.hypot(matrix.a, matrix.b),
-    inline,
-    block,
-  };
+  const [top = 0, right = top, bottom = top, left = right] = sides;
+
+  return { top, right, bottom, left };
 }
 
-function poseOf(parts: PoseParts): FlipPose {
+function partsOf(pose: FlipPose, home: Size): PoseParts {
+  const matrix = new DOMMatrixReadOnly(pose.transform);
+  const crop = insetCrop(pose.clipPath);
+  const angle = matrixAngle(matrix);
+  const scale = Math.hypot(matrix.a, matrix.b);
+  const shift = cropShift(crop, home, angle, scale);
+
+  return { x: matrix.e + shift.x, y: matrix.f + shift.y, angle, scale, crop };
+}
+
+function poseOf(parts: PoseParts, home: Size): FlipPose {
   const scale = Math.abs(parts.scale) > 0.0001 ? parts.scale : 1;
+  const shift = cropShift(parts.crop, home, parts.angle, scale);
 
   return {
-    transform: placement(parts.x, parts.y, parts.angle, scale),
-    clipPath: `inset(${parts.block * 100}% ${parts.inline * 100}% round ${FLIGHT_RADIUS / scale}px)`,
+    transform: placement(parts.x - shift.x, parts.y - shift.y, parts.angle, scale),
+    clipPath: clipInset(parts.crop, FLIGHT_RADIUS / scale),
   };
 }
 
@@ -98,21 +110,32 @@ function between(from: PoseParts, to: PoseParts, progress: number): PoseParts {
   const lerp = (a: number, b: number) => a + (b - a) * progress;
   const scale = lerp(from.scale, to.scale);
 
-  const crop = (start: number, end: number) => {
-    const visible = lerp(from.scale * visibleShare(start), to.scale * visibleShare(end));
+  // The visible size moves in a straight line, and the difference between the two sides' cuts
+  // moves from one end's to the other's, so an off-centre crop at either end lands exactly.
+  const axis = (start: [number, number], end: [number, number]): [number, number] => {
+    const startHidden = start[0] + start[1];
+    const endHidden = end[0] + end[1];
+    const visible = lerp(from.scale * (1 - startHidden), to.scale * (1 - endHidden));
 
-    if (Math.abs(scale) < 0.0001) return lerp(start, end);
+    const hidden =
+      Math.abs(scale) < 0.0001
+        ? lerp(startHidden, endHidden)
+        : Math.min(1 - MIN_VISIBLE, Math.max(0, 1 - visible / scale));
 
-    return Math.min(0.495, Math.max(0, (1 - visible / scale) / 2));
+    const shift = lerp(start[0] - start[1], end[0] - end[1]);
+
+    return [(hidden + shift) / 2, (hidden - shift) / 2];
   };
+
+  const [left, right] = axis([from.crop.left, from.crop.right], [to.crop.left, to.crop.right]);
+  const [top, bottom] = axis([from.crop.top, from.crop.bottom], [to.crop.top, to.crop.bottom]);
 
   return {
     x: lerp(from.x, to.x),
     y: lerp(from.y, to.y),
     angle: lerp(from.angle, to.angle),
     scale,
-    inline: crop(from.inline, to.inline),
-    block: crop(from.block, to.block),
+    crop: { top, right, bottom, left },
   };
 }
 
@@ -121,14 +144,14 @@ function between(from: PoseParts, to: PoseParts, progress: number): PoseParts {
  * real photo when it takes over from a clone or a view transition. Sampled, because
  * a two-frame `inset()` would follow the crop and leave the clone's path.
  */
-export function flightKeyframes(fromPose: FlipPose, toPose: FlipPose): Keyframe[] {
-  const from = partsOf(fromPose);
-  const to = partsOf(toPose);
+export function flightKeyframes(fromPose: FlipPose, toPose: FlipPose, home: Size): Keyframe[] {
+  const from = partsOf(fromPose, home);
+  const to = partsOf(toPose, home);
   const frames: Keyframe[] = [];
 
   for (let sample = 0; sample <= FLIGHT_SAMPLES; sample += 1) {
     const offset = sample / FLIGHT_SAMPLES;
-    const pose = poseOf(between(from, to, offset));
+    const pose = poseOf(between(from, to, offset), home);
 
     frames.push({ offset, transform: pose.transform, clipPath: pose.clipPath });
   }
@@ -136,20 +159,39 @@ export function flightKeyframes(fromPose: FlipPose, toPose: FlipPose): Keyframe[
   return frames;
 }
 
-/** The visible share of each axis. Kept above zero so the counter-scale stays finite. */
-function visibleShare(crop: number): number {
-  return Math.max(0.01, 1 - crop * 2);
+// The least share of an axis a crop leaves, so the counter-scale stays finite.
+const MIN_VISIBLE = 0.01;
+
+/** The visible share of each axis. */
+function visibleShares(crop: Crop) {
+  return {
+    width: Math.max(MIN_VISIBLE, 1 - crop.left - crop.right),
+    height: Math.max(MIN_VISIBLE, 1 - crop.top - crop.bottom),
+  };
 }
 
 function clipTransform(parts: PoseParts): string {
-  const width = parts.scale * visibleShare(parts.inline);
-  const height = parts.scale * visibleShare(parts.block);
+  const visible = visibleShares(parts.crop);
 
-  return placement(parts.x, parts.y, parts.angle, `${width}, ${height}`);
+  return placement(
+    parts.x,
+    parts.y,
+    parts.angle,
+    `${parts.scale * visible.width}, ${parts.scale * visible.height}`,
+  );
 }
 
-function imageTransform(parts: PoseParts): string {
-  return `scale(${1 / visibleShare(parts.inline)}, ${1 / visibleShare(parts.block)})`;
+/**
+ * The image inside the clip box, scaled up so the visible share fills it, and moved so an
+ * off-centre crop's visible part sits in the middle.
+ */
+function imageTransform(parts: PoseParts, home: Size): string {
+  const visible = visibleShares(parts.crop);
+  const offset = cropShift(parts.crop, home);
+
+  return `translate(${-offset.x / visible.width}px, ${-offset.y / visible.height}px) scale(${
+    1 / visible.width
+  }, ${1 / visible.height})`;
 }
 
 /**
@@ -158,35 +200,52 @@ function imageTransform(parts: PoseParts): string {
  * when the clone is removed. Dividing by each axis keeps 6px on screen all the way.
  */
 function clipRadius(parts: PoseParts): string {
-  const width = Math.abs(parts.scale * visibleShare(parts.inline)) || 1;
-  const height = Math.abs(parts.scale * visibleShare(parts.block)) || 1;
+  const visible = visibleShares(parts.crop);
+  const width = Math.abs(parts.scale * visible.width) || 1;
+  const height = Math.abs(parts.scale * visible.height) || 1;
 
   return `${FLIGHT_RADIUS / width}px / ${FLIGHT_RADIUS / height}px`;
 }
 
-function placeFlight(flight: Pick<Flight, "element" | "image" | "cover">, parts: PoseParts) {
+function placeFlight(
+  flight: Pick<Flight, "element" | "image" | "cover" | "home">,
+  parts: PoseParts,
+) {
   flight.element.style.transform = clipTransform(parts);
   flight.element.style.borderRadius = clipRadius(parts);
-  flight.image.style.transform = imageTransform(parts);
+  flight.image.style.transform = imageTransform(parts, flight.home);
 
-  if (flight.cover) flight.cover.style.transform = imageTransform(parts);
+  if (flight.cover) flight.cover.style.transform = imageTransform(parts, flight.home);
+}
+
+/** One axis's crop from the image's scale and shift: the hidden share, split by the shift. */
+function cropFromImage(scale: number, shift: number, size: number): [number, number] {
+  const visible = scale > 0 ? 1 / scale : 1;
+  const hidden = 1 - visible;
+  // The shift is the visible centre's offset, `size * (before - after) / 2`, over `visible`.
+  const difference = size > 0 ? (-2 * shift * visible) / size : 0;
+
+  return [(hidden + difference) / 2, (hidden - difference) / 2];
 }
 
 /** The pose on screen now, read back from the clip box and the image. */
-function livePose(flight: Pick<Flight, "element" | "image">): FlipPose {
+function livePose(flight: Pick<Flight, "element" | "image" | "home">): FlipPose {
   const clip = computedMatrix(getComputedStyle(flight.element));
   const image = computedMatrix(getComputedStyle(flight.image));
+  const [left, right] = cropFromImage(image.a, image.e, flight.home.width);
+  const [top, bottom] = cropFromImage(image.d, image.f, flight.home.height);
   const width = image.a > 0 ? 1 / image.a : 1;
-  const height = image.d > 0 ? 1 / image.d : 1;
 
-  return poseOf({
-    x: clip.e,
-    y: clip.f,
-    angle: matrixAngle(clip),
-    scale: Math.hypot(clip.a, clip.b) / width,
-    inline: (1 - width) / 2,
-    block: (1 - height) / 2,
-  });
+  return poseOf(
+    {
+      x: clip.e,
+      y: clip.f,
+      angle: matrixAngle(clip),
+      scale: Math.hypot(clip.a, clip.b) / width,
+      crop: { top, right, bottom, left },
+    },
+    flight.home,
+  );
 }
 
 /**
@@ -250,7 +309,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
     image,
     cover: null,
     animation: null,
-    keyframes: [],
+    keyframes: () => [],
     home,
     destroy() {
       flight.animation?.cancel();
@@ -271,7 +330,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
       imageAnimation = null;
       cornerAnimation = null;
       coverAnimation = null;
-      placeFlight(flight, partsOf(poseNow));
+      placeFlight(flight, partsOf(poseNow, flight.home));
 
       return poseNow;
     },
@@ -319,8 +378,8 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
       return true;
     },
     play(fromPose, toPose, timing) {
-      const from = partsOf(fromPose);
-      const to = partsOf(toPose);
+      const from = partsOf(fromPose, flight.home);
+      const to = partsOf(toPose, flight.home);
 
       flight.animation?.cancel();
       imageAnimation?.cancel();
@@ -336,7 +395,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
         const parts = between(from, to, offset);
 
         clipFrames.push({ offset, transform: clipTransform(parts) });
-        imageFrames.push({ offset, transform: imageTransform(parts) });
+        imageFrames.push({ offset, transform: imageTransform(parts, flight.home) });
         cornerFrames.push({ offset, borderRadius: clipRadius(parts) });
       }
 
@@ -350,7 +409,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
     },
   };
 
-  placeFlight(flight, partsOf(pose));
+  placeFlight(flight, partsOf(pose, home));
   document.body.append(element);
 
   return flight;
@@ -370,7 +429,7 @@ export function rebaseFlight(flight: Flight, home: Box): FlipPose {
     return pose;
   }
 
-  const parts = partsOf(pose);
+  const parts = partsOf(pose, previous);
   const ratio = previous.width / home.width;
 
   const next: PoseParts = {
@@ -386,10 +445,10 @@ export function rebaseFlight(flight: Flight, home: Box): FlipPose {
   style.top = `${home.y}px`;
   style.width = `${home.width}px`;
   style.height = `${home.height}px`;
-  placeFlight(flight, next);
   flight.home = home;
+  placeFlight(flight, next);
 
-  return poseOf(next);
+  return poseOf(next, home);
 }
 
 /** A computed `transform` as a matrix, with "none" as the identity. */
@@ -517,11 +576,13 @@ export function playFlight(
   easing: string = MORPH_EASING,
 ): Promise<boolean> {
   flight.element.dataset.easing = easing;
-  flight.keyframes = flightKeyframes(from, to);
+  const { home } = flight;
+
+  flight.keyframes = () => flightKeyframes(from, to, home);
 
   if (duration <= 0) {
     flight.hold();
-    placeFlight(flight, partsOf(to));
+    placeFlight(flight, partsOf(to, flight.home));
 
     return Promise.resolve(true);
   }
@@ -541,7 +602,7 @@ export function continueFlight(flight: Flight, target: Element): Animation | nul
 
   if (!source || !(effect instanceof KeyframeEffect)) return null;
 
-  const copy = target.animate(flight.keyframes, { ...effect.getTiming(), fill: "none" });
+  const copy = target.animate(flight.keyframes(), { ...effect.getTiming(), fill: "none" });
 
   copy.currentTime = source.currentTime;
 
