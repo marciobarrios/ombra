@@ -126,7 +126,8 @@ export function gestureOwner(mode: GestureMode, input: GestureInput): GestureOwn
  * What a key does in the viewer (MAR-225). While the active photo is zoomed, the four
  * arrows pan it, as a drag would, and only `0` (or a button) leads back to the arrows
  * navigating. At its fitted size, ArrowLeft and ArrowRight go to the previous and next
- * item. `Home` and `End` navigate either way.
+ * item, mirrored right to left, where the next item sits on the left (MAR-32). A pan stays
+ * on screen sides. `Home` and `End` navigate either way.
  */
 export type ViewerKey =
   | { action: "step"; by: -1 | 1 }
@@ -138,13 +139,16 @@ export type ViewerKey =
   | { action: "zoom-out" }
   | { action: "zoom-home" };
 
-/** The viewer's action for a key, given whether the active photo rests above its fitted size. */
-export function viewerKey(key: string, zoomed: boolean): ViewerKey | null {
+/**
+ * The viewer's action for a key, given whether the active photo rests above its fitted size
+ * and whether the viewer reads right to left.
+ */
+export function viewerKey(key: string, zoomed: boolean, rtl = false): ViewerKey | null {
   switch (key) {
     case "ArrowLeft":
-      return zoomed ? { action: "pan", x: -1, y: 0 } : { action: "step", by: -1 };
+      return zoomed ? { action: "pan", x: -1, y: 0 } : { action: "step", by: rtl ? 1 : -1 };
     case "ArrowRight":
-      return zoomed ? { action: "pan", x: 1, y: 0 } : { action: "step", by: 1 };
+      return zoomed ? { action: "pan", x: 1, y: 0 } : { action: "step", by: rtl ? -1 : 1 };
     case "ArrowUp":
       return zoomed ? { action: "pan", x: 0, y: -1 } : null;
     case "ArrowDown":

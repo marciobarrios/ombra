@@ -529,7 +529,8 @@ export function OmbraThumbnails({
         className={cn(
           EDGE_CUE,
           overflowing && EDGE_CUE_SHOWN,
-          "left-0 bg-[linear-gradient(to_right,var(--ombra-surface),transparent)] [animation-range:0px_20px]",
+          // The strip's scroll timeline runs from its start edge, the right one right to left.
+          "start-0 bg-[linear-gradient(to_right,var(--ombra-surface),transparent)] [animation-range:0px_20px] rtl:bg-[linear-gradient(to_left,var(--ombra-surface),transparent)]",
         )}
       />
       <span
@@ -538,7 +539,7 @@ export function OmbraThumbnails({
         className={cn(
           EDGE_CUE,
           overflowing && EDGE_CUE_SHOWN,
-          "right-0 bg-[linear-gradient(to_left,var(--ombra-surface),transparent)] [animation-direction:reverse] [animation-range:calc(100%_-_20px)_100%]",
+          "end-0 bg-[linear-gradient(to_left,var(--ombra-surface),transparent)] [animation-direction:reverse] [animation-range:calc(100%_-_20px)_100%] rtl:bg-[linear-gradient(to_right,var(--ombra-surface),transparent)]",
         )}
       />
     </div>

@@ -5,18 +5,40 @@ import { photos } from "../apps/docs/app/spike/photos";
 const photoCount = photos.length;
 
 test.describe("spike navigation", () => {
-  for (const input of ["keyboard", "buttons"] as const) {
-    test(`${input} arrows slide smoothly without resizing or downgrading photos`, async ({
+  // Right to left (MAR-32), the keys mirror and the track runs the other way. The buttons
+  // keep their names, so the keyboard run covers both directions' logic.
+  for (const [input, dir] of [
+    ["keyboard", "ltr"],
+    ["buttons", "ltr"],
+    ["keyboard", "rtl"],
+  ] as const) {
+    test(`${input} arrows slide smoothly without resizing or downgrading photos (${dir})`, async ({
       page,
       isMobile,
     }) => {
       if (!isMobile) await page.setViewportSize({ width: 1520, height: 1648 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.goto("/spike?engine=fade");
+      await page.goto(`/spike?engine=fade${dir === "rtl" ? "&dir=rtl" : ""}`);
       await page
         .getByRole("button", { name: "Snowy peaks under the Milky Way", exact: true })
         .click();
       await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+
+      // The controls mirror: previous sits at the inline start and next at the end, and the
+      // strip runs from the start edge.
+      const lefts = await page.evaluate(() =>
+        [
+          "[data-slot=ombra-previous]",
+          "[data-slot=ombra-next]",
+          "[data-slot=ombra-thumbnail]",
+          "[data-slot=ombra-thumbnail] + [data-slot=ombra-thumbnail]",
+        ].map((selector) => document.querySelector(selector)!.getBoundingClientRect().left),
+      );
+
+      const forward = dir === "rtl" ? -1 : 1;
+
+      expect(Math.sign(lefts[1] - lefts[0])).toBe(forward);
+      expect(Math.sign(lefts[3] - lefts[2])).toBe(forward);
 
       const track = page.locator("[data-slot=ombra-track]");
 
@@ -106,7 +128,8 @@ test.describe("spike navigation", () => {
           [from, to],
         );
 
-        if (input === "keyboard") await page.keyboard.press(to > from ? "ArrowRight" : "ArrowLeft");
+        if (input === "keyboard")
+          await page.keyboard.press(to > from === (dir === "ltr") ? "ArrowRight" : "ArrowLeft");
         else
           await page
             .getByRole("button", { name: to > from ? "Next photo" : "Previous photo", exact: true })
@@ -129,6 +152,8 @@ test.describe("spike navigation", () => {
         const distance = (await track.evaluate((node) => node.scrollLeft)) - start.left;
 
         expect(Math.abs(distance)).toBeGreaterThan(100);
+        // Reading order: right to left, the next photo comes in from the left.
+        expect(Math.sign(distance)).toBe(to > from ? forward : -forward);
         // The recorder measures image stability, not the native scroll duration.
         // A busy runner can still be scrolling when its sampling window ends.
         await expect

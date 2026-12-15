@@ -69,11 +69,15 @@ test.describe("viewer keys", () => {
   test("the arrows pan a zoomed photo and navigate at its fitted size", () => {
     expect(viewerKey("ArrowLeft", false)).toEqual({ action: "step", by: -1 });
     expect(viewerKey("ArrowRight", false)).toEqual({ action: "step", by: 1 });
+    // Right to left, the next item sits on the left (MAR-32).
+    expect(viewerKey("ArrowLeft", false, true)).toEqual({ action: "step", by: 1 });
+    expect(viewerKey("ArrowRight", false, true)).toEqual({ action: "step", by: -1 });
     expect(viewerKey("ArrowUp", false)).toBeNull();
     expect(viewerKey("ArrowDown", false)).toBeNull();
 
     expect(viewerKey("ArrowLeft", true)).toEqual({ action: "pan", x: -1, y: 0 });
     expect(viewerKey("ArrowRight", true)).toEqual({ action: "pan", x: 1, y: 0 });
+    expect(viewerKey("ArrowRight", true, true)).toEqual({ action: "pan", x: 1, y: 0 });
     expect(viewerKey("ArrowUp", true)).toEqual({ action: "pan", x: 0, y: -1 });
     expect(viewerKey("ArrowDown", true)).toEqual({ action: "pan", x: 0, y: 1 });
   });

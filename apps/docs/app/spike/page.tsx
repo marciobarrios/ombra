@@ -27,6 +27,7 @@ async function SpikeRoute({ searchParams }: { searchParams: PageProps<"/spike">[
       tilt={firstString(query.tilt) === "1"}
       bento={firstString(query.layout) === "bento"}
       fallback={firstString(query.fallback) === "auto"}
+      rtl={firstString(query.dir) === "rtl"}
     />
   );
 }

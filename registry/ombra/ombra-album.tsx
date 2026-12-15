@@ -78,7 +78,7 @@ export function OmbraAlbum({ title, photos, className, ...root }: OmbraAlbumProp
       <OmbraTrigger
         itemId={cover.id}
         className={cn(
-          "relative block w-full overflow-hidden rounded-[6px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+          "relative block w-full overflow-hidden rounded-[6px] text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
           className,
         )}
       >
@@ -182,7 +182,8 @@ function AlbumViewer({ title, photos }: Pick<OmbraAlbumProps, "title" | "photos"
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
-    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+    // Right to left, previous points right and next points left.
+    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
       <path
         d={direction === "left" ? "M12 4 L6 10 L12 16" : "M8 4 L14 10 L8 16"}
         fill="none"
@@ -197,7 +198,8 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 function CloseIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+    // Right to left, previous points right and next points left.
+    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
       <path
         d="M5 5 L15 15 M15 5 L5 15"
         fill="none"

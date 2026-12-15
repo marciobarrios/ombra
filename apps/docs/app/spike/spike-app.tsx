@@ -48,6 +48,7 @@ export function SpikeApp({
   tilt,
   bento,
   fallback,
+  rtl,
 }: {
   initialEngine: MorphEngine;
   initialSlow: boolean;
@@ -68,6 +69,11 @@ export function SpikeApp({
    * default, so the engine in the address bar is the one that runs and the benchmark compares it.
    */
   fallback: boolean;
+  /**
+   * `?dir=rtl` lays the page out right to left. It goes on `<html>`, as a right-to-left site
+   * sets it, so the viewer's portal inherits it too.
+   */
+  rtl: boolean;
 }) {
   const [{ engine, slow, spring }, dispatch] = useReducer(settingsReducer, {
     engine: initialEngine,
@@ -95,6 +101,14 @@ export function SpikeApp({
   }, [photoCount, unsized]);
 
   const benchListener = useRef<BenchSampleListener | null>(null);
+
+  useEffect(() => {
+    if (!rtl) return;
+
+    document.documentElement.dir = "rtl";
+
+    return () => document.documentElement.removeAttribute("dir");
+  }, [rtl]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
