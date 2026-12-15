@@ -210,9 +210,9 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
 }
 
 /**
- * A page that renders the smoke gallery, then every component the installed examples export
- * without props. In a Next.js fixture it is a Server Component: it renders `OmbraGallery` and
- * the examples straight from the server, so a needed `"use client"` missing from an item fails
+ * A page that renders the smoke gallery, the gallery with each layout item, then every component
+ * the installed examples export without props. In a Next.js fixture it is a Server Component: it
+ * renders `OmbraGallery`, its layouts and the examples straight from the server, so a needed `"use client"` missing from an item fails
  * the build. Elsewhere it is an ordinary client module.
  */
 function examplesPage(fixture: Fixture, dir: string, installed: readonly string[]): string {
@@ -222,7 +222,9 @@ function examplesPage(fixture: Fixture, dir: string, installed: readonly string[
     `./${path.relative(from, path.join(dir, fixture.src, file)).replace(/\.tsx?$/, "")}`;
 
   const imports = [
+    `import { OmbraBento } from "${specifier("components/ombra/ombra-bento.tsx")}";`,
     `import { OmbraGallery } from "${specifier("components/ombra/ombra-gallery.tsx")}";`,
+    `import { OmbraMosaic } from "${specifier("components/ombra/ombra-mosaic.tsx")}";`,
     `import { photos } from "${specifier("components/ombra/examples/photos.ts")}";`,
   ];
 
@@ -257,6 +259,12 @@ export function OmbraExamples() {
       <section aria-label="${smokeGalleryLabel}">
         <OmbraGallery items={smokeItems} />
       </section>
+      <OmbraGallery items={smokeItems}>
+        <OmbraBento />
+      </OmbraGallery>
+      <OmbraGallery items={smokeItems}>
+        <OmbraMosaic />
+      </OmbraGallery>
 ${elements.join("\n")}
     </main>
   );
@@ -310,10 +318,12 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
     writeFileSync(path.join(dir, fixture.entry), examplesPage(fixture, dir, [...installed]));
 
-    // The examples' photos are files on the docs site, at the same paths.
-    cpSync(path.join(root, "apps/docs/public/photos"), path.join(dir, "public/photos"), {
-      recursive: true,
-    });
+    // The examples' media are files on the docs site, at the same paths.
+    for (const media of ["photos", "videos"]) {
+      cpSync(path.join(root, "apps/docs/public", media), path.join(dir, "public", media), {
+        recursive: true,
+      });
+    }
 
     for (const command of fixture.commands) await step(command);
 

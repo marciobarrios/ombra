@@ -51,7 +51,8 @@ jobs:
             exit 0
           fi
           changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
-            apps/docs/examples apps/docs/app/examples tools/install-check package.json \
+            apps/docs/examples apps/docs/app/examples apps/docs/public/photos \
+            apps/docs/public/videos tools/install-check package.json \
             pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml)
           if [ -n "$changed" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"

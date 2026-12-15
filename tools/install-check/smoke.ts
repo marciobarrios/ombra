@@ -89,6 +89,14 @@ export async function smokeTest(
 
         const dialog = page.getByRole("dialog");
 
+        // A click before hydration does nothing.
+        await expect
+          .poll(() =>
+            tiles
+              .first()
+              .evaluate((tile) => Object.keys(tile).some((key) => key.startsWith("__reactProps"))),
+          )
+          .toBe(true);
         await tiles.first().click();
         await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute(
           "data-phase",
