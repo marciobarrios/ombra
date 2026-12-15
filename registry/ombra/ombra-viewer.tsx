@@ -1985,7 +1985,8 @@ export function useOmbraViewer() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const key = viewerKey(event.key, zoomRef.current.zoomed);
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const key = viewerKey(event.key, zoomRef.current.zoomed, rtl);
 
     if (!key || !viewerShortcut(event, viewerKeyAxis(key))) return;
 

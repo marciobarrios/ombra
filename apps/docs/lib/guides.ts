@@ -810,7 +810,7 @@ export const plannedExamples: Guide = {
             "**Large gallery with windowing**: hundreds of photos, with only the slides near the active one mounted. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
             "**Next.js Image with blur placeholders and unknown sizes**: `next/image` triggers and slides, and photos whose size is not known before they load. Blocked by [MAR-216: a Next.js Image recipe](https://linear.app/marciobarrios/issue/MAR-216) and [MAR-38: unknown sizes and other edge cases](https://linear.app/marciobarrios/issue/MAR-38).",
             "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
-            "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. Blocked by [MAR-32: RTL support](https://linear.app/marciobarrios/issue/MAR-32).",
+            "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. The viewer follows a right-to-left page; the example waits on [MAR-606: a right-to-left example](https://linear.app/marciobarrios/issue/MAR-606).",
           ],
         },
       ],

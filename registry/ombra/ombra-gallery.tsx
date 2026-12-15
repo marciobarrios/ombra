@@ -371,7 +371,7 @@ function GalleryParts({
                   );
                 })}
               </OmbraSlides>
-              <OmbraChrome className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-[max(0.5rem,env(safe-area-inset-left))]">
+              <OmbraChrome className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]">
                 <div data-slot="ombra-nav" className="flex">
                   <OmbraPrevious
                     aria-label="Previous photo"
@@ -381,7 +381,7 @@ function GalleryParts({
                   </OmbraPrevious>
                 </div>
               </OmbraChrome>
-              <OmbraChrome className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-[max(0.5rem,env(safe-area-inset-right))]">
+              <OmbraChrome className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-[max(0.5rem,env(safe-area-inset-right))] rtl:pe-[max(0.5rem,env(safe-area-inset-left))]">
                 <div data-slot="ombra-nav" className="flex">
                   <OmbraNext
                     aria-label="Next photo"
@@ -427,7 +427,8 @@ function GalleryParts({
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
-    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+    // Right to left, previous points right and next points left.
+    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
       <path
         d={direction === "left" ? "M12 4 L6 10 L12 16" : "M8 4 L14 10 L8 16"}
         fill="none"
