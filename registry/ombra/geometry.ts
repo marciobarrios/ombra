@@ -152,13 +152,12 @@ export const CENTERED: ObjectPosition = {
 function parseAxis(token: string): PositionAxis {
   const axis: PositionAxis = { share: 0, px: 0 };
 
-  for (const [, sign, digits, unit] of token.matchAll(
-    /([+-]?)\s*(-?[\d.]+(?:e[+-]?\d+)?)(%|px)/gi,
-  )) {
-    const number = Number(digits) * (sign === "-" ? -1 : 1);
-
-    if (unit === "%") axis.share += number / 100;
-    else axis.px += number;
+  // Without spaces, `calc(50% - 20px)` reads as `50%` and `-20px`.
+  for (const [, digits, unit] of token
+    .replace(/\s/g, "")
+    .matchAll(/([+-]?[\d.]+(?:e[+-]?\d+)?)(%|px)/gi)) {
+    if (unit === "%") axis.share += Number(digits) / 100;
+    else axis.px += Number(digits);
   }
 
   return axis;
@@ -176,8 +175,8 @@ export function parseObjectPosition(value: string): ObjectPosition {
 }
 
 /** The `object-position` an image in `element` is drawn at, read from its computed style. */
-export function objectPositionOf(element: Element | null): ObjectPosition {
-  const image = element instanceof HTMLElement ? imageIn(element) : null;
+export function objectPositionOf(element: HTMLElement | null): ObjectPosition {
+  const image = imageIn(element);
 
   return image ? parseObjectPosition(getComputedStyle(image).objectPosition) : CENTERED;
 }
@@ -195,19 +194,17 @@ function cropAxis(size: number, frame: number, position: PositionAxis): [number,
 
 /** The shares of the photo that `object-fit: cover` at `position` cuts off a frame's sides. */
 export function coverCrop(
-  imageWidth: number,
-  imageHeight: number,
-  frameWidth: number,
-  frameHeight: number,
+  image: Pick<Box, "width" | "height">,
+  frame: Pick<Box, "width" | "height">,
   position: ObjectPosition = CENTERED,
 ): Crop {
-  if (imageWidth <= 0 || imageHeight <= 0 || frameWidth <= 0 || frameHeight <= 0) {
+  if (image.width <= 0 || image.height <= 0 || frame.width <= 0 || frame.height <= 0) {
     return NO_CROP;
   }
 
-  const scale = Math.max(frameWidth / imageWidth, frameHeight / imageHeight);
-  const [left, right] = cropAxis(imageWidth * scale, frameWidth, position.x);
-  const [top, bottom] = cropAxis(imageHeight * scale, frameHeight, position.y);
+  const scale = Math.max(frame.width / image.width, frame.height / image.height);
+  const [left, right] = cropAxis(image.width * scale, frame.width, position.x);
+  const [top, bottom] = cropAxis(image.height * scale, frame.height, position.y);
 
   return { top, right, bottom, left };
 }

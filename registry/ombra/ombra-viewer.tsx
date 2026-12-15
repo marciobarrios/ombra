@@ -768,13 +768,7 @@ export function useOmbraViewer() {
       );
 
       // The thumbnail's crop, at its own `object-position`, so the first frame shows its pixels.
-      const crop = coverCrop(
-        item.width,
-        item.height,
-        origin.width,
-        origin.height,
-        objectPositionOf(thumbAt(itemIndex)),
-      );
+      const crop = coverCrop(item, origin, objectPositionOf(thumbAt(itemIndex)));
 
       const from = poseBetween(origin, home, crop);
       const src = cachedSrc(itemIndex);
@@ -931,13 +925,7 @@ export function useOmbraViewer() {
 
       const thumbBox = screenBox(thumb);
 
-      const crop = coverCrop(
-        item.width,
-        item.height,
-        thumbBox.width,
-        thumbBox.height,
-        objectPositionOf(thumb),
-      );
+      const crop = coverCrop(item, thumbBox, objectPositionOf(thumb));
 
       const endPose = poseBetween(thumbBox, home, crop);
       const fromBox = pulledBox ?? home;
@@ -1012,13 +1000,7 @@ export function useOmbraViewer() {
         const remaining = flightRemaining(flight);
 
         // A breakpoint that resizes the thumbnail may move its crop too.
-        const nextCrop = coverCrop(
-          item.width,
-          item.height,
-          next.width,
-          next.height,
-          objectPositionOf(thumb),
-        );
+        const nextCrop = coverCrop(item, next, objectPositionOf(thumb));
 
         const pose = poseBetween(next, home, nextCrop);
 
@@ -1430,7 +1412,7 @@ export function useOmbraViewer() {
       getComputedStyle(document.documentElement, "::view-transition-new(root)").opacity,
     );
 
-    const crop = coverCrop(item.width, item.height, box.width, box.height);
+    const crop = coverCrop(item, box);
     const heroBox = boxFromRect(hero.getBoundingClientRect());
     const pose = poseBetween(box, heroBox, crop);
     // A new animation can start a fraction of a millisecond in the future, and
@@ -1504,7 +1486,7 @@ export function useOmbraViewer() {
 
     // The clone's home is the photo at rest, where the FLIP close expects it.
     const home = restingBox(item, slide);
-    const crop = coverCrop(item.width, item.height, box.width, box.height);
+    const crop = coverCrop(item, box);
     const pose = poseBetween(box, home, crop);
 
     flightRef.current = mountFlight(home, pose, cachedSrc(itemIndex));
@@ -1765,7 +1747,7 @@ export function useOmbraViewer() {
       // A view transition cannot run backwards, and the dialog is already gone
       // from the DOM behind it. Replace the pseudo-elements with a FLIP clone at
       // the same frame, which every later step already knows how to reverse.
-      const crop = coverCrop(item.width, item.height, box.width, box.height);
+      const crop = coverCrop(item, box);
       const home = uncropBox(box, crop);
       // On its own box, the pose only crops, and turns the photo as far as the group was.
       const pose = poseBetween(box, home, crop);

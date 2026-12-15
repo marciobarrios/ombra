@@ -69,9 +69,7 @@ export function readPose(element: HTMLElement): FlipPose {
 
 /** An `inset()`'s one to four percentages, as CSS's shorthand spreads them over the sides. */
 function insetCrop(clipPath: string): Crop {
-  const body = /inset\(([^)]*?)(?:\s+round\b[^)]*)?\)/.exec(clipPath)?.[1] ?? "";
-
-  const sides = [...body.matchAll(/(-?\d*\.?\d+(?:e[+-]?\d+)?)%/gi)].map(
+  const sides = [...clipPath.split("round")[0].matchAll(/(-?[\d.]+(?:e[+-]?\d+)?)%/gi)].map(
     (match) => Number(match[1]) / 100,
   );
 

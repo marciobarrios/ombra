@@ -70,7 +70,12 @@ test.describe("turned boxes", () => {
 // MAR-598: the morph starts from the crop a thumbnail's `object-position` shows, not a centred one.
 test.describe("cover crop at an object position", () => {
   // A 400 by 200 photo in a 100 by 100 frame is drawn 200 by 100, so half its width is cut.
-  const crop = (position: string) => coverCrop(400, 200, 100, 100, parseObjectPosition(position));
+  const crop = (position: string) =>
+    coverCrop(
+      { width: 400, height: 200 },
+      { width: 100, height: 100 },
+      parseObjectPosition(position),
+    );
 
   const expectCrop = (
     actual: ReturnType<typeof coverCrop>,
@@ -82,7 +87,12 @@ test.describe("cover crop at an object position", () => {
   };
 
   test("centres the crop by default and at the centre", () => {
-    expectCrop(coverCrop(400, 200, 100, 100), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
+    expectCrop(coverCrop({ width: 400, height: 200 }, { width: 100, height: 100 }), {
+      top: 0,
+      right: 0.25,
+      bottom: 0,
+      left: 0.25,
+    });
     expectCrop(crop("50% 50%"), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
     // A value it cannot read is centred.
     expectCrop(crop(""), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
@@ -93,7 +103,7 @@ test.describe("cover crop at an object position", () => {
     // A 200 by 400 photo in a 100 by 100 frame: half its height is cut, all of it below.
     const position = parseObjectPosition("50% 0%");
 
-    expectCrop(coverCrop(200, 400, 100, 100, position), {
+    expectCrop(coverCrop({ width: 200, height: 400 }, { width: 100, height: 100 }, position), {
       top: 0,
       right: 0,
       bottom: 0.5,
