@@ -134,12 +134,6 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
 
   const viewer = page.locator("[data-slot=ombra-viewer]");
   const open = page.getByRole("button", { name: firstPhoto });
-
-  await open.click();
-  await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-
   const seen = new Set<string>();
   const spans: { name: string; start: number; end: number }[] = [];
 
@@ -186,6 +180,16 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
 
     spans.push({ name, start, end });
   }
+
+  // The page's first open runs the viewer's code for the first time (MAR-599). It also
+  // decodes the first photo, so the next open measures the morph alone.
+  await span("first open", async () => {
+    await open.click();
+    await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+  });
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 
   await span("open", async () => {
     await open.click();

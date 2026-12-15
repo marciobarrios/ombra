@@ -96,7 +96,8 @@ export function OmbraAlbum({ title, photos, className, ...root }: OmbraAlbumProp
         </span>
       </OmbraTrigger>
 
-      <OmbraPortal>
+      {/* The recipe's parts touch nothing outside the viewer while they render. */}
+      <OmbraPortal warmUp>
         <OmbraBackdrop />
         <OmbraContent data-slot="ombra-album" className="p-0">
           <AlbumViewer title={title} photos={photos} />

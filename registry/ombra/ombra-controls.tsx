@@ -3,7 +3,15 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { activeIndex } from "./gallery-state";
@@ -382,6 +390,9 @@ export function OmbraThumbnails({
   const single = root.itemIds.length < 2;
   const rowRef = useRef<HTMLDivElement>(null);
   const { overflowing } = state;
+  // The strip's own work (watching, measuring and scrolling its thumbnails) waits for the
+  // render after the open's first frame, so the tap's frame only builds its boxes (MAR-599).
+  const ready = useDeferredValue(true, false);
 
   const bind = useCallback((node: HTMLElement | null) => {
     stripRef.current = node;
@@ -409,7 +420,7 @@ export function OmbraThumbnails({
   useLayoutEffect(() => {
     const strip = stripRef.current;
 
-    if (single || !strip) return;
+    if (single || !strip || !ready) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -426,13 +437,13 @@ export function OmbraThumbnails({
       observerRef.current = null;
       observer.disconnect();
     };
-  }, [single]);
+  }, [single, ready]);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const row = rowRef.current;
 
-    if (single || !strip || !row) return;
+    if (single || !strip || !row || !ready) return;
 
     const measure = () => {
       const style = getComputedStyle(row);
@@ -454,23 +465,25 @@ export function OmbraThumbnails({
     return () => {
       observer.disconnect();
     };
-  }, [send, single]);
+  }, [send, single, ready]);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
 
-    const current = strip?.querySelector<HTMLElement>(
+    if (!strip || !ready) return;
+
+    const current = strip.querySelector<HTMLElement>(
       "[data-slot=ombra-thumbnail][data-active=true]",
     );
 
-    if (!strip || !current) return;
+    if (!current) return;
 
     const left = centredLeft(strip, current);
     // More than two strip widths away, a glide would pass thumbnails too fast to mount.
     const far = Math.abs(left - strip.scrollLeft) > 2 * strip.clientWidth;
 
     strip.scrollTo({ left, behavior: far ? "instant" : behavior });
-  }, [root.activeId, root.phase, behavior, overflowing]);
+  }, [root.activeId, root.phase, behavior, overflowing, ready]);
 
   const strip = useRender({
     defaultTagName: "nav",
