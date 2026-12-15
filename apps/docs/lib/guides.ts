@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import type { AgentPrompt } from "./agent-prompts";
 import { images, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
@@ -28,6 +29,8 @@ export type GuideBlock =
   | { kind: "file"; file: string; title?: string }
   /** The shadcn command that installs a registry item. */
   | { kind: "install"; item: string }
+  /** A prompt to copy into a coding agent, with a variant per framework. */
+  | { kind: "prompt"; prompt: AgentPrompt }
   /** One public part's API section, from `item-surface.ts`. */
   | { kind: "api"; part: ApiPart }
   /** A snippet that is not an example file, such as the registry's global CSS. */
@@ -1109,6 +1112,14 @@ function blockMarkdown(block: GuideBlock): string {
 
     case "install":
       return `\`\`\`bash\n${installCommand(block.item)}\n\`\`\``;
+
+    case "prompt":
+      return block.prompt.variants
+        .map(
+          (variant) =>
+            `${block.prompt.title} (${variant.framework}):\n\n\`\`\`text\n${variant.text}\n\`\`\``,
+        )
+        .join("\n\n");
 
     case "api":
       return partMarkdown(block.part);

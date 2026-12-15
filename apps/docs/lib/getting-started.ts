@@ -1,3 +1,4 @@
+import { examplePrompt, setupPrompt } from "./agent-prompts";
 import type { Guide, GuideBlock, GuideSection } from "./guides";
 import { itemContents, registryItems } from "./install";
 import type { RegistryItem } from "./install";
@@ -89,7 +90,7 @@ export const introduction: Guide = {
           kind: "list",
           items: [
             "[Installation](/docs/installation): the command for each registry item and the files it adds.",
-            "[Quick start](/docs/quick-start): the smallest working lightbox, built from the parts.",
+            "[Quick start](/docs/quick-start): a prompt that sets Ombra up through your coding agent, and the smallest working lightbox, built from the parts.",
           ],
         },
       ],
@@ -184,8 +185,25 @@ export const quickStart: Guide = {
   slug: "quick-start",
   title: "Quick start",
   description:
-    "The smallest working lightbox, built from the parts: a grid of photos that open into a viewer you can swipe through and close.",
+    "Copy a prompt into your coding agent, or build the smallest working lightbox from the parts yourself: a grid of photos that open into a viewer you can swipe through and close.",
   sections: [
+    {
+      id: "with-your-agent",
+      title: "With your agent",
+      blocks: [
+        {
+          kind: "text",
+          text: "Pick your framework, then copy this prompt into your coding agent. It checks the requirements, adds Ombra with your package manager, and adds a note to `AGENTS.md` on where Ombra's docs live.",
+        },
+        { kind: "prompt", prompt: setupPrompt },
+        { kind: "text", text: "Then ask your agent to build a lightbox:" },
+        { kind: "prompt", prompt: examplePrompt },
+        {
+          kind: "text",
+          text: "The steps below are what the agent writes, if you would rather do it by hand.",
+        },
+      ],
+    },
     {
       id: "install",
       title: "1. Install",

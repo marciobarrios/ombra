@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function QuickStartPage() {
-  return <GuidePage guide={quickStart} demo={<MinimalLightbox />} />;
+  return <GuidePage guide={quickStart} demo={<MinimalLightbox />} lead="with-your-agent" />;
 }
