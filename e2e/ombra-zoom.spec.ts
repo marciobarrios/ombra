@@ -202,6 +202,7 @@ test.describe("OmbraZoom", () => {
     await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
 
     const layer = activeSlide(page).locator("[data-slot=ombra-zoom]");
+
     const offset = () =>
       layer.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m41);
 
@@ -211,6 +212,7 @@ test.describe("OmbraZoom", () => {
       const x = rect.x + rect.width / 2;
       const y = rect.y + rect.height / 2;
       const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
       const send = (type: string, clientX: number) =>
         node.dispatchEvent(
           new PointerEvent(type, {
