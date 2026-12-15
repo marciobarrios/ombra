@@ -84,6 +84,9 @@ jobs:
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      # Each fixture ends with a browser smoke test of its production build.
+      - if: matrix.target != 'items'
+        run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 
   # One job per Playwright project, so the projects run side by side and each installs one browser.

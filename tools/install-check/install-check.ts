@@ -15,8 +15,10 @@
  * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
  *
  * The install matrix then adds every item at once to each project setup in `fixtures.ts`
- * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders every
- * installed example on one page, and runs the project's typecheck, production build and lint.
+ * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders a gallery and
+ * every installed example on one page (a Server Component in Next.js), runs the project's
+ * typecheck, production build and lint, then serves the build and runs `smoke.ts` on Chromium
+ * and WebKit, which Playwright must have installed.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>]`. With no target it runs the
  * items check and every fixture. `--item` limits the items check to one item.
@@ -40,6 +42,7 @@ import { parseArgs } from "node:util";
 
 import { fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
+import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
@@ -206,10 +209,23 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
   }
 }
 
-/** A page that renders every component the installed examples export without props. */
+/**
+ * A page that renders the smoke gallery, then every component the installed examples export
+ * without props. In a Next.js fixture it is a Server Component: it renders `OmbraGallery` and
+ * the examples straight from the server, so a needed `"use client"` missing from an item fails
+ * the build. Elsewhere it is an ordinary client module.
+ */
 function examplesPage(fixture: Fixture, dir: string, installed: readonly string[]): string {
   const from = path.dirname(path.join(dir, fixture.entry));
-  const imports: string[] = [];
+
+  const specifier = (file: string) =>
+    `./${path.relative(from, path.join(dir, fixture.src, file)).replace(/\.tsx?$/, "")}`;
+
+  const imports = [
+    `import { OmbraGallery } from "${specifier("components/ombra/ombra-gallery.tsx")}";`,
+    `import { photos } from "${specifier("components/ombra/examples/photos.ts")}";`,
+  ];
+
   const elements: string[] = [];
 
   for (const file of installed) {
@@ -217,24 +233,30 @@ function examplesPage(fixture: Fixture, dir: string, installed: readonly string[
       ...readFileSync(file, "utf8").matchAll(/^export function ([A-Z]\w*)\(\)/gm),
     ].flatMap((match) => match.slice(1));
 
-    const specifier = `./${path.relative(from, file).replace(/\.tsx$/, "")}`;
-
     // An example the page cannot render would build without being bundled.
     if (names.length === 0) {
       throw new Error(`${file} exports no component without props for the examples page`);
     }
 
-    imports.push(`import { ${names.join(", ")} } from "${specifier}";`);
+    imports.push(
+      `import { ${names.join(", ")} } from "${specifier(path.relative(path.join(dir, fixture.src), file))}";`,
+    );
     elements.push(...names.map((name) => `      <${name} />`));
   }
 
-  return `"use client";
+  return `${fixture.next ? "" : '"use client";\n\n'}${imports.join("\n")}
 
-${imports.join("\n")}
+const smokeItems = photos.slice(0, 3).map((photo) => ({
+  ...photo,
+  frame: \`\${photo.width} / \${photo.height}\`,
+}));
 
 export function OmbraExamples() {
   return (
     <main>
+      <section aria-label="${smokeGalleryLabel}">
+        <OmbraGallery items={smokeItems} />
+      </section>
 ${elements.join("\n")}
     </main>
   );
@@ -288,11 +310,18 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
     writeFileSync(path.join(dir, fixture.entry), examplesPage(fixture, dir, [...installed]));
 
+    // The examples' photos are files on the docs site, at the same paths.
+    cpSync(path.join(root, "apps/docs/public/photos"), path.join(dir, "public/photos"), {
+      recursive: true,
+    });
+
     for (const command of fixture.commands) await step(command);
+
+    await smokeTest(dir, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
 
     rmSync(dir, { recursive: true, force: true });
     console.log(
-      `✔ ${fixture.label}: ${items.length} items install and pass ${fixture.commands.map((command) => command.slice(1).join(" ")).join(", ")}`,
+      `✔ ${fixture.label}: ${items.length} items install, pass ${fixture.commands.map((command) => command.slice(1).join(" ")).join(", ")}, and open, browse and close on Chromium and WebKit`,
     );
   } catch (error) {
     throw new Error(`${fixture.label} (project kept at ${dir})`, { cause: error });

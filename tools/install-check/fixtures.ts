@@ -24,13 +24,18 @@ export type Fixture = {
   label: string;
   /** The folder shadcn treats as the source root: item targets land under it. */
   src: string;
-  /** A Next.js App Router project: items that need `next` install here, with their pages. */
+  /**
+   * A Next.js App Router project: items that need `next` install here, with their pages, and the
+   * examples page is a Server Component, so every client boundary in the items must hold.
+   */
   next: boolean;
   /** Where the generated page that renders every installed example goes. */
   entry: string;
   write: (dir: string) => void;
   /** Typecheck, production build and lint (where the template has one), in this order. */
   commands: readonly (readonly string[])[];
+  /** Serves the production build on `127.0.0.1:<port>`, for the browser smoke test. */
+  serve: (port: number) => readonly string[];
 };
 
 /** Options every fixture adds to its template's tsconfig. */
@@ -64,6 +69,92 @@ const defaultAliases: Aliases = {
   lib: "@/lib",
   hooks: "@/hooks",
 };
+
+/**
+ * The theme `shadcn init` writes into the CSS file with the neutral base color, trimmed to the
+ * tokens: without it, utilities such as `text-muted-foreground` in the examples generate nothing.
+ */
+const shadcnTheme = `@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+`;
 
 /** `components.json` as `shadcn init -p nova` writes it, with the base's style. */
 function componentsJson(options: { style: string; rsc: boolean; css: string; aliases?: Aliases }) {
@@ -150,7 +241,7 @@ function nextApp(src: "" | "src"): Fixture {
         "next.config.ts",
         'import type { NextConfig } from "next";\n\nexport default {} satisfies NextConfig;\n',
       );
-      text(`${app}/globals.css`, '@import "tailwindcss";\n');
+      text(`${app}/globals.css`, shadcnTheme);
       // The template's layout loads Geist from Google Fonts, which would make the build fetch it.
       text(
         `${app}/layout.tsx`,
@@ -180,6 +271,7 @@ export default function Home() {
       ["npx", "tsc", "--noEmit"],
       ["npx", "next", "build"],
     ],
+    serve: (port) => ["npx", "next", "start", "-H", "127.0.0.1", "-p", String(port)],
   };
 }
 
@@ -320,7 +412,7 @@ export default defineConfig({
 </html>
 `,
       );
-      text("src/index.css", '@import "tailwindcss";\n');
+      text("src/index.css", shadcnTheme);
       text(
         "src/main.tsx",
         `import { StrictMode } from "react";
@@ -340,6 +432,16 @@ createRoot(document.getElementById("root")!).render(
       ["npx", "tsc", "-b"],
       ["npx", "vite", "build"],
       ["npx", "oxlint"],
+    ],
+    serve: (port) => [
+      "npx",
+      "vite",
+      "preview",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(port),
+      "--strictPort",
     ],
   };
 }
