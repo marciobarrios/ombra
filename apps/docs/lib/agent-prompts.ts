@@ -1,4 +1,4 @@
-import { installCommand } from "./install";
+import { installCommands } from "./install";
 import { DOCS_ORIGIN } from "./origin";
 
 /**
@@ -17,15 +17,21 @@ export type AgentPrompt = {
   variants: readonly PromptVariant[];
 };
 
+const installLines = installCommands("ombra")
+  .map((entry) => `   ${entry.manager}: ${entry.command}`)
+  .join("\n");
+
 const reactSetup = `Set up Ombra in this project. Ombra is a React lightbox that the shadcn CLI copies into the project as source files.
 
+Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or bunx --bun). If a package manager policy, such as a minimum release age, blocks an install, stop and ask me rather than working around it.
+
 1. Check the requirements: React 19, Tailwind CSS 4 and TypeScript 5 or later. If one is missing or older, stop and tell me. Do not upgrade anything without asking.
-2. If the project has no components.json, set up shadcn first. Before running init, add an \`@/*\` import alias if there is none (in a Vite app: in tsconfig.json, tsconfig.app.json and vite.config). Then run shadcn init with the project's package manager, choose Base UI as the component library, and check that its files landed where the alias points. Init adds shadcn's theme to the global CSS file; say so in your report.
-3. Add Ombra with the project's package manager (pnpm dlx, npx, yarn dlx or bunx --bun):
+2. If the project has no components.json, set up shadcn first. Before running init, add an \`@/*\` import alias if there is none (in a Vite app: in tsconfig.json, tsconfig.app.json and vite.config). Then run shadcn init, choose Base UI as the component library, and check that its files landed where the alias points. Init adds shadcn's theme to the global CSS file; say so in your report.
+3. Add Ombra with the command for the project's package manager:
 
-   ${installCommand("ombra")}
+${installLines}
 
-   It copies the files into an ombra folder in the components directory (components/ombra, or src/components/ombra in a src layout), installs @base-ui/react and cn, and adds a few rules to the global CSS file. If a package manager policy, such as a minimum release age, blocks an install, stop and ask me rather than working around it.
+   It copies the files into an ombra folder in the components directory (components/ombra, or src/components/ombra in a src layout), installs @base-ui/react and cn, and adds a few rules to the global CSS file.
 4. Read ombra-root.tsx and ombra-gallery.tsx in the installed ombra folder. Read the other files there only when you need them.
 5. Add this note to AGENTS.md, creating the file if there is none, with the path where the files landed in place of components/ombra:
 

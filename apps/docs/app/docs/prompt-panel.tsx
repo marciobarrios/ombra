@@ -74,12 +74,14 @@ export function PromptPanel({
           </div>
         </div>
         {prompt.variants.map((variant) => (
-          <Tabs.Panel key={variant.framework} value={variant.framework}>
+          <Tabs.Panel
+            key={variant.framework}
+            value={variant.framework}
+            className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+          >
             <pre
               data-agent-prompt={id}
-              tabIndex={0}
-              aria-label={`${prompt.title} text`}
-              className="px-4 py-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:text-[13px] sm:leading-6"
+              className="px-4 py-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 sm:text-[13px] sm:leading-6"
             >
               {variant.text}
             </pre>
