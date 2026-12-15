@@ -19,12 +19,12 @@
  * masonry's tile placement in digit classes rather than inline styles (MAR-593) added 305.
  * Stepping a slow device down to a cheaper morph for the session (MAR-34) added 643, and closing the viewer
  * with a pinch below fit (MAR-597) 485. Warming the viewer's code before the first open, with that
- * open's first frame building less (MAR-599), added 369.
+ * open's first frame building less (MAR-599), added 488.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 34_544;
+export const CORE_GZIP_MEASURED_BYTES = 34_663;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

@@ -66,8 +66,8 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 34,544 bytes, so the
-        enforced ceiling is 34 KB (34 × 1024 bytes). 272 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 34,663 bytes, so the
+        enforced ceiling is 34 KB (34 × 1024 bytes). 153 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
@@ -97,7 +97,7 @@ export default function PerformancePage() {
         variable, rather than inline styles, added 305. Stepping a slow device down to a cheaper
         morph for the session added 643, and closing the viewer with a pinch below the photo's
         fitted size 485. Warming the viewer&apos;s code before the first open, with that open&apos;s
-        first frame building less, added 369.
+        first frame building less, added 488.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
