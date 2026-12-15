@@ -51,7 +51,7 @@ export const introduction: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Ombra is a shadcn registry, not an npm package. The shadcn CLI copies its files into `components/ombra` in your project, and from then on they are your code: change the markup, the classes or the behaviour as you would any other component.",
+          text: "Ombra is a shadcn registry, not an npm package. The shadcn CLI copies its files into `components/ombra` in the folder your `components` alias points at, and from then on they are your code: change the markup, the classes or the behaviour as you would any other component.",
         },
         {
           kind: "list",
@@ -157,8 +157,9 @@ export const installation: Guide = {
         {
           kind: "list",
           items: [
-            "A React 19 project with Tailwind CSS 4 and TypeScript 5 or later, such as a Next.js App Router or Vite app.",
-            "shadcn set up in it. Run `npx shadcn init` once if the project has no `components.json`. The examples in these docs import from `@/components/ombra`, through shadcn's default `@/` alias.",
+            "A React 19 project with Tailwind CSS 4 and TypeScript 5 or later, such as a Next.js App Router, Vite or React Router app.",
+            "shadcn 4.7 or later, set up in it. Run `npx shadcn init` once if the project has no `components.json`. The examples in these docs import from `@/components/ombra`, through shadcn's default `@/` alias, and `shadcn add` rewrites that to your project's alias.",
+            "Ombra's files go in an `ombra` folder inside the folder your `components` alias points at: `components/ombra`, `src/components/ombra` in a `src/` project, or `app/components/ombra` in a React Router app.",
           ],
         },
         {

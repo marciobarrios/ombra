@@ -54,7 +54,8 @@ function importedPath(file: string, specifier: string): string | undefined {
 }
 
 // shadcn places files by type (components/, lib/, hooks/) unless they have a target, and the
-// registry files import each other relatively. These checks keep `shadcn add` compiling.
+// registry files import each other relatively. These checks keep `shadcn add` compiling. A
+// target under `@components/` lands where the project's `components` alias points (MAR-591).
 test.describe("registry items", () => {
   // A docs example imports the lightbox through the `@/` alias, so it can sit in a folder of its own.
   // Its Next.js routes are pages, which shadcn writes under `app` in a Next.js project only.
@@ -68,7 +69,7 @@ test.describe("registry items", () => {
           continue;
         }
 
-        expect(file.target, `${item.name}: ${file.path}`).toBe(`${folder}/${basename(file.path)}`);
+        expect(file.target, `${item.name}: ${file.path}`).toBe(`@${folder}/${basename(file.path)}`);
       }
     }
   });

@@ -45,7 +45,7 @@ Ombra needs a project set up for shadcn with Tailwind CSS 4 (`npx shadcn@latest 
 npx shadcn@latest add https://www.useombra.dev/r/ombra.json
 ```
 
-That copies every part and both recipes into `components/ombra/` (`src/components/ombra/` in a `src/` project), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. Import from the copied files:
+That copies every part and both recipes into an `ombra` folder in your `components` alias's folder (`components/ombra/`, `src/components/ombra/` in a `src/` project, `app/components/ombra/` in React Router), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. Import from the copied files:
 
 ```tsx
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
@@ -57,7 +57,7 @@ Each registry item has a docs page with a Copy prompt button for a coding agent 
 
 ## Registry
 
-`registry.json` at the repo root is the install entry. `pnpm registry:build` writes `apps/docs/public/r` (gitignored) so the docs site can serve the built items, and `pnpm registry:validate` checks it (CI runs both). Every file has a `target` in `components/ombra/`, because the files import each other relatively; without it shadcn would split them across `components/`, `lib/` and `hooks/`. Items:
+`registry.json` at the repo root is the install entry. `pnpm registry:build` writes `apps/docs/public/r` (gitignored) so the docs site can serve the built items, and `pnpm registry:validate` checks it (CI runs both). Every file has a `target` in `@components/ombra/`, because the files import each other relatively; without it shadcn would split them across `components/`, `lib/` and `hooks/`. The `@components/` prefix makes shadcn (4.7 and later) put the folder where the consumer's `components` alias points. Items:
 
 - `ombra` — the parts, the gallery and album recipes, and the morph, pull and zoom internals. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
 - `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
