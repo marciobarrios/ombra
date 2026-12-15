@@ -864,7 +864,7 @@ export function useOmbraViewer() {
           ? rootRef.current.revealItem(itemId)
           : null;
 
-      if (!reveal || driverRef.current === "fade") {
+      if (itemId === undefined || !reveal || driverRef.current === "fade") {
         closeFrom(itemId, start, false);
 
         return;
