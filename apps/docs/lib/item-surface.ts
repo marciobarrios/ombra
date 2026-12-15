@@ -763,7 +763,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-video.tsx",
         summary:
-          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls, so a drag that starts on it neither swipes nor pulls. Leave it out of `OmbraZoom`. Only the active video buffers: a neighbour fetches its metadata, one further away nothing, and on a connection that saves data only the active one loads.",
+          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls, so a drag that starts on it neither swipes nor pulls. Leave it out of `OmbraZoom`. Its `preload` hint is `auto` on the active slide, `metadata` on a neighbour and `none` further away, or past the neighbours on a connection that saves data; how much it fetches is up to the browser.",
         renders:
           "A `<video controls playsinline>` over its media. Pass `<source>` elements as children. Throws outside an `OmbraSlide`.",
         slot: "ombra-video",
@@ -1070,7 +1070,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-gallery.tsx",
         summary:
-          "One gallery trigger: an `OmbraTrigger` button holding the item's cover-cropped thumbnail, named by its `alt`. A video item's tile adds a play badge, shown on hover and focus, or always on touch, and the item's `duration` in a corner when it has one. It is named `Play video:`, its `alt`, and that duration. Layouts are built from it.",
+          "One gallery trigger: an `OmbraTrigger` button holding the item's cover-cropped thumbnail, named by its `alt`. A video item's tile adds a play badge, shown on hover and focus, or always on touch, and the item's `duration` in a corner when it has one. It is named `Play video:`, its `alt`, and that duration; an `aria-label` you pass replaces the first two, and the duration is still added. Layouts are built from it.",
         renders:
           'The `OmbraTrigger` button (`data-slot="ombra-trigger"`) with an `<img>` and its children.',
         tables: [

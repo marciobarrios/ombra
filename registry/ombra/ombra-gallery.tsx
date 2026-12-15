@@ -128,13 +128,16 @@ export function OmbraGalleryTile({
   sizes = "(min-width: 768px) 30vw, 50vw",
   className,
   children,
+  "aria-label": label,
   ...props
 }: OmbraGalleryTileProps) {
   // A video's poster and badge share a box, so the morph hides both while it flies.
   const posterRef = useRef<HTMLSpanElement | null>(null);
   const clock = item.video && item.duration !== undefined ? formatDuration(item.duration) : null;
-  // The visible duration is part of the name, so a voice command that reads it still works.
-  const name = clock ? `Play video: ${item.alt}, ${clock}` : `Play video: ${item.alt}`;
+  const base = label ?? (item.video ? `Play video: ${item.alt}` : undefined);
+  // The visible duration is part of the name, even a caller's, so a voice command that reads
+  // it still works.
+  const name = clock && base ? `${base}, ${clock}` : base;
 
   const thumbnail = (
     <img
@@ -150,8 +153,8 @@ export function OmbraGalleryTile({
 
   return (
     <OmbraTrigger
-      aria-label={item.video ? name : undefined}
       {...props}
+      aria-label={name}
       mediaRef={props.mediaRef ?? (item.video ? posterRef : undefined)}
       itemId={item.id}
       className={cn(

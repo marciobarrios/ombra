@@ -40,7 +40,7 @@ const items: readonly OmbraGalleryItem[] = [
     alt: "A girl leaps from a ruined wall as a dragon swoops past",
     caption: "Sintel, the chase over the rooftops.",
     frame: "16 / 9",
-    duration: 7,
+    duration: 9,
   }),
   photo("02", {
     id: "ridge",
@@ -55,7 +55,7 @@ const items: readonly OmbraGalleryItem[] = [
     alt: "Wind moving over empty desert dunes",
     caption: "Sintel, crossing the desert.",
     frame: "4 / 3",
-    duration: 9,
+    duration: 7,
   }),
   photo("03", {
     id: "forest",

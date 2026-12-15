@@ -55,8 +55,8 @@ function startPlayback(video: HTMLVideoElement, live: () => boolean, refused: ()
  * element, so a drag that starts on it neither swipes the track nor pulls to dismiss.
  * Leave it out of `OmbraZoom`: a video slide does not zoom.
  *
- * Only the active video buffers. A neighbour within the viewer's load reach fetches its
- * metadata, and one further away fetches nothing until a swipe brings it close.
+ * Its `preload` hint asks the active video to buffer, a neighbour within the viewer's load
+ * reach for its metadata only, and one further away for nothing until a swipe brings it close.
  */
 export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }: OmbraVideoProps) {
   const itemId = useSlideItem("OmbraVideo");
