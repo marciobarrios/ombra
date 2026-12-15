@@ -45,7 +45,7 @@ Ombra needs a project set up for shadcn with Tailwind CSS 4 (`npx shadcn@latest 
 npx shadcn@latest add https://www.useombra.dev/r/ombra.json
 ```
 
-That copies every part and both recipes into an `ombra` folder in your `components` alias's folder (`components/ombra/`, `src/components/ombra/` in a `src/` project, `app/components/ombra/` in React Router), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. Import from the copied files:
+That copies every part and both recipes into an `ombra` folder in your `components` alias's folder (`components/ombra/`, `src/components/ombra/` in a `src/` project, `app/components/ombra/` in React Router), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. Import from the copied files through your components alias (`~/components/ombra/...` in React Router):
 
 ```tsx
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
