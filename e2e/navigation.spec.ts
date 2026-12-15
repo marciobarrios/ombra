@@ -226,6 +226,10 @@ test.describe("spike navigation", () => {
   test("a 5,000-photo gallery goes to the end and flings back with a bounded number of slides", async ({
     page,
   }) => {
+    // Headless WebKit on a CI runner takes about 8 s to open a viewer over 5,000 triggers and
+    // spends 60 to 400 ms on each frame of the fling (MAR-577), past the default 30 s.
+    test.slow();
+
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/spike?engine=fade&photos=5000");
     await page.locator("[data-slot=ombra-trigger]").first().click();
@@ -275,16 +279,15 @@ test.describe("spike navigation", () => {
     await page.keyboard.press("End");
     await expect(counter).toHaveText("5000 / 5000");
 
-    // Back over 40 slides with a script scroll at one and a half slides a frame: about 30,000
+    // Back over 20 slides with a script scroll at one and a half slides a frame: about 30,000
     // px/s on a phone, faster than a real fling. Snap is off, as during a zoomed photo's pan
-    // hand-off, so the track goes where it is put. Headless WebKit on a busy CI runner spends
-    // 60 to 300 ms on each frame, so the fling stays short (MAR-577).
+    // hand-off, so the track goes where it is put. The fling stays short for WebKit's slow frames.
     await track.evaluate(async (node) => {
       const pitch =
         Number.parseFloat(node.style.getPropertyValue("--ombra-slide-width")) +
         Number.parseFloat(node.style.getPropertyValue("--ombra-slide-gap"));
 
-      const to = node.scrollLeft - 40 * pitch;
+      const to = node.scrollLeft - 20 * pitch;
 
       node.style.scrollSnapType = "none";
 
@@ -306,7 +309,7 @@ test.describe("spike navigation", () => {
       node.style.scrollSnapType = "";
     });
 
-    await expect(counter).toHaveText(/^496[01] \/ 5000$/);
+    await expect(counter).toHaveText(/^498[01] \/ 5000$/);
 
     // And back to the first photo.
     await page.keyboard.press("Home");
