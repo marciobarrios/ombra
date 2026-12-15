@@ -3,11 +3,21 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useContext, useRef } from "react";
+import {
+  Suspense,
+  createContext,
+  startTransition,
+  use,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import type { ComponentPropsWithRef } from "react";
 
 import { ACTION_CLASSES } from "./ombra-controls";
-import { useOptionalOmbraRoot } from "./ombra-root";
+import { useOmbraRoot, useOptionalOmbraRoot } from "./ombra-root";
+import { useReducerWithBailout } from "./use-reducer-with-bailout";
 import { useOmbraViewer } from "./ombra-viewer";
 
 /** Keep the viewer and Safari's bars on the page's own surface (MAR-105). */
@@ -30,7 +40,15 @@ const ZOOM_VAR = "[--ombra-zoom:1]";
  */
 const PRINT_HIDDEN = "print:hidden";
 
-export type OmbraPortalProps = ComponentPropsWithRef<typeof Dialog.Portal>;
+export type OmbraPortalProps = ComponentPropsWithRef<typeof Dialog.Portal> & {
+  /**
+   * Renders the parts once before the first open, into a document with no window and without
+   * committing them, so the first open runs code the browser has already compiled. Leave it off
+   * when a part reaches the page while it renders: `ReactDOM.preload` (Next.js `Image` with
+   * `preload`), or a portal into `document.body`. Defaults to false.
+   */
+  warmUp?: boolean;
+};
 
 export type OmbraBackdropProps = ComponentPropsWithRef<typeof Dialog.Backdrop>;
 
@@ -57,19 +75,127 @@ type Viewer = ReturnType<typeof useOmbraViewer>;
 /** The morph driver's props for the backdrop and content, from the portal that runs it. */
 const ViewerContext = createContext<Viewer | null>(null);
 
-function ShellPortal({ className, ...props }: OmbraPortalProps) {
+function ShellPortal({ className, warmUp: _warmUp, ...props }: OmbraPortalProps) {
   return (
     <Dialog.Portal data-slot="ombra-portal" {...props} className={classesFor("", className)} />
   );
 }
 
+/**
+ * The warm-up before the first open (MAR-599). A first open ran every part's code for the
+ * first time, and compiling it held the tap's frame for most of its length. So once the page
+ * has hydrated, the first viewer on it whose portal asks for `warmUp` renders its parts once,
+ * at transition priority, into a document with no window, which loads no image and lays
+ * nothing out. Only parts that touch nothing outside their own tree while they render can
+ * take part: a render-time `ReactDOM.preload` or a portal into `document.body` would reach the
+ * live page, so it is opt-in, and the recipes, whose parts are known, turn it on. The render never
+ * commits: a child that waits forever holds it, so no DOM node, effect or ref of the parts
+ * lands, and the warm-up unmounts as soon as the wait shows. The first open then runs code the
+ * engine has already compiled. The page needs it once: the code is shared by every viewer.
+ */
+type WarmUp =
+  | { stage: "cold" }
+  /** The warm-up's portal is mounting in `container`, the body of a document with no window. */
+  | { stage: "portal"; container: HTMLElement }
+  /** The parts render inside the portal, held by `hold`, which never settles. */
+  | { stage: "rendering"; container: HTMLElement; hold: Promise<never> }
+  /** The parts rendered, the viewer opened, or another viewer on the page warmed up. */
+  | { stage: "done" };
+
+type WarmUpAction =
+  | { type: "page-hydrated"; container: HTMLElement }
+  | { type: "warm-up-portal-mounted"; hold: Promise<never> }
+  | { type: "warm-up-rendered" }
+  | { type: "viewer-shown" };
+
+const COLD: WarmUp = { stage: "cold" };
+
+const DONE: WarmUp = { stage: "done" };
+
+function warmUpReducer(state: WarmUp, action: WarmUpAction): WarmUp {
+  switch (action.type) {
+    case "page-hydrated":
+      return state.stage === "cold" ? { stage: "portal", container: action.container } : state;
+    case "warm-up-portal-mounted":
+      return state.stage === "portal"
+        ? { stage: "rendering", container: state.container, hold: action.hold }
+        : state;
+    case "warm-up-rendered":
+    case "viewer-shown":
+      return DONE;
+  }
+}
+
+/** One warm-up per page. A viewer that finds it taken never starts its own. */
+let pageWarmUpTaken = false;
+
+/** Suspends on a promise that never settles, so the render around it never commits. */
+function HoldCommit({ hold }: { hold: Promise<never> }): null {
+  use(hold);
+
+  return null;
+}
+
+function OnMount({ run }: { run: () => void }) {
+  useEffect(run, [run]);
+
+  return null;
+}
+
 /** Runs the morphs, the pull to dismiss and zoom for the parts inside the portal. */
-function ViewerPortal(props: OmbraPortalProps) {
+function ViewerPortal({ children, warmUp = false, ...props }: OmbraPortalProps) {
   const viewer = useOmbraViewer();
+  const closed = useOmbraRoot().state.phase === "closed";
+  const [warming, sendWarmUp] = useReducerWithBailout(warmUpReducer, COLD);
+
+  useEffect(() => {
+    if (!closed) {
+      sendWarmUp({ type: "viewer-shown" });
+
+      return;
+    }
+
+    // Under StrictMode the effect runs twice: the second run finds the claim and leaves the
+    // warm-up the first one started.
+    if (!warmUp || pageWarmUpTaken) return;
+
+    pageWarmUpTaken = true;
+    sendWarmUp({
+      type: "page-hydrated",
+      container: document.implementation.createHTMLDocument("").body,
+    });
+  }, [closed, warmUp, sendWarmUp]);
+
+  // The parts wait for the portal's node, and render at transition priority, so the warm-up
+  // yields to input and never holds a frame. A promise per warm-up: a shared one would keep
+  // every warm-up's held tree reachable after it unmounts.
+  const startRendering = useCallback(() => {
+    startTransition(() => {
+      sendWarmUp({ type: "warm-up-portal-mounted", hold: new Promise<never>(() => undefined) });
+    });
+  }, [sendWarmUp]);
+
+  const finish = useCallback(() => {
+    startTransition(() => {
+      sendWarmUp({ type: "warm-up-rendered" });
+    });
+  }, [sendWarmUp]);
 
   return (
     <ViewerContext.Provider value={viewer}>
-      <ShellPortal {...props} />
+      <ShellPortal {...props}>{children}</ShellPortal>
+      {closed && (warming.stage === "portal" || warming.stage === "rendering") && (
+        // Only the parts: the caller's ref and props belong to the real portal.
+        <ShellPortal keepMounted container={warming.container}>
+          <OnMount run={startRendering} />
+          {warming.stage === "rendering" && (
+            <Suspense fallback={<OnMount run={finish} />}>
+              {children}
+              <HoldCommit hold={warming.hold} />
+            </Suspense>
+          )}
+        </ShellPortal>
+      )}
     </ViewerContext.Provider>
   );
 }

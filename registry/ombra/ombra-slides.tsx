@@ -2,7 +2,15 @@
 
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
@@ -31,7 +39,9 @@ export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
   /**
    * How many slides on each side of the active one, and of the one the track is centred on,
    * keep their content mounted. Slides further away stay as empty boxes of the same size, so
-   * scrolling and snapping are unchanged. Defaults to 3. A slide mounts a few positions
+   * scrolling and snapping are unchanged. Defaults to 3. The viewer's first frame mounts only
+   * the active slide's content, and the rest of the reach mounts in the render right after.
+   * A slide mounts a few positions
    * before it scrolls into view, so its media should show something cheap at once, such as
    * a thumbnail; without one, pass `Infinity` to mount every slide.
    */
@@ -189,8 +199,11 @@ export function OmbraSlides({
     let timer = 0;
     let answerTimer = 0;
     // Where the track was at its last scroll event. A scroll moves `scrollLeft` at once but
-    // reports it only at the next frame, which a busy main thread can delay (MAR-461).
-    let reported = node.scrollLeft;
+    // reports it only at the next frame, which a busy main thread can delay (MAR-461). Unknown
+    // until the first scroll: reading it here, on a track just inserted, would lay out the
+    // whole viewer before its other parts have written, and the open's frame would lay it out
+    // twice (MAR-599).
+    let reported: number | null = null;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -271,7 +284,9 @@ export function OmbraSlides({
       // A scroll the track has not reported yet is a new choice on its way: its settle decides,
       // rather than a parent's answer that lands first and drags the track back.
       // A relayout moves the track too, and that is no swipe.
-      if (!settled || (!relaid && Math.abs(node.scrollLeft - reported) >= 1)) return;
+      const unreported = !relaid && reported !== null && Math.abs(node.scrollLeft - reported) >= 1;
+
+      if (!settled || unreported) return;
 
       const here = centred();
 
@@ -435,15 +450,20 @@ export function OmbraSlides({
     [itemIds],
   );
 
+  // The open's first frame mounts only the slide the morph lands on. Its neighbours mount in
+  // a render of their own right after, while the morph flies on the compositor, so the tap's
+  // frame does not also build them (MAR-599). Their boxes are there from the start.
+  const reach = useDeferredValue(mountReach, 0);
+
   const slideWindow = useMemo<SlideWindow>(() => {
     const at = (itemId: string | null) => (itemId === null ? -1 : (positions.get(itemId) ?? -1));
 
     return {
-      reach: mountReach,
+      reach,
       positions,
       anchors: [at(activeId), at(track.centredId), at(track.targetId)],
     };
-  }, [mountReach, positions, activeId, track.centredId, track.targetId]);
+  }, [reach, positions, activeId, track.centredId, track.targetId]);
 
   const named = props["aria-label"] != null || props["aria-labelledby"] != null;
 

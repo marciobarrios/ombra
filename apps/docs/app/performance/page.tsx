@@ -66,8 +66,8 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 34,175 bytes, so the
-        enforced ceiling is 34 KB (34 × 1024 bytes). 641 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 34,544 bytes, so the
+        enforced ceiling is 34 KB (34 × 1024 bytes). 272 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
@@ -96,7 +96,8 @@ export default function PerformancePage() {
         the masonry&apos;s tile placement in digit classes and the media&apos;s ratio in a CSS
         variable, rather than inline styles, added 305. Stepping a slow device down to a cheaper
         morph for the session added 643, and closing the viewer with a pinch below the photo's
-        fitted size 485.
+        fitted size 485. Warming the viewer&apos;s code before the first open, with that open&apos;s
+        first frame building less, added 369.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
@@ -128,9 +129,10 @@ export default function PerformancePage() {
       <h2 className="font-display mt-14 text-3xl">Frames and interactions in Chromium</h2>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">e2e/frame-budget.spec.ts</code> runs in desktop Chromium. It
-        opens the spike on FLIP, warms the first photo, then samples open, an arrow-key slide, a
-        synthetic pinch, a mouse pan, a short pull that snaps back, and close. A{" "}
-        <code className="font-mono">requestAnimationFrame</code> loop records every frame delta.
+        opens the spike on FLIP, then samples the page&apos;s first open (which also decodes the
+        first photo), a second open, an arrow-key slide, a synthetic pinch, a mouse pan, a short
+        pull that snaps back, and close. A <code className="font-mono">requestAnimationFrame</code>{" "}
+        loop records every frame delta.
         <code className="font-mono"> PerformanceObserver</code> records{" "}
         <code className="font-mono">long-animation-frame</code> entries and event timings. The
         longest frame in each gesture has to be at or below 50 ms, and every event-timing duration

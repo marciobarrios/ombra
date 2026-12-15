@@ -281,7 +281,8 @@ function GalleryParts({
       {children}
 
       {/* OmbraRoot supplies the Base UI dialog root, shared with the triggers above. */}
-      <OmbraPortal>
+      {/* The recipe's parts touch nothing outside the viewer while they render. */}
+      <OmbraPortal warmUp>
         <OmbraBackdrop />
         <OmbraContent data-slot="ombra-viewer" className="p-0">
           <OmbraTitle className="sr-only">{active?.alt || active?.caption || "Photo"}</OmbraTitle>
