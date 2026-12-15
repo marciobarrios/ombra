@@ -116,9 +116,8 @@ test.describe("cover crop at an object position", () => {
     expectCrop(crop("calc(100% + 20px) 0%"), { top: 0, right: 0.1, bottom: 0, left: 0.4 });
     // 20px left of centred: the 50px cut each side becomes 70px and 30px.
     expectCrop(crop("calc(50% - 20px) 0%"), { top: 0, right: 0.15, bottom: 0, left: 0.35 });
-    // An offset that would leave a gap holds the photo at the frame's edge.
-    expectCrop(crop("30px 0px"), { top: 0, right: 0.5, bottom: 0, left: 0 });
-    expectCrop(crop("calc(100% - 20px) 0%"), { top: 0, right: 0, bottom: 0, left: 0.5 });
+    // An offset past the frame's edge leaves a gap there, as the thumbnail shows it.
+    expectCrop(crop("30px 0px"), { top: 0, right: 0.65, bottom: 0, left: -0.15 });
   });
 
   test("puts the visible part of an off-centre crop on the target", () => {

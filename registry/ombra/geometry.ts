@@ -184,15 +184,13 @@ export function objectPositionOf(element: Element | null): ObjectPosition {
 
 /**
  * What one axis of a cover fit cuts off before and after the frame, as shares of the photo.
- * `size` is the photo drawn at the cover's scale. An offset that would show past the photo's
- * edge is held at it, as nothing past the edge can show.
+ * `size` is the photo drawn at the cover's scale. An offset that moves the photo off the frame's
+ * edge leaves a gap there, as a negative share, as the thumbnail shows it.
  */
 function cropAxis(size: number, frame: number, position: PositionAxis): [number, number] {
-  const hidden = Math.max(0, 1 - frame / size);
-  const offset = (frame - size) * position.share + position.px;
-  const before = Math.min(hidden, Math.max(0, -offset / size));
+  const before = -((frame - size) * position.share + position.px) / size;
 
-  return [before, hidden - before];
+  return [before, 1 - frame / size - before];
 }
 
 /** The shares of the photo that `object-fit: cover` at `position` cuts off a frame's sides. */

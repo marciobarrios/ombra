@@ -109,8 +109,8 @@ function between(from: PoseParts, to: PoseParts, progress: number): PoseParts {
   const lerp = (a: number, b: number) => a + (b - a) * progress;
   const scale = lerp(from.scale, to.scale);
 
-  // The visible size moves in a straight line, and the hidden share splits between the two
-  // sides as it does at the ends: the side that is cut at one end may not be at the other.
+  // The visible size moves in a straight line, and the difference between the two sides' cuts
+  // moves from one end's to the other's, so an off-centre crop at either end lands exactly.
   const axis = (start: [number, number], end: [number, number]): [number, number] => {
     const startHidden = start[0] + start[1];
     const endHidden = end[0] + end[1];
@@ -121,11 +121,9 @@ function between(from: PoseParts, to: PoseParts, progress: number): PoseParts {
         ? lerp(startHidden, endHidden)
         : Math.min(1 - MIN_VISIBLE, Math.max(0, 1 - visible / scale));
 
-    const startSplit = startHidden > 0 ? start[0] / startHidden : null;
-    const endSplit = endHidden > 0 ? end[0] / endHidden : null;
-    const split = lerp(startSplit ?? endSplit ?? 0.5, endSplit ?? startSplit ?? 0.5);
+    const shift = lerp(start[0] - start[1], end[0] - end[1]);
 
-    return [hidden * split, hidden * (1 - split)];
+    return [(hidden + shift) / 2, (hidden - shift) / 2];
   };
 
   const [left, right] = axis([from.crop.left, from.crop.right], [to.crop.left, to.crop.right]);

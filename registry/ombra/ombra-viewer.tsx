@@ -930,8 +930,15 @@ export function useOmbraViewer() {
       holdPulledSheet(pull);
 
       const thumbBox = screenBox(thumb);
-      const position = objectPositionOf(thumb);
-      const crop = coverCrop(item.width, item.height, thumbBox.width, thumbBox.height, position);
+
+      const crop = coverCrop(
+        item.width,
+        item.height,
+        thumbBox.width,
+        thumbBox.height,
+        objectPositionOf(thumb),
+      );
+
       const endPose = poseBetween(thumbBox, home, crop);
       const fromBox = pulledBox ?? home;
       const velocity = releaseVelocity(flick, fromBox, thumbBox);
@@ -1003,7 +1010,16 @@ export function useOmbraViewer() {
         target = next;
 
         const remaining = flightRemaining(flight);
-        const nextCrop = coverCrop(item.width, item.height, next.width, next.height, position);
+
+        // A breakpoint that resizes the thumbnail may move its crop too.
+        const nextCrop = coverCrop(
+          item.width,
+          item.height,
+          next.width,
+          next.height,
+          objectPositionOf(thumb),
+        );
+
         const pose = poseBetween(next, home, nextCrop);
 
         if (remaining <= 0) {
