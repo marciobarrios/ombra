@@ -22,6 +22,8 @@ import {
   boxFromRect,
   containBox,
   coverCrop,
+  NO_CROP,
+  objectPositionOf,
   isRendered,
   mostlyUnclipped,
   mostlyVisible,
@@ -765,7 +767,15 @@ export function useOmbraViewer() {
         springRef.current ? timing.easing : "ease-out",
       );
 
-      const crop = coverCrop(item.width, item.height, origin.width, origin.height);
+      // The thumbnail's crop, at its own `object-position`, so the first frame shows its pixels.
+      const crop = coverCrop(
+        item.width,
+        item.height,
+        origin.width,
+        origin.height,
+        objectPositionOf(thumbAt(itemIndex)),
+      );
+
       const from = poseBetween(origin, home, crop);
       const src = cachedSrc(itemIndex);
       const startPose = existing ? rebaseFlight(existing, home) : from;
@@ -920,7 +930,8 @@ export function useOmbraViewer() {
       holdPulledSheet(pull);
 
       const thumbBox = screenBox(thumb);
-      const crop = coverCrop(item.width, item.height, thumbBox.width, thumbBox.height);
+      const position = objectPositionOf(thumb);
+      const crop = coverCrop(item.width, item.height, thumbBox.width, thumbBox.height, position);
       const endPose = poseBetween(thumbBox, home, crop);
       const fromBox = pulledBox ?? home;
       const velocity = releaseVelocity(flick, fromBox, thumbBox);
@@ -945,7 +956,7 @@ export function useOmbraViewer() {
       if (flight) {
         from = flight.hold();
       } else if (pulledBox && boxDistance(pulledBox, home) > 0.5) {
-        from = poseBetween(pulledBox, home, { inline: 0, block: 0 });
+        from = poseBetween(pulledBox, home, NO_CROP);
       }
 
       if (!flight) {
@@ -992,7 +1003,7 @@ export function useOmbraViewer() {
         target = next;
 
         const remaining = flightRemaining(flight);
-        const nextCrop = coverCrop(item.width, item.height, next.width, next.height);
+        const nextCrop = coverCrop(item.width, item.height, next.width, next.height, position);
         const pose = poseBetween(next, home, nextCrop);
 
         if (remaining <= 0) {
@@ -1404,12 +1415,13 @@ export function useOmbraViewer() {
     );
 
     const crop = coverCrop(item.width, item.height, box.width, box.height);
-    const pose = poseBetween(box, boxFromRect(hero.getBoundingClientRect()), crop);
+    const heroBox = boxFromRect(hero.getBoundingClientRect());
+    const pose = poseBetween(box, heroBox, crop);
     // A new animation can start a fraction of a millisecond in the future, and
     // without a backwards fill the photo would paint at rest for that one frame.
     const timing = { duration: remaining, easing: MORPH_EASING, fill: "backwards" as const };
 
-    const morph = hero.animate(flightKeyframes(pose, RESTING_POSE), timing);
+    const morph = hero.animate(flightKeyframes(pose, RESTING_POSE, heroBox), timing);
 
     const fades = viewerPartsAround(hero).map((part) =>
       part.animate([{ opacity: scrim }, { opacity: 1 }], timing),

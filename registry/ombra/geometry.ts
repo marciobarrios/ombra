@@ -1,4 +1,4 @@
-import type { Box, Crop, FlipPose } from "./types";
+import type { Box, Crop, FlipPose, ObjectPosition, PositionAxis } from "./types";
 
 export function boxFromRect(rect: Pick<DOMRect, "x" | "y" | "width" | "height">): Box {
   return {
@@ -141,55 +141,118 @@ export function containBox(frame: Box, aspect: number): Box {
   };
 }
 
-/** Fractional inset that reproduces object-fit: cover for a known frame. */
+export const NO_CROP: Crop = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export const CENTERED: ObjectPosition = {
+  x: { share: 0.5, px: 0 },
+  y: { share: 0.5, px: 0 },
+};
+
+/** One axis of a computed `object-position`: a percentage, a length, or a `calc()` of both. */
+function parseAxis(token: string): PositionAxis {
+  const axis: PositionAxis = { share: 0, px: 0 };
+
+  for (const [, sign, digits, unit] of token.matchAll(
+    /([+-]?)\s*(-?[\d.]+(?:e[+-]?\d+)?)(%|px)/gi,
+  )) {
+    const number = Number(digits) * (sign === "-" ? -1 : 1);
+
+    if (unit === "%") axis.share += number / 100;
+    else axis.px += number;
+  }
+
+  return axis;
+}
+
+/**
+ * A computed `object-position` as a share of each axis's free space plus pixels. Browsers
+ * compute keywords and edge offsets, such as `right 10px bottom`, to two length-percentages,
+ * such as `calc(100% - 10px) 100%`.
+ */
+export function parseObjectPosition(value: string): ObjectPosition {
+  const [x, y] = value.match(/calc\([^)]*\)|\S+/g) ?? [];
+
+  return x && y ? { x: parseAxis(x), y: parseAxis(y) } : CENTERED;
+}
+
+/** The `object-position` an image in `element` is drawn at, read from its computed style. */
+export function objectPositionOf(element: Element | null): ObjectPosition {
+  const image = element instanceof HTMLElement ? imageIn(element) : null;
+
+  return image ? parseObjectPosition(getComputedStyle(image).objectPosition) : CENTERED;
+}
+
+/**
+ * What one axis of a cover fit cuts off before and after the frame, as shares of the photo.
+ * `size` is the photo drawn at the cover's scale. An offset that would show past the photo's
+ * edge is held at it, as nothing past the edge can show.
+ */
+function cropAxis(size: number, frame: number, position: PositionAxis): [number, number] {
+  const hidden = Math.max(0, 1 - frame / size);
+  const offset = (frame - size) * position.share + position.px;
+  const before = Math.min(hidden, Math.max(0, -offset / size));
+
+  return [before, hidden - before];
+}
+
+/** The shares of the photo that `object-fit: cover` at `position` cuts off a frame's sides. */
 export function coverCrop(
   imageWidth: number,
   imageHeight: number,
   frameWidth: number,
   frameHeight: number,
+  position: ObjectPosition = CENTERED,
 ): Crop {
   if (imageWidth <= 0 || imageHeight <= 0 || frameWidth <= 0 || frameHeight <= 0) {
-    return { inline: 0, block: 0 };
+    return NO_CROP;
   }
 
-  const imageAspect = imageWidth / imageHeight;
-  const frameAspect = frameWidth / frameHeight;
+  const scale = Math.max(frameWidth / imageWidth, frameHeight / imageHeight);
+  const [left, right] = cropAxis(imageWidth * scale, frameWidth, position.x);
+  const [top, bottom] = cropAxis(imageHeight * scale, frameHeight, position.y);
 
-  if (imageAspect > frameAspect) {
-    const visible = frameAspect / imageAspect;
-
-    return { inline: (1 - visible) / 2, block: 0 };
-  }
-
-  const visible = imageAspect / frameAspect;
-
-  return { inline: 0, block: (1 - visible) / 2 };
+  return { top, right, bottom, left };
 }
 
 export function clipInset(crop: Crop, radius = 6): string {
-  const inline = `${crop.inline * 100}%`;
-  const block = `${crop.block * 100}%`;
+  const sides = [crop.top, crop.right, crop.bottom, crop.left].map((side) => `${side * 100}%`);
 
-  return `inset(${block} ${inline} ${block} ${inline} round ${radius}px)`;
+  return `inset(${sides.join(" ")} round ${radius}px)`;
 }
 
 export const RESTING_POSE: FlipPose = {
   transform: "translate(0px, 0px) scale(1)",
-  clipPath: clipInset({ inline: 0, block: 0 }),
+  clipPath: clipInset(NO_CROP),
 };
 
 /**
+ * Where a crop's visible centre sits from the centre of a `home`-sized photo, once the photo
+ * turns by `angle` degrees and scales by `scale` about its centre. Zero for a centred crop.
+ */
+export function cropShift(crop: Crop, home: Pick<Box, "width" | "height">, angle = 0, scale = 1) {
+  const x = (home.width * (crop.left - crop.right)) / 2;
+  const y = (home.height * (crop.top - crop.bottom)) / 2;
+  const radians = (angle * Math.PI) / 180;
+  const cos = Math.cos(radians) * scale;
+  const sin = Math.sin(radians) * scale;
+
+  return { x: cos * x - sin * y, y: sin * x + cos * y };
+}
+
+/**
  * Pose that places the visible (cropped) region of a home-sized image onto `target`.
- * `home` is the untransformed fixed box of the full image.
+ * `home` is the untransformed fixed box of the full image. The photo turns and scales about
+ * its centre, so an off-centre crop moves the translate by its offset, turned and scaled.
  */
 export function poseBetween(target: Box, home: Box, crop: Crop): FlipPose {
-  const visibleWidth = home.width * (1 - crop.inline * 2);
+  const visibleWidth = home.width * (1 - crop.left - crop.right);
 
   if (visibleWidth <= 0 || home.height <= 0 || target.width <= 0) return RESTING_POSE;
 
   const scale = target.width / visibleWidth;
-  const dx = target.x + target.width / 2 - (home.x + home.width / 2);
-  const dy = target.y + target.height / 2 - (home.y + home.height / 2);
+  const shift = cropShift(crop, home, target.angle, scale);
+  const dx = target.x + target.width / 2 - (home.x + home.width / 2) - shift.x;
+  const dy = target.y + target.height / 2 - (home.y + home.height / 2) - shift.y;
 
   return {
     transform: placement(dx, dy, target.angle, scale),
@@ -198,14 +261,14 @@ export function poseBetween(target: Box, home: Box, crop: Crop): FlipPose {
   };
 }
 
-/** The full image box whose cover crop is `box`, centered on it. */
+/** The full image box whose cover crop is `box`. */
 export function uncropBox(box: Box, crop: Crop): Box {
-  const width = box.width / (1 - crop.inline * 2);
-  const height = box.height / (1 - crop.block * 2);
+  const width = box.width / (1 - crop.left - crop.right);
+  const height = box.height / (1 - crop.top - crop.bottom);
 
   return {
-    x: box.x - (width - box.width) / 2,
-    y: box.y - (height - box.height) / 2,
+    x: box.x - width * crop.left,
+    y: box.y - height * crop.top,
     width,
     height,
   };

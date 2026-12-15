@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { boxDistance, poseBetween, rotateAngle, turnedBox } from "../registry/ombra/geometry";
+import {
+  boxDistance,
+  coverCrop,
+  NO_CROP,
+  parseObjectPosition,
+  poseBetween,
+  rotateAngle,
+  turnedBox,
+} from "../registry/ombra/geometry";
 
 // MAR-413: the morph opens from and closes onto a turned thumbnail, so it reads the turn and
 // the upright box under the larger bounding rect.
@@ -48,7 +56,7 @@ test.describe("turned boxes", () => {
 
   test("a pose onto a turned box turns between its translate and scale", () => {
     const home = { x: 0, y: 0, width: 400, height: 400 };
-    const crop = { inline: 0, block: 0 };
+    const crop = NO_CROP;
 
     expect(poseBetween({ x: 100, y: 100, width: 200, height: 200 }, home, crop).transform).toBe(
       "translate(0px, 0px) scale(0.5)",
@@ -56,5 +64,71 @@ test.describe("turned boxes", () => {
     expect(
       poseBetween({ x: 100, y: 100, width: 200, height: 200, angle: -4 }, home, crop).transform,
     ).toBe("translate(0px, 0px) rotate(-4deg) scale(0.5)");
+  });
+});
+
+// MAR-598: the morph starts from the crop a thumbnail's `object-position` shows, not a centred one.
+test.describe("cover crop at an object position", () => {
+  // A 400 by 200 photo in a 100 by 100 frame is drawn 200 by 100, so half its width is cut.
+  const crop = (position: string) => coverCrop(400, 200, 100, 100, parseObjectPosition(position));
+
+  const expectCrop = (
+    actual: ReturnType<typeof coverCrop>,
+    expected: ReturnType<typeof coverCrop>,
+  ) => {
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      expect(actual[side]).toBeCloseTo(expected[side]);
+    }
+  };
+
+  test("centres the crop by default and at the centre", () => {
+    expectCrop(coverCrop(400, 200, 100, 100), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
+    expectCrop(crop("50% 50%"), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
+    // A value it cannot read is centred.
+    expectCrop(crop(""), { top: 0, right: 0.25, bottom: 0, left: 0.25 });
+  });
+
+  // Browsers compute `object-position` keywords to percentages: `top` is `50% 0%`.
+  test("keeps the top of a tall photo at top", () => {
+    // A 200 by 400 photo in a 100 by 100 frame: half its height is cut, all of it below.
+    const position = parseObjectPosition("50% 0%");
+
+    expectCrop(coverCrop(200, 400, 100, 100, position), {
+      top: 0,
+      right: 0,
+      bottom: 0.5,
+      left: 0,
+    });
+  });
+
+  test("cuts only the left at bottom right, 100% 100%", () => {
+    expectCrop(crop("100% 100%"), { top: 0, right: 0, bottom: 0, left: 0.5 });
+  });
+
+  test("splits the cut by a percentage", () => {
+    expectCrop(crop("25% 50%"), { top: 0, right: 0.375, bottom: 0, left: 0.125 });
+  });
+
+  test("moves the crop by pixel offsets, from either edge", () => {
+    // The photo's left edge 20px left of the frame's: 20 of its 200 drawn pixels are cut.
+    expectCrop(crop("-20px 0px"), { top: 0, right: 0.4, bottom: 0, left: 0.1 });
+    // `right -20px top`: the photo's right edge 20px past the frame's.
+    expectCrop(crop("calc(100% + 20px) 0%"), { top: 0, right: 0.1, bottom: 0, left: 0.4 });
+    // 20px left of centred: the 50px cut each side becomes 70px and 30px.
+    expectCrop(crop("calc(50% - 20px) 0%"), { top: 0, right: 0.15, bottom: 0, left: 0.35 });
+    // An offset that would leave a gap holds the photo at the frame's edge.
+    expectCrop(crop("30px 0px"), { top: 0, right: 0.5, bottom: 0, left: 0 });
+    expectCrop(crop("calc(100% - 20px) 0%"), { top: 0, right: 0, bottom: 0, left: 0.5 });
+  });
+
+  test("puts the visible part of an off-centre crop on the target", () => {
+    const home = { x: 0, y: 0, width: 400, height: 200 };
+    const target = { x: 10, y: 20, width: 100, height: 100 };
+    const pose = poseBetween(target, home, crop("100% 100%"));
+
+    // Scaled by 0.5 about the photo's centre (200, 100), the visible part, x 200 to 400, sits
+    // at x 200 to 300 with its centre at (250, 100). The target's centre is (60, 70).
+    expect(pose.transform).toBe("translate(-190px, -30px) scale(0.5)");
+    expect(pose.clipPath).toBe("inset(0% 0% 0% 50% round 12px)");
   });
 });
