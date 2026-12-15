@@ -161,6 +161,16 @@ export const bentoProps = [
 /** Props of `OmbraMosaic`, its item page's first table. */
 export const mosaicProps = [
   {
+    name: "max",
+    type: "number",
+    note: 'The most tiles to show, the overflow tile included, at least 1. Past it, the last tile reads "+N" and opens the first photo without a tile. Left out, every photo gets a tile.',
+  },
+  {
+    name: "overflowLabel",
+    type: "(hidden: number) => string",
+    note: "The overflow tile's accessible name, given the number of photos behind it. Defaults to `N more photos`.",
+  },
+  {
     name: "className",
     type: "string",
     note: "Class on the mosaic, merged after the defaults. Set `--ombra-row-height` here or on an ancestor to change the row height at every width.",
@@ -1110,10 +1120,11 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra-mosaic",
         file: "ombra-mosaic.tsx",
         summary:
-          "A justified gallery layout: rows of equal height that fill the width, each photo in its `frame`, in reading order. Plain flexbox, so it reflows at any width.",
+          'A justified gallery layout: rows of equal height that fill the width, each photo in its `frame`, in reading order. Plain flexbox, so it reflows at any width. With `max` set and more photos than tiles, the last tile dims its photo under a "+N" count and opens the first photo without a tile, as the bento\'s does.',
         renders: "A `<div>` of `OmbraGalleryTile` triggers. Renders inside `OmbraGallery`.",
         slot: "ombra-mosaic",
         tables: [{ kind: "object", title: "Props", of: "OmbraMosaicProps", entries: mosaicProps }],
+        dataAttributes: [{ name: "data-overflow", note: "On the overflow tile's button." }],
         cssVariables: [
           {
             name: "--ombra-row-height",

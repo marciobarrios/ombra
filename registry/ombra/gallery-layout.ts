@@ -4,8 +4,8 @@
 /** The most tiles a bento shows, the overflow tile included. */
 export const BENTO_MAX_TILES = 5;
 
-export type BentoLayout = {
-  /** Tiles on screen, the overflow tile included: 1 to `BENTO_MAX_TILES`, or 0 for no items. */
+export type OverflowLayout = {
+  /** Tiles on screen, the overflow tile included: up to the limit, or 0 for no items. */
   tiles: number;
   /** Tiles that show one photo each, in order from the first item. */
   regular: number;
@@ -13,19 +13,28 @@ export type BentoLayout = {
   hidden: number;
 };
 
+/** How a bento splits its photos: an `OverflowLayout` of 1 to `BENTO_MAX_TILES` tiles. */
+export type BentoLayout = OverflowLayout;
+
 /**
- * How a bento splits `count` photos: every photo gets a tile while they fit in `max`. Past
- * that, the last tile becomes the overflow tile. It shows the first photo without a tile of
- * its own and counts it with the rest, so 6 photos in 5 tiles read "+2".
+ * How a layout of at most `max` tiles splits `count` photos: every photo gets a tile while
+ * they fit. Past that, the last tile becomes the overflow tile. It shows the first photo
+ * without a tile of its own and counts it with the rest, so 6 photos in 5 tiles read "+2".
+ * The limit is at least one tile; leave `max` out for no limit.
  */
-export function bentoLayout(count: number, max: number = BENTO_MAX_TILES): BentoLayout {
+export function overflowLayout(count: number, max: number = Infinity): OverflowLayout {
   const items = Math.max(0, Math.floor(count));
-  const limit = Math.min(BENTO_MAX_TILES, Math.max(1, Math.floor(max) || 1));
+  const limit = Math.max(1, Math.floor(max) || 1);
   const tiles = Math.min(items, limit);
 
   if (items <= limit) return { tiles, regular: tiles, hidden: 0 };
 
   return { tiles, regular: tiles - 1, hidden: items - (tiles - 1) };
+}
+
+/** How a bento splits `count` photos: `overflowLayout`, with no more tiles than its templates. */
+export function bentoLayout(count: number, max: number = BENTO_MAX_TILES): BentoLayout {
+  return overflowLayout(count, Math.min(BENTO_MAX_TILES, max));
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   masonryClasses,
   masonryLayout,
   overflowIndex,
+  overflowLayout,
   ratioClasses,
 } from "../registry/ombra/gallery-layout";
 
@@ -52,6 +53,14 @@ test.describe("gallery layouts", () => {
     expect(bentoLayout(9, 12)).toEqual({ tiles: 5, regular: 4, hidden: 5 });
     expect(bentoLayout(4, 0)).toEqual({ tiles: 1, regular: 0, hidden: 4 });
     expect(bentoLayout(4, Number.NaN)).toEqual({ tiles: 1, regular: 0, hidden: 4 });
+  });
+
+  // MAR-300: the mosaic's "+N" tile, with no template to cap it.
+  test("the mosaic shows every photo without a limit, and takes a limit past the bento's five", () => {
+    expect(overflowLayout(12)).toEqual({ tiles: 12, regular: 12, hidden: 0 });
+    expect(overflowLayout(8, 8)).toEqual({ tiles: 8, regular: 8, hidden: 0 });
+    expect(overflowLayout(12, 8)).toEqual({ tiles: 8, regular: 7, hidden: 5 });
+    expect(overflowLayout(30, 20.7)).toEqual({ tiles: 20, regular: 19, hidden: 11 });
   });
 
   test("the overflow tile follows a hidden photo the open viewer shows, and only a hidden one", () => {

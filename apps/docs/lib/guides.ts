@@ -478,7 +478,7 @@ const bentoAndMosaic: Guide = {
   slug: "examples/bento-and-mosaic",
   title: "Bento and mosaic",
   description:
-    'Twelve photos twice: as a bento of five tiles whose last one reads "+8", and as a justified mosaic that shows them all.',
+    'Twelve photos twice: as a bento of five tiles whose last one reads "+8", and as a justified mosaic of eight whose last one reads "+5".',
   sections: [
     {
       id: "source",
@@ -501,7 +501,8 @@ const bentoAndMosaic: Guide = {
           items: [
             '**The bento** shows `max` tiles, five by default. With more photos than tiles, the last tile dims its photo under a "+N" count and opens the first photo without a tile. `overflowLabel` words its accessible name.',
             "While the viewer is open on a photo without a tile, the overflow tile takes that photo, so the close lands on it. Once closed, it shows the first hidden photo again.",
-            "**The mosaic** justifies each full row: its tiles share one height and fill the width, each in its photo's `frame`. The last row keeps the target height, set with `--ombra-row-height`, and every photo shows. A wide photo alone in a row on a narrow screen stops at one and a half times that height, and its tile crops it.",
+            "**The mosaic** justifies each full row: its tiles share one height and fill the width, each in its photo's `frame`. The last row keeps the target height, set with `--ombra-row-height`. A wide photo alone in a row on a narrow screen stops at one and a half times that height, and its tile crops it.",
+            'The mosaic takes the same `max` and `overflowLabel`, with no limit by default. Here `max={8}` turns the eighth tile into "+5". That tile keeps its first photo\'s shape while it shows another one, so the rows stay put behind the open viewer.',
             "Each layout is the child of its own `OmbraGallery`, and each gallery is a lightbox of its own: the viewer moves through all twelve photos from either one.",
           ],
         },
@@ -947,7 +948,7 @@ export const recipes: Guide = {
           kind: "list",
           items: [
             '**`OmbraBento`** (`ombra-bento`): one large photo and up to four around it. Past `max` tiles, the last one dims its photo under a "+N" count and opens the first photo without a tile. While the viewer is open on a hidden photo, that tile takes it, so the close lands on the tile, and it shows the first hidden photo again once closed.',
-            "**`OmbraMosaic`** (`ombra-mosaic`): justified rows of equal height that fill the width, in reading order. `--ombra-row-height` sets the target height.",
+            '**`OmbraMosaic`** (`ombra-mosaic`): justified rows of equal height that fill the width, in reading order. `--ombra-row-height` sets the target height. Set `max` for a "+N" tile like the bento\'s.',
           ],
         },
       ],
