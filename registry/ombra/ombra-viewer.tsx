@@ -284,6 +284,7 @@ export function useOmbraViewer() {
   const sampleStartRef = useRef(0);
   // Whether the page was hidden at any point of the sample: a hidden page stops drawing.
   const sampleHiddenRef = useRef(false);
+  const stopHiddenWatchRef = useRef<(() => void) | null>(null);
   const vtRef = useRef<ViewTransition | null>(null);
   const seenId = useRef(activeId);
   const rootRef = useRef(root);
@@ -964,19 +965,26 @@ export function useOmbraViewer() {
     sampleEngineRef.current = driverRef.current;
     sampleStartRef.current = performance.now();
     sampleHiddenRef.current = document.hidden;
-    document.addEventListener("visibilitychange", markSampleHidden);
-    samplerRef.current = startFrameSampler();
-  }
 
-  function markSampleHidden() {
-    sampleHiddenRef.current = true;
+    // Kept with its own remover: a later render's endSample has new function identities.
+    const markHidden = () => {
+      sampleHiddenRef.current = true;
+    };
+
+    document.addEventListener("visibilitychange", markHidden);
+    stopHiddenWatchRef.current = () => {
+      document.removeEventListener("visibilitychange", markHidden);
+    };
+
+    samplerRef.current = startFrameSampler();
   }
 
   function endSample() {
     const sample = samplerRef.current?.stop() ?? null;
 
     samplerRef.current = null;
-    document.removeEventListener("visibilitychange", markSampleHidden);
+    stopHiddenWatchRef.current?.();
+    stopHiddenWatchRef.current = null;
 
     if (sample && sample.frames > 1) {
       onFrameSampleRef.current?.(sampleKindRef.current, sample);
