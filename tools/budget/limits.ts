@@ -22,12 +22,12 @@
  * open's first frame building less (MAR-599), added 488. Starting the morph from the thumbnail's
  * `object-position` crop (MAR-598) added 622, past the 34 KB ceiling, which moved to 35 KB.
  * Rendering far slides as spacers (MAR-580) added 914,
- * past the 35 KB ceiling, which moved to 36 KB.
+ * past the 35 KB ceiling, which moved to 36 KB. Arrow keys that pan a zoomed photo (MAR-225) added 221.
  */
 export const CORE_GZIP_LIMIT_BYTES = 36 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 36_199;
+export const CORE_GZIP_MEASURED_BYTES = 36_420;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
