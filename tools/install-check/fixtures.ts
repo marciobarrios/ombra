@@ -1,6 +1,6 @@
 /**
  * The consumer projects the install matrix adds every Ombra item to. Each mirrors a pinned
- * scaffold (create-next-app, create-vite) after
+ * scaffold (create-next-app, create-vite, React Router's default template) after
  * `shadcn init`, with exact versions so a run never floats to a new release. Bump them on
  * purpose, together with the template version named beside each fixture.
  *
@@ -22,7 +22,10 @@ export type JsonValue =
 
 export type Fixture = {
   label: string;
-  /** The folder shadcn treats as the source root: item targets land under it. */
+  /**
+   * The folder the project's `@/` or `~/` alias points at. Ombra's files land in its
+   * `components` folder, through the `components` alias, and Next.js pages under it.
+   */
   src: string;
   /** A Next.js App Router project: items that need `next` install here, with their pages. */
   next: boolean;
@@ -344,6 +347,145 @@ createRoot(document.getElementById("root")!).render(
   };
 }
 
+/**
+ * React Router 8.5.4's `default` template in framework mode, set up as shadcn's React Router
+ * guide says: the `~/` alias points at `app/`, so Ombra's files must land in `app/components`.
+ */
+function reactRouterApp(): Fixture {
+  return {
+    label: "React Router 8 framework mode",
+    src: "app",
+    next: false,
+    entry: "app/ombra-examples.tsx",
+    write(dir) {
+      const { text, json } = writer(dir);
+
+      json("package.json", {
+        name: "ombra-react-router",
+        private: true,
+        type: "module",
+        scripts: { build: "react-router build", typecheck: "react-router typegen && tsc" },
+        dependencies: {
+          "@react-router/node": "8.5.4",
+          "@react-router/serve": "8.5.4",
+          isbot: "5.2.5",
+          ...react,
+          "react-router": "8.5.4",
+        },
+        devDependencies: {
+          "@react-router/dev": "8.5.4",
+          "@tailwindcss/vite": "4.3.5",
+          "@types/node": "22.20.8",
+          ...reactTypes,
+          tailwindcss: "4.3.5",
+          typescript: "5.9.3",
+          vite: "8.4.3",
+        },
+      });
+      json(
+        "components.json",
+        componentsJson({
+          style: "base-nova",
+          rsc: false,
+          css: "app/app.css",
+          aliases: {
+            components: "~/components",
+            utils: "~/lib/utils",
+            ui: "~/components/ui",
+            lib: "~/lib",
+            hooks: "~/hooks",
+          },
+        }),
+      );
+      json("tsconfig.json", {
+        include: ["**/*", "**/.server/**/*", "**/.client/**/*", ".react-router/types/**/*"],
+        compilerOptions: {
+          lib: ["DOM", "DOM.Iterable", "ES2022"],
+          types: ["node", "vite/client"],
+          target: "ES2022",
+          module: "ES2022",
+          moduleResolution: "bundler",
+          jsx: "react-jsx",
+          rootDirs: [".", "./.react-router/types"],
+          paths: { "~/*": ["./app/*"] },
+          esModuleInterop: true,
+          noEmit: true,
+          resolveJsonModule: true,
+          skipLibCheck: true,
+          strict: true,
+          ...strict,
+        },
+      });
+      text(
+        "react-router.config.ts",
+        'import type { Config } from "@react-router/dev/config";\n\nexport default { ssr: true } satisfies Config;\n',
+      );
+      text(
+        "vite.config.ts",
+        `import { reactRouter } from "@react-router/dev/vite";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [tailwindcss(), reactRouter()],
+  resolve: { tsconfigPaths: true },
+});
+`,
+      );
+      text(".gitignore", ".DS_Store\n.env\n/node_modules/\n.react-router/\n/build/\n");
+      text("app/app.css", '@import "tailwindcss";\n');
+      // The template's root, without its Google Fonts links and error boundary.
+      text(
+        "app/root.tsx",
+        `import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+
+import "./app.css";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}
+`,
+      );
+      text(
+        "app/routes.ts",
+        'import { type RouteConfig, index } from "@react-router/dev/routes";\n\nexport default [index("routes/home.tsx")] satisfies RouteConfig;\n',
+      );
+      text(
+        "app/routes/home.tsx",
+        `import { OmbraExamples } from "../ombra-examples";
+
+export default function Home() {
+  return <OmbraExamples />;
+}
+`,
+      );
+    },
+    commands: [
+      ["npx", "react-router", "typegen"],
+      ["npx", "tsc"],
+      ["npx", "react-router", "build"],
+    ],
+  };
+}
+
 export const fixtures = {
   next: nextApp(""),
   "next-src": nextApp("src"),
@@ -366,6 +508,7 @@ export const fixtures = {
     style: "radix-nova",
     dependencies: { "radix-ui": "1.8.4" },
   }),
+  "react-router": reactRouterApp(),
 } as const satisfies Record<string, Fixture>;
 
 export type FixtureName = keyof typeof fixtures;

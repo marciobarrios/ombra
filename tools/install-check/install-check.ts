@@ -15,7 +15,7 @@
  * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
  *
  * The install matrix then adds every item at once to each project setup in `fixtures.ts`
- * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders every
+ * (Next.js with and without `src/`, Vite, custom aliases, the Radix base, React Router), renders every
  * installed example on one page, and runs the project's typecheck, production build and lint.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>]`. With no target it runs the
@@ -164,6 +164,14 @@ function writeConsumer(dir: string, base: Base): void {
   writeFileSync(path.join(dir, "src/index.css"), '@import "tailwindcss";\n');
 }
 
+/**
+ * Where a file lands, from the folder the project's `@/` or `~/` alias points at. A target such
+ * as `@components/ombra/ombra.tsx` goes in the folder the `components` alias resolves to.
+ */
+function installedPath(dir: string, src: string, target: string): string {
+  return path.join(dir, src, target.replace(/^@components\//, "components/"));
+}
+
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
@@ -173,7 +181,7 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
     await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes"], dir);
 
     for (const file of item.files) {
-      const installed = path.join(dir, "src", file.target);
+      const installed = installedPath(dir, "src", file.target);
 
       // shadcn writes a page only into a Next.js project. Copy it in, so it typechecks
       // against the files the item did install.
@@ -276,7 +284,7 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
       const routed = item.files.some((file) => file.type === "registry:page");
 
       for (const file of item.files) {
-        const where = path.join(dir, fixture.src, file.target);
+        const where = installedPath(dir, fixture.src, file.target);
 
         if (!existsSync(where)) throw new Error(`${item.name}: ${file.target} was not installed`);
 
