@@ -51,7 +51,7 @@ That copies every part and both recipes into an `ombra` folder in your `componen
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 ```
 
-The repository is public, so the docs site's URL is the only install path; it needs no token. To install from a branch or a fork instead, build the registry (`pnpm registry:build`) and pass the built file's path or URL to `shadcn add`.
+The repository is public, so the docs site's URL is the only install path; it needs no token. To install from a branch or a fork instead, build the registry (`pnpm registry:build`) and serve `apps/docs/public/r` over HTTP. Items name the Ombra items they depend on by their `https://www.useombra.dev/r/<name>.json` URL, so replace that prefix in the built files with your server's `/r/` URL first, or `shadcn add` mixes your build with the published items (and fails on an item the site does not have yet). `pnpm test:install` does exactly this against a local server.
 
 Each registry item has a docs page with a Copy prompt button for a coding agent (`/docs/ombra`, and the same path for `ombra-morph` and `ombra-zoom`). The prompt is generated from this file's `title`, `description` and `docs`, the component props, and the usage example in `apps/docs/examples`, which the docs app typechecks. `/llms.txt` lists the pages, and every docs page is also served as Markdown with no site chrome (`/docs/ombra.md`).
 
