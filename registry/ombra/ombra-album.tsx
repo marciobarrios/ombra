@@ -81,12 +81,12 @@ export function OmbraAlbum({ title, photos, className, ...root }: OmbraAlbumProp
           "relative block w-full overflow-hidden rounded-[6px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
           className,
         )}
-        style={{ aspectRatio: `${cover.width} / ${cover.height}` }}
       >
         <Picture
           photo={cover}
           sizes="(min-width: 768px) 40vw, 100vw"
-          className="h-full w-full object-cover"
+          // The image's width and height give the cover its ratio, before it loads too.
+          className="block h-auto w-full object-cover"
         />
         {/* The cover is named by this text, so speech input can say what it shows. */}
         <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-black/60 to-transparent p-3 pt-10 text-white">

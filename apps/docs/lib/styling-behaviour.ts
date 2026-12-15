@@ -164,7 +164,7 @@ export const styling: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, and forced colours need system colours on every control. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles.",
+          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, forced colours need system colours on every control, and the View Transition morph styles pseudo-elements no element owns. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles. The parts render no `<style>` elements or inline styles, so they work under a strict style Content Security Policy (`style-src 'self'`).",
         },
         {
           kind: "list",
@@ -173,13 +173,11 @@ export const styling: Guide = {
             "The sheet's transform and radius, and the backdrop's opacity, follow the pull. With reduced motion the sheet stays still and only the backdrop fades.",
             "`OmbraChrome` fades out while `data-chrome` is `hidden`, and comes back while focus is inside it.",
             "In forced colours, the buttons get a border, focus a `Highlight` outline, and the active thumbnail a `Highlight` border.",
+            "While a View Transition morph runs, `data-ombra-morph` on the root clears every other `view-transition-name`, and the `ombra-shared` group takes the morph's duration and easing.",
+            "`@keyframes ombra-edge-fade` fades the thumbnail strip's edge cues. The item's `cssVars` registers it in your theme as `animate-ombra-edge-fade`.",
           ],
         },
         { kind: "code", lang: "css", title: "The ombra item's css", text: registryCss() },
-        {
-          kind: "text",
-          text: "The morph's View Transition styles and the thumbnail strip's edge cues ship as `<style>` elements the parts render, not as global CSS.",
-        },
       ],
     },
   ],
