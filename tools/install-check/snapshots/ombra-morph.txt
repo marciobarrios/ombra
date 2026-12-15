@@ -1,0 +1,35 @@
+$ shadcn add --dry-run (before the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-morph.json (dry run)
+│
+├ Files (5) +5 new
+│ + src/components/ombra/types.ts          create
+│ + src/components/ombra/geometry.ts       create
+│ + src/components/ombra/morph.ts          create
+│ + src/components/ombra/spring.ts         create
+│ + src/components/ombra/frame-sampler.ts  create
+│
+│ 5 files
+│
+│ Run with --diff to view changes.
+│ Run with --view to view file contents.
+└ Run without --dry-run to apply.
+
+$ shadcn add --diff (after the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-morph.json (dry run)
+│
+├ src/components/ombra/types.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/geometry.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/morph.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/spring.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/frame-sampler.ts (skip)
+│ No changes.
+│
+└ Run without --dry-run to apply.
