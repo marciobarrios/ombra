@@ -66,14 +66,14 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 35,276 bytes, so the
-        enforced ceiling is 35 KB (35 × 1024 bytes). 564 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 35,285 bytes, so the
+        enforced ceiling is 35 KB (35 × 1024 bytes). 555 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
         KB once captions left 78 bytes, to 33 KB when the morph from and to turned thumbnails added
         401, to 34 KB to leave room for the rest of v1, and to 35 KB when the morph from a
-        thumbnail&apos;s <code className="font-mono">object-position</code> crop added 613. Zoom and
+        thumbnail&apos;s <code className="font-mono">object-position</code> crop added 622. Zoom and
         track arbitration added 571 bytes, keeping a zoomed photo above its neighbours 17,
         right-to-left scroll clamps 94, and the thumbnail strip&apos;s landmark and one-photo rule
         56, and the natural-size zoom ceiling 298. <code className="font-mono">OmbraTitle</code>{" "}
@@ -100,7 +100,7 @@ export default function PerformancePage() {
         and closing the viewer with a pinch below the photo's fitted size 485. Warming the
         viewer&apos;s code before the first open, with that open&apos;s first frame building less,
         added 488, and starting the morph from the crop a thumbnail&apos;s{" "}
-        <code className="font-mono">object-position</code> shows, rather than a centred one, 613.
+        <code className="font-mono">object-position</code> shows, rather than a centred one, 622.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}

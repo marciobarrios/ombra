@@ -18,8 +18,11 @@ export type Flight = {
   cover: HTMLCanvasElement | null;
   /** The clip box's animation. The image's runs beside it on the same timing. */
   animation: Animation | null;
-  /** The flight as `transform` and `clip-path` keyframes, for a hand-off onto the real photo. */
-  keyframes: Keyframe[];
+  /**
+   * The flight as `transform` and `clip-path` keyframes, for a hand-off onto the real photo.
+   * Built only when one happens, so a morph's first frame does not sample the path twice.
+   */
+  keyframes: () => Keyframe[];
   home: Box;
   destroy: () => void;
   hold: () => FlipPose;
@@ -306,7 +309,7 @@ export function mountFlight(home: Box, pose: FlipPose, src: string): Flight {
     image,
     cover: null,
     animation: null,
-    keyframes: [],
+    keyframes: () => [],
     home,
     destroy() {
       flight.animation?.cancel();
@@ -573,7 +576,9 @@ export function playFlight(
   easing: string = MORPH_EASING,
 ): Promise<boolean> {
   flight.element.dataset.easing = easing;
-  flight.keyframes = flightKeyframes(from, to, flight.home);
+  const { home } = flight;
+
+  flight.keyframes = () => flightKeyframes(from, to, home);
 
   if (duration <= 0) {
     flight.hold();
@@ -597,7 +602,7 @@ export function continueFlight(flight: Flight, target: Element): Animation | nul
 
   if (!source || !(effect instanceof KeyframeEffect)) return null;
 
-  const copy = target.animate(flight.keyframes, { ...effect.getTiming(), fill: "none" });
+  const copy = target.animate(flight.keyframes(), { ...effect.getTiming(), fill: "none" });
 
   copy.currentTime = source.currentTime;
 
