@@ -289,6 +289,7 @@ export const behaviour: Guide = {
           kind: "list",
           items: [
             "`ArrowLeft` and `ArrowRight`: the previous and next photo.",
+            "While the photo is zoomed, the four arrows pan it instead, a fixed step at a time, and stop at its edges. `0` returns it to its fitted size, and the arrows navigate again. `Home`, `End` and the previous and next buttons still navigate while zoomed.",
             "`Home` and `End`: the first and last photo.",
             "`+` or `=`: zoom in. `-` or `_`: zoom out. `0`: back to the fitted size. On a slide without `OmbraZoom` these keys do nothing, but the viewer still takes them.",
             "`Escape`: close.",

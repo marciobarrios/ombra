@@ -22,7 +22,7 @@ export type OmbraZoomActionProps = OmbraActionProps;
 
 /**
  * Makes its slide's media zoomable: pinch, double-tap, ctrl+wheel, trackpad pinch and the
- * `+`, `-` and `0` keys. A slide without it does not zoom, and its gestures stay with the
+ * `+`, `-` and `0` keys; the arrow keys pan it while zoomed. A slide without it does not zoom, and its gestures stay with the
  * track and the pull. Wrap the `OmbraMedia`: zooming scales this surface, never the media's
  * resting box, so the morph still lands where the media rests. The first zoom past the
  * fitted size raises the `sizes` of each `img` with a `srcset` inside, so the browser fetches

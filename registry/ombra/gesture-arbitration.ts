@@ -21,6 +21,8 @@
  * - A pull keeps every finger until it is released, so a pinch cannot scale a photo
  *   that is being dismissed.
  *
+ * `viewerKey` below decides the same way for keys: pan a zoomed photo or navigate.
+ *
  * No React import: the gallery variants share it, and the table is unit tested.
  */
 
@@ -118,4 +120,66 @@ export function gestureMode(signals: GestureSignals): GestureMode {
 
 export function gestureOwner(mode: GestureMode, input: GestureInput): GestureOwner {
   return GESTURE_TABLE[mode][input];
+}
+
+/**
+ * What a key does in the viewer (MAR-225). While the active photo is zoomed, the four
+ * arrows pan it, as a drag would, and only `0` (or a button) leads back to the arrows
+ * navigating. At its fitted size, ArrowLeft and ArrowRight go to the previous and next
+ * item. `Home` and `End` navigate either way.
+ */
+export type ViewerKey =
+  | { action: "step"; by: -1 | 1 }
+  | { action: "first" }
+  | { action: "last" }
+  /** Moves the view one step toward the arrow, as a scroll would: `x: 1` shows more of the right side. */
+  | { action: "pan"; x: -1 | 0 | 1; y: -1 | 0 | 1 }
+  | { action: "zoom-in" }
+  | { action: "zoom-out" }
+  | { action: "zoom-home" };
+
+/** The viewer's action for a key, given whether the active photo rests above its fitted size. */
+export function viewerKey(key: string, zoomed: boolean): ViewerKey | null {
+  switch (key) {
+    case "ArrowLeft":
+      return zoomed ? { action: "pan", x: -1, y: 0 } : { action: "step", by: -1 };
+    case "ArrowRight":
+      return zoomed ? { action: "pan", x: 1, y: 0 } : { action: "step", by: 1 };
+    case "ArrowUp":
+      return zoomed ? { action: "pan", x: 0, y: -1 } : null;
+    case "ArrowDown":
+      return zoomed ? { action: "pan", x: 0, y: 1 } : null;
+    case "Home":
+      return { action: "first" };
+    case "End":
+      return { action: "last" };
+    case "+":
+    case "=":
+      return { action: "zoom-in" };
+    case "-":
+    case "_":
+      return { action: "zoom-out" };
+    case "0":
+      return { action: "zoom-home" };
+    default:
+      return null;
+  }
+}
+
+/**
+ * The axis a viewer key would scroll a panel of the consumer's on, when focus is in one, so
+ * the viewer leaves the key to that panel. Null for a key that scrolls nothing.
+ */
+export function viewerKeyAxis(key: ViewerKey): "x" | "y" | "xy" | null {
+  switch (key.action) {
+    case "step":
+      return "x";
+    case "pan":
+      return key.x === 0 ? "y" : "x";
+    case "first":
+    case "last":
+      return "xy";
+    default:
+      return null;
+  }
 }

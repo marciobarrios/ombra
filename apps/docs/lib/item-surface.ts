@@ -330,6 +330,12 @@ const zoomReturns = [
     required: true,
     note: "Returns to the fitted size with the zoom animation, as the `0` key does.",
   },
+  {
+    name: "panBy",
+    type: "(dx: number, dy: number) => void",
+    required: true,
+    note: "Moves the view over the zoomed photo by these screen pixels, as a scroll would: a positive `dx` shows more of the right side. Stops at the photo's edges and does nothing at its fitted size. The viewer's arrow keys call it.",
+  },
 ] as const satisfies readonly SurfaceNote[];
 
 const disabledAttribute: ApiHook = {
@@ -784,7 +790,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-zoom.tsx",
         summary:
-          "Makes its slide's media zoomable: pinch, double-tap, ctrl+wheel, trackpad pinch and the `+`, `-` and `0` keys. Wrap the `OmbraMedia`: zoom scales this surface, never the media's resting box. The first zoom past the fitted size raises the `sizes` of each `img[srcset]` inside, so the browser fetches a sharper file.",
+          "Makes its slide's media zoomable: pinch, double-tap, ctrl+wheel, trackpad pinch and the `+`, `-` and `0` keys. While it is zoomed, the arrow keys pan it. Wrap the `OmbraMedia`: zoom scales this surface, never the media's resting box. The first zoom past the fitted size raises the `sizes` of each `img[srcset]` inside, so the browser fetches a sharper file.",
         renders: "A `<div>`. Throws outside an `OmbraSlide`.",
         slot: "ombra-zoom",
         tables: [
@@ -1222,7 +1228,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra-zoom",
         file: "use-zoom.ts",
         summary:
-          "Pinch, double-tap and wheel zoom on a layer inside a scroll track, with the gesture rules the viewer uses. It installs no keyboard handler: the viewer maps `+`, `-` and `0` to `zoomIn`, `zoomOut` and `home`, so wire your own keys the same way. It publishes `--ombra-zoom` on the enclosing dialog.",
+          "Pinch, double-tap and wheel zoom on a layer inside a scroll track, with the gesture rules the viewer uses. It installs no keyboard handler: the viewer maps `+`, `-` and `0` to `zoomIn`, `zoomOut` and `home`, and the arrow keys to `panBy` while `zoomed`, so wire your own keys the same way. It publishes `--ombra-zoom` on the enclosing dialog.",
         renders: "A hook.",
         tables: [
           { kind: "parameters", title: "Parameters", of: "useZoom", entries: zoomParams },
