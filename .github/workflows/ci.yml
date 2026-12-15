@@ -30,11 +30,48 @@ jobs:
       - run: pnpm budget
       - run: pnpm registry:validate
 
-  # Runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
-  # TypeScript 5, 6 and 7. Consumers start on shadcn's Base UI base, and the library items also
-  # on its UI SDK base. It needs the network (npm and shadcn's registry), so it has a job.
-  install:
+  # Whether this change can affect what `shadcn add` installs: the registry, its build, or the
+  # install check itself. Pushes to main always run the install check.
+  install-changes:
     runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        # A failed diff fails the job, and `check` with it, rather than skipping the install.
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
+            apps/docs/examples apps/docs/app/examples tools/install-check package.json \
+            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml)
+          if [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # `items` runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
+  # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
+  # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
+  # and runs its typecheck, build and lint. It needs the network (npm and shadcn's registry).
+  install:
+    name: install (${{ matrix.target }})
+    needs: install-changes
+    if: needs.install-changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [items, next, next-src, vite, custom-aliases, radix]
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -47,7 +84,7 @@ jobs:
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:install
+      - run: pnpm test:install ${{ matrix.target }}
 
   # One job per Playwright project, so the projects run side by side and each installs one browser.
   # The frame budget samples on a runner of its own, so no other test competes with it for the CPU.
@@ -103,10 +140,15 @@ jobs:
   # Branch protection requires a check named "check". It passes only when every job above passed.
   check:
     if: always()
-    needs: [static, install, e2e]
+    needs: [static, install-changes, install, e2e]
     runs-on: ubuntu-latest
     steps:
+      # The install check is skipped when a pull request cannot change what it installs.
       - run: |
           test "${{ needs.static.result }}" = success
-          test "${{ needs.install.result }}" = success
+          test "${{ needs.install-changes.result }}" = success
+          if [ "${{ needs.install.result }}" != success ]; then
+            test "${{ needs.install.result }}" = skipped
+            test "${{ needs.install-changes.outputs.run }}" = false
+          fi
           test "${{ needs.e2e.result }}" = success

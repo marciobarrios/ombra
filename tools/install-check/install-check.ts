@@ -11,7 +11,15 @@
  * The snippet is `shadcn add <origin>/r/<item>.json`. Here the origin is a local server for a
  * fresh `shadcn build`, and the consumer mirrors create-vite's React template: no `@types/node`,
  * since registry code must compile without it. shadcn fetches the `utils` dependency from its own
- * registry and installs packages with npm, so this needs the network.
+ * registry and installs packages with npm, so this needs the network. The local server rewrites
+ * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
+ *
+ * The install matrix then adds every item at once to each project setup in `fixtures.ts`
+ * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders every
+ * installed example on one page, and runs the project's typecheck, production build and lint.
+ *
+ * Usage: `pnpm test:install [items | <fixture>...] [--item <name>]`. With no target it runs the
+ * items check and every fixture. `--item` limits the items check to one item.
  */
 import { spawn } from "node:child_process";
 import {
@@ -28,10 +36,17 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+import { fixtures, isFixtureName } from "./fixtures.ts";
+import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
 const examples = path.join(root, "apps/docs/examples");
+
+/** Where the docs site serves the registry; items name each other by URLs under it. */
+const publishedRegistry = "https://www.useombra.dev/r/";
 
 /** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
 const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
@@ -54,11 +69,9 @@ type Base = keyof typeof bases;
 type RegistryItem = {
   name: string;
   type: string;
+  dependencies?: string[];
   files: { path: string; type: string; target: string }[];
 };
-
-/** What the consumer's config files hold. */
-type JsonValue = string | number | boolean | readonly JsonValue[] | { [key: string]: JsonValue };
 
 // SAFETY: registry.json is validated against shadcn's schema by `pnpm registry:validate` in CI;
 // these fields are a subset of that schema.
@@ -120,7 +133,7 @@ function writeConsumer(dir: string, base: Base): void {
     },
   });
   // create-vite's tsconfig.app.json for React, with `types` emptied (no Vite installed here),
-  // `strict` on, and the `@/` alias shadcn's setup adds. `DOM.Iterable` is listed as the
+  // `strict` and the options in fixtures.ts on, and the `@/` alias shadcn's setup adds. `DOM.Iterable` is listed as the
   // template did while it shipped TypeScript 5; from 6 on, `DOM` includes it.
   json("tsconfig.json", {
     compilerOptions: {
@@ -140,6 +153,9 @@ function writeConsumer(dir: string, base: Base): void {
       noUnusedParameters: true,
       erasableSyntaxOnly: true,
       noFallthroughCasesInSwitch: true,
+      // Stricter than the template; consumers turn these on, so Ombra must compile with them.
+      noUncheckedIndexedAccess: true,
+      exactOptionalPropertyTypes: true,
       paths: { "@/*": ["./src/*"] },
     },
     include: ["src"],
@@ -190,9 +206,118 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
   }
 }
 
+/** A page that renders every component the installed examples export without props. */
+function examplesPage(fixture: Fixture, dir: string, installed: readonly string[]): string {
+  const from = path.dirname(path.join(dir, fixture.entry));
+  const imports: string[] = [];
+  const elements: string[] = [];
+
+  for (const file of installed) {
+    const names = [
+      ...readFileSync(file, "utf8").matchAll(/^export function ([A-Z]\w*)\(\)/gm),
+    ].flatMap((match) => match.slice(1));
+
+    const specifier = `./${path.relative(from, file).replace(/\.tsx$/, "")}`;
+
+    // An example the page cannot render would build without being bundled.
+    if (names.length === 0) {
+      throw new Error(`${file} exports no component without props for the examples page`);
+    }
+
+    imports.push(`import { ${names.join(", ")} } from "${specifier}";`);
+    elements.push(...names.map((name) => `      <${name} />`));
+  }
+
+  return `"use client";
+
+${imports.join("\n")}
+
+export function OmbraExamples() {
+  return (
+    <main>
+${elements.join("\n")}
+    </main>
+  );
+}
+`;
+}
+
+async function checkFixture(name: FixtureName, origin: string): Promise<void> {
+  const fixture = fixtures[name];
+  const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
+
+  // A Next.js-only item (it depends on `next`) belongs only in a Next.js app.
+  const items = registry.items.filter(
+    (item) => fixture.next || !item.dependencies?.includes("next"),
+  );
+
+  const step = async (args: readonly string[]) => {
+    console.log(`  ${name}: ${args.join(" ")}`);
+
+    const [command = "", ...rest] = args;
+
+    await run(command, rest, dir);
+  };
+
+  try {
+    fixture.write(dir);
+    await step(["npm", "install", "--no-audit", "--no-fund"]);
+    console.log(`  ${name}: shadcn add (${items.length} items)`);
+    await run(
+      shadcn,
+      ["add", ...items.map((item) => `${origin}/r/${item.name}.json`), "--yes", "--overwrite"],
+      dir,
+    );
+
+    const installed = new Set<string>();
+
+    for (const item of items) {
+      // An example that ships pages renders through them; its components need their routes.
+      const routed = item.files.some((file) => file.type === "registry:page");
+
+      for (const file of item.files) {
+        const where = path.join(dir, fixture.src, file.target);
+
+        if (!existsSync(where)) throw new Error(`${item.name}: ${file.target} was not installed`);
+
+        if (!routed && file.type === "registry:example" && where.endsWith(".tsx")) {
+          installed.add(where);
+        }
+      }
+    }
+
+    writeFileSync(path.join(dir, fixture.entry), examplesPage(fixture, dir, [...installed]));
+
+    for (const command of fixture.commands) await step(command);
+
+    rmSync(dir, { recursive: true, force: true });
+    console.log(
+      `✔ ${fixture.label}: ${items.length} items install and pass ${fixture.commands.map((command) => command.slice(1).join(" ")).join(", ")}`,
+    );
+  } catch (error) {
+    throw new Error(`${fixture.label} (project kept at ${dir})`, { cause: error });
+  }
+}
+
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { item: { type: "string" } },
+});
+
+const fixtureNames = Object.keys(fixtures).filter(isFixtureName);
+
+for (const target of positionals) {
+  if (target !== "items" && !isFixtureName(target)) {
+    throw new Error(`Unknown target ${target}. Use items or one of: ${fixtureNames.join(", ")}`);
+  }
+}
+
+const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
 await run(shadcn, ["build", "registry.json", "-o", path.join(out, "r")], root);
+
+let origin = "";
 
 const server = createServer((request, response) => {
   const file = path.join(out, path.normalize(new URL(request.url ?? "/", "http://x").pathname));
@@ -203,7 +328,9 @@ const server = createServer((request, response) => {
     return;
   }
 
-  response.writeHead(200, { "content-type": "application/json" }).end(readFileSync(file));
+  response
+    .writeHead(200, { "content-type": "application/json" })
+    .end(readFileSync(file, "utf8").replaceAll(publishedRegistry, `${origin}/r/`));
 });
 
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -211,13 +338,22 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 // SAFETY: a server listening on a TCP port reports an AddressInfo, not a pipe name.
 const { port } = server.address() as AddressInfo;
 
+origin = `http://127.0.0.1:${port}`;
+
 try {
-  const origin = `http://127.0.0.1:${port}`;
+  for (const target of targets) {
+    if (isFixtureName(target)) {
+      await checkFixture(target, origin);
+      continue;
+    }
 
-  for (const item of registry.items) {
-    await checkItem(item, "base", origin);
+    for (const item of registry.items) {
+      if (options.item !== undefined && item.name !== options.item) continue;
 
-    if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
+      await checkItem(item, "base", origin);
+
+      if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
+    }
   }
 } finally {
   server.close();

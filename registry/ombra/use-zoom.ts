@@ -73,7 +73,7 @@ export type ZoomControls = {
  * What limits the active photo's zoom: the media it scales, the file's natural width, and the
  * consumer's `maxScale` hint, if any.
  */
-export type ZoomLimit = { media: HTMLElement; width: number; hint?: number };
+export type ZoomLimit = { media: HTMLElement; width: number; hint?: number | undefined };
 
 /**
  * A pinch that shrinks the photo below its fitted size. Without it, the photo still shrinks

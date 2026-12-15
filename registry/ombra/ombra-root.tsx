@@ -97,7 +97,7 @@ export type OmbraZoomRegistration = {
   itemId: string;
   element: HTMLElement;
   /** The consumer's zoom ceiling. Without it, zoom stops at the media's natural size. */
-  maxScale?: number;
+  maxScale?: number | undefined;
 };
 
 /** The viewer's zoom, which the zoom buttons drive. */

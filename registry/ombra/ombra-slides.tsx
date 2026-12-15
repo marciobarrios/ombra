@@ -49,9 +49,9 @@ export type OmbraMediaProps = useRender.ComponentProps<"div"> & {
    * to reserve the box before the image loads; without them, the trigger thumbnail's natural
    * size is used until the image loads, then the image's.
    */
-  width?: number;
+  width?: number | undefined;
   /** Intrinsic height of the media. */
-  height?: number;
+  height?: number | undefined;
 };
 
 const SlideContext = createContext<string | null>(null);

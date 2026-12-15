@@ -91,7 +91,7 @@ export function useOmbraAction<State extends Record<string, unknown>>(
     disabled: disabledProp,
     ...props
   }: Omit<useRender.ComponentProps<"button", State>, "ref"> & {
-    ref?: Ref<HTMLButtonElement> | Ref<HTMLButtonElement>[];
+    ref?: Ref<HTMLButtonElement> | Ref<HTMLButtonElement>[] | undefined;
   },
 ) {
   const off = disabled || disabledProp === true;

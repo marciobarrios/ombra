@@ -84,7 +84,7 @@ export function masonryLayout(
 
     const tile = { column: shortest + 1, top: bottoms[shortest]! };
 
-    bottoms[shortest] += 1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1) + gap;
+    bottoms[shortest]! += 1 / (Number.isFinite(ratio) && ratio > 0 ? ratio : 1) + gap;
 
     return tile;
   });

@@ -42,7 +42,7 @@ export type OmbraGalleryProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
   items: readonly OmbraGalleryItem[];
   /** Shows the thumbnail strip under the photo. Defaults to true. A single photo never has one. */
   thumbnails?: boolean;
-  className?: string;
+  className?: string | undefined;
   /**
    * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic` or
    * your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
@@ -112,7 +112,7 @@ export type OmbraGalleryTileProps = Omit<OmbraTriggerProps, "itemId" | "classNam
   item: OmbraGalleryItem;
   /** The thumbnail's `sizes`, for the tile's width in the layout. */
   sizes?: string;
-  className?: string;
+  className?: string | undefined;
   /** Drawn over the photo, such as an overflow count. */
   children?: ReactNode;
 };

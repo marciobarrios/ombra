@@ -18,7 +18,7 @@ export type OmbraTriggerProps = Omit<
    * first `<img>` inside the trigger; pass a ref for other markup, such as a picture or a
    * background-image element.
    */
-  mediaRef?: RefObject<HTMLElement | null>;
+  mediaRef?: RefObject<HTMLElement | null> | undefined;
 };
 
 /**

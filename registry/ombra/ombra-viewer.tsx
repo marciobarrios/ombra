@@ -114,11 +114,11 @@ function navigationAxis(key: string): "x" | "xy" | null {
 export type OmbraDiagnosticsProps = {
   children?: ReactNode;
   /** Triples every morph duration, to inspect a transition frame by frame. */
-  slow?: boolean;
+  slow?: boolean | undefined;
   /** Spike experiment: a spring curve in place of the cubic easing (MAR-12 kept the cubic). */
-  spring?: boolean;
+  spring?: boolean | undefined;
   /** Called after each open or close with its frame timing. The spike's readout and benchmark collect these. */
-  onFrameSample?: (kind: MorphKind, sample: FrameSample) => void;
+  onFrameSample?: ((kind: MorphKind, sample: FrameSample) => void) | undefined;
 };
 
 type Diagnostics = Omit<OmbraDiagnosticsProps, "children">;
