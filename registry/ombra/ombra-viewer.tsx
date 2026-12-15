@@ -282,6 +282,8 @@ export function useOmbraViewer() {
   // The engine that animates the sampled morph, and when it started, for the fallback.
   const sampleEngineRef = useRef<MorphEngine>("flip");
   const sampleStartRef = useRef(0);
+  // Whether the page was hidden at any point of the sample: a hidden page stops drawing.
+  const sampleHiddenRef = useRef(false);
   const vtRef = useRef<ViewTransition | null>(null);
   const seenId = useRef(activeId);
   const rootRef = useRef(root);
@@ -961,18 +963,26 @@ export function useOmbraViewer() {
     sampleKindRef.current = kind;
     sampleEngineRef.current = driverRef.current;
     sampleStartRef.current = performance.now();
+    sampleHiddenRef.current = document.hidden;
+    document.addEventListener("visibilitychange", markSampleHidden);
     samplerRef.current = startFrameSampler();
+  }
+
+  function markSampleHidden() {
+    sampleHiddenRef.current = true;
   }
 
   function endSample() {
     const sample = samplerRef.current?.stop() ?? null;
 
     samplerRef.current = null;
+    document.removeEventListener("visibilitychange", markSampleHidden);
 
     if (sample && sample.frames > 1) {
       onFrameSampleRef.current?.(sampleKindRef.current, sample);
 
-      if (fallbackModeRef.current === "auto") {
+      // A tab in the background draws nothing, which says nothing about the device.
+      if (fallbackModeRef.current === "auto" && !sampleHiddenRef.current && !document.hidden) {
         reportMorphFallback({
           type: "morph-ended",
           engine: sampleEngineRef.current,
