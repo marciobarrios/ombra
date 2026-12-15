@@ -164,7 +164,7 @@ export const styling: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, forced colours need system colours on every control, and the View Transition morph styles pseudo-elements no element owns. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles. The parts render no `<style>` elements or inline styles, so they work under a strict style Content Security Policy (`style-src 'self'`).",
+          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, forced colours need system colours on every control, and the View Transition morph styles pseudo-elements no element owns. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles. They are a stylesheet rather than a `<style>` element the parts render, so a strict style Content Security Policy (`style-src 'self'`) keeps them.",
         },
         {
           kind: "list",

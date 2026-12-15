@@ -1892,7 +1892,6 @@ export function useOmbraViewer() {
     index,
     count,
     pulling,
-    /** Render once, outside the dialog, so a closing view transition still has it. */
     backdropProps: {
       ref: bindBackdrop,
       className: cn(phase === "closing" && "pointer-events-none"),

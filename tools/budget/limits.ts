@@ -20,7 +20,7 @@
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 33_155;
+export const CORE_GZIP_MEASURED_BYTES = 32_742;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
