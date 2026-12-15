@@ -194,6 +194,68 @@ test.describe("OmbraZoom", () => {
     await expect(viewer(page)).toHaveAttribute("data-zoomed", "false");
   });
 
+  // MAR-226: a pan let go with speed glides on, and a new press stops it where it is.
+  test("a released pan glides on until a press stops it", async ({ page }) => {
+    await openBench(page, "all");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await doubleTap(activeMedia(page));
+    await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
+
+    const layer = activeSlide(page).locator("[data-slot=ombra-zoom]");
+    const offset = () =>
+      layer.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m41);
+
+    // A quick drag 60 px to the left, a touch at a time, let go while still moving.
+    const released = await activeMedia(page).evaluate(async (node) => {
+      const rect = node.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const send = (type: string, clientX: number) =>
+        node.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: "touch",
+            pointerId: 71,
+            isPrimary: true,
+            clientX,
+            clientY: y,
+          }),
+        );
+
+      send("pointerdown", x);
+      await frame();
+
+      for (let step = 1; step <= 6; step += 1) {
+        send("pointermove", x - 10 * step);
+        await frame();
+      }
+
+      send("pointerup", x - 60);
+
+      return x - 60;
+    });
+
+    // The photo carries on left past where the finger let go.
+    const start = await offset();
+
+    await expect.poll(offset).toBeLessThan(start - 20);
+
+    const box = await activeMedia(page).boundingBox();
+
+    if (!box) throw new Error("the media had no box");
+
+    await page.mouse.move(released, box.y + box.height / 2);
+    await page.mouse.down();
+
+    const caught = await offset();
+
+    await page.waitForTimeout(200);
+    expect(await offset()).toBeCloseTo(caught, 0);
+    await page.mouse.up();
+  });
+
   // MAR-21: without a `maxScale` hint, zoom stops where the photo shows at its natural width.
   test("zoom stops at the photo's natural size and asks for a sharper file", async ({ page }) => {
     await openBench(page, "all");

@@ -229,6 +229,11 @@
           "target": "components/ombra/zoom-limit.ts"
         },
         {
+          "path": "registry/ombra/pan-glide.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/pan-glide.ts"
+        },
+        {
           "path": "registry/ombra/load-window.ts",
           "type": "registry:lib",
           "target": "components/ombra/load-window.ts"
@@ -390,6 +395,11 @@
           "path": "registry/ombra/zoom-limit.ts",
           "type": "registry:lib",
           "target": "components/ombra/zoom-limit.ts"
+        },
+        {
+          "path": "registry/ombra/pan-glide.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/pan-glide.ts"
         },
         {
           "path": "registry/ombra/spring.ts",
