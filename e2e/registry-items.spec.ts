@@ -1,8 +1,12 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { installation } from "../apps/docs/lib/getting-started.ts";
+import { exampleGuide } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 import { MORPH_EASING, MORPHING_ATTRIBUTE, VIEW_TRANSITION_NAME } from "../registry/ombra/morph.ts";
 
@@ -233,3 +237,88 @@ test.describe("registry items", () => {
     }
   });
 });
+
+// The installation guide and each example's Install section tell a reader what `shadcn add`
+// writes. They are generated from registry.json, so check them against what `shadcn build`
+// actually publishes.
+test.describe("install docs", () => {
+  test.setTimeout(60_000);
+
+  test("every install step matches the built registry JSON", () => {
+    const out = mkdtempSync(join(tmpdir(), "ombra-built-registry-"));
+
+    try {
+      execFileSync(join(root, "node_modules/.bin/shadcn"), ["build", "registry.json", "-o", out], {
+        cwd: root,
+        stdio: "pipe",
+      });
+
+      for (const { name } of registry.items) {
+        // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.
+        const built = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8")) as RegistryItem;
+        const targets = built.files.map((file) => file.target ?? "");
+        const dependencies = quoted(built.dependencies);
+
+        if (isExample(built)) {
+          const guide = exampleGuide(name.slice("ombra-example-".length));
+          const install = guide?.sections.find((section) => section.id === "install");
+          const text = install?.blocks.find((block) => block.kind === "text")?.text ?? "";
+          const directory = dirname(targets.find((target) => !target.startsWith("app/")) ?? "");
+
+          expect(install?.blocks, name).toContainEqual({ kind: "install", item: name });
+          expect(text, name).toContain(`copies its source into \`${directory}\``);
+          expect(built.registryDependencies, name).toContain(
+            "https://www.useombra.dev/r/ombra.json",
+          );
+
+          for (const dependency of dependencies) expect(text, name).toContain(dependency);
+
+          continue;
+        }
+
+        const section = installation.sections.find((entry) => entry.id === name);
+        const adds = section?.blocks.find((block) => block.kind === "list")?.items ?? [];
+        const tree = section?.blocks.find((block) => block.kind === "tree")?.text;
+        const directory = dirname(targets[0] ?? "");
+        const files = targets.map((target) => target.slice(directory.length + 1));
+        const shared = adds.find((line) => line.startsWith("shadcn's"));
+
+        expect(section?.blocks, name).toContainEqual({ kind: "install", item: name });
+        expect(new Set(targets.map((target) => dirname(target))), name).toEqual(
+          new Set([directory]),
+        );
+        expect(tree, name).toBe(
+          [
+            `${directory}/`,
+            ...files.map((file, i) => `${i === files.length - 1 ? "└──" : "├──"} ${file}`),
+          ].join("\n"),
+        );
+        expect(adds[0], name).toBe(`${files.length} files in \`${directory}\`.`);
+        expect(
+          adds.find((line) => line.startsWith("The npm packages")),
+          name,
+        ).toBe(dependencies.length > 0 ? `The npm packages ${listed(dependencies)}.` : undefined);
+        expect(shared === undefined, name).toBe(!built.registryDependencies?.length);
+        expect(
+          adds.some((line) => line.includes("global CSS")),
+          name,
+        ).toBe(built.css !== undefined);
+
+        for (const dependency of quoted(built.registryDependencies)) {
+          expect(shared, name).toContain(dependency);
+        }
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+});
+
+function quoted(names: readonly string[] | undefined): string[] {
+  return (names ?? []).map((name) => `\`${name}\``);
+}
+
+/** `a`, `a and b`, `a, b and c`, as the guides list names. */
+function listed(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}

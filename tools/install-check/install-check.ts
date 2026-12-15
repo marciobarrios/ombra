@@ -18,15 +18,21 @@
  * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders every
  * installed example on one page, and runs the project's typecheck, production build and lint.
  *
- * Usage: `pnpm test:install [items | <fixture>...] [--item <name>]`. With no target it runs the
- * items check and every fixture. `--item` limits the items check to one item.
+ * On the Base UI base, the items check also compares what `shadcn add --dry-run` reports before the
+ * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (every
+ * file unchanged) with the item's snapshot in `snapshots/`. A change to an item's layout fails
+ * until the snapshot is updated on purpose with `--update-snapshots`.
+ *
+ * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--update-snapshots]`. With no
+ * target it runs the items check and every fixture. `--item` limits the items check to one item.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -44,6 +50,7 @@ import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
 const examples = path.join(root, "apps/docs/examples");
+const snapshots = path.join(root, "tools/install-check/snapshots");
 
 /** Where the docs site serves the registry; items name each other by URLs under it. */
 const publishedRegistry = "https://www.useombra.dev/r/";
@@ -79,18 +86,81 @@ const registry = JSON.parse(readFileSync(path.join(root, "registry.json"), "utf8
   items: RegistryItem[];
 };
 
-function run(command: string, args: readonly string[], cwd: string): Promise<string> {
+/** Runs a command and resolves with its output: stdout and stderr, or stdout alone. */
+function run(
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  { stdoutOnly = false } = {},
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, env: { ...process.env, CI: "1" } });
+    const child = spawn(command, args, { cwd, env: { ...process.env, CI: "1", NO_COLOR: "1" } });
     let output = "";
-    child.stdout.on("data", (chunk: Buffer) => (output += chunk));
-    child.stderr.on("data", (chunk: Buffer) => (output += chunk));
+    let all = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      output += chunk;
+      all += chunk;
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (!stdoutOnly) output += chunk;
+      all += chunk;
+    });
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) resolve(output);
-      else reject(new Error(`${command} ${args.join(" ")} exited with ${code}\n${output}`));
+      else reject(new Error(`${command} ${args.join(" ")} exited with ${code}\n${all}`));
     });
   });
+}
+
+/**
+ * What `shadcn add` reports for an item, without what changes between runs: the local server's
+ * origin reads as the published registry, and trailing spaces go.
+ */
+function snapshotText(origin: string, dryRun: string, diff: string): string {
+  const clean = (output: string) =>
+    output
+      .replaceAll(origin, publishedRegistry.slice(0, -"/r/".length))
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .join("\n")
+      .trim();
+
+  return `$ shadcn add --dry-run (before the install)\n${clean(dryRun)}\n\n$ shadcn add --diff (after the install)\n${clean(diff)}\n`;
+}
+
+/** Compares the item's snapshot, or writes it with `--update-snapshots`. */
+function checkSnapshot(item: string, actual: string): void {
+  const file = path.join(snapshots, `${item}.txt`);
+
+  if (options["update-snapshots"]) {
+    mkdirSync(snapshots, { recursive: true });
+    writeFileSync(file, actual);
+
+    return;
+  }
+
+  if (!existsSync(file)) {
+    throw new Error(
+      `${item} has no snapshot. Run \`pnpm test:install items --item ${item} --update-snapshots\` and commit it.`,
+    );
+  }
+
+  const expected = readFileSync(file, "utf8");
+
+  if (expected === actual) return;
+
+  const received = path.join(mkdtempSync(path.join(tmpdir(), `${item}-snapshot-`)), `${item}.txt`);
+
+  writeFileSync(received, actual);
+
+  const diff = spawnSync("git", ["diff", "--no-index", "--no-color", file, received], {
+    encoding: "utf8",
+  }).stdout;
+
+  throw new Error(
+    `What \`shadcn add\` installs for ${item} changed:\n${diff}\nIf the change is intended, run \`pnpm test:install items --item ${item} --update-snapshots\` and commit the snapshot.`,
+  );
 }
 
 function writeConsumer(dir: string, base: Base): void {
@@ -170,7 +240,16 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
   try {
     writeConsumer(dir, base);
     await run("npm", ["install", "--no-audit", "--no-fund"], dir);
-    await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes"], dir);
+
+    const url = `${origin}/r/${item.name}.json`;
+    // The spinner writes to stderr, so the report is stdout alone.
+    const report = (flag: string) => run(shadcn, ["add", url, flag], dir, { stdoutOnly: true });
+    const dryRun = base === "base" ? await report("--dry-run") : "";
+
+    await run(shadcn, ["add", url, "--yes"], dir);
+
+    if (base === "base")
+      checkSnapshot(item.name, snapshotText(origin, dryRun, await report("--diff")));
 
     for (const file of item.files) {
       const installed = path.join(dir, "src", file.target);
@@ -301,7 +380,7 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
-  options: { item: { type: "string" } },
+  options: { item: { type: "string" }, "update-snapshots": { type: "boolean" } },
 });
 
 const fixtureNames = Object.keys(fixtures).filter(isFixtureName);
@@ -353,6 +432,21 @@ try {
       await checkItem(item, "base", origin);
 
       if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
+    }
+
+    // A snapshot whose item is gone would never be compared again.
+    const names = new Set(registry.items.map((item) => `${item.name}.txt`));
+
+    const stale = existsSync(snapshots)
+      ? readdirSync(snapshots).filter((file) => !names.has(file))
+      : [];
+
+    if (options["update-snapshots"] && options.item === undefined) {
+      for (const file of stale) rmSync(path.join(snapshots, file));
+    } else if (stale.length > 0) {
+      throw new Error(
+        `No registry item for the snapshots ${stale.join(", ")}. Delete them, or run \`pnpm test:install items --update-snapshots\`.`,
+      );
     }
   }
 } finally {
