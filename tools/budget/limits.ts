@@ -17,12 +17,13 @@
  * a swipe the track has not reported yet from a parent's late answer (MAR-461) added 33. Hiding the
  * viewer in print and the gallery's strip on short screens (MAR-392) added 44. Carrying the
  * masonry's tile placement in digit classes rather than inline styles (MAR-593) added 305.
- * Stepping a slow device down to a cheaper morph for the session (MAR-34) added 643.
+ * Stepping a slow device down to a cheaper morph for the session (MAR-34) added 643, and closing the viewer
+ * with a pinch below fit (MAR-597) 485.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 33_690;
+export const CORE_GZIP_MEASURED_BYTES = 34_175;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
