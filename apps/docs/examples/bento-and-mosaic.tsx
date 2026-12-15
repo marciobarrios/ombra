@@ -21,9 +21,13 @@ export function BentoAndMosaic() {
         <OmbraBento overflowLabel={(hidden) => `Show ${hidden} more landscapes`} />
       </OmbraGallery>
 
-      {/* The same photos in justified rows, and none left out. */}
+      {/* The same photos in justified rows, eight tiles at most: the eighth reads "+5". */}
       <OmbraGallery items={items}>
-        <OmbraMosaic className="[--ombra-row-height:8rem]" />
+        <OmbraMosaic
+          max={8}
+          overflowLabel={(hidden) => `Show ${hidden} more landscapes in the mosaic`}
+          className="[--ombra-row-height:8rem]"
+        />
       </OmbraGallery>
     </div>
   );
