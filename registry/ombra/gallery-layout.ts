@@ -194,7 +194,7 @@ export const MASONRY_GRID =
   "grid grid-cols-2 items-start [--ombra-masonry-gap:0.04] gap-x-[calc(100%*var(--ombra-masonry-gap)/(2+var(--ombra-masonry-gap)))] md:grid-cols-3 md:gap-x-[calc(100%*var(--ombra-masonry-gap)/(3+2*var(--ombra-masonry-gap)))]";
 
 /** Classes every masonry tile shares: its top margin, from its top's digits at each width. */
-const MASONRY_TILE =
+const MASONRY_TOP =
   "row-start-1 mt-[calc(var(--ombra-masonry-top)*100%)] [--ombra-masonry-top:calc(var(--ombra-masonry-narrow-top-thousands,0)*1000_+_var(--ombra-masonry-narrow-top-hundreds,0)*100_+_var(--ombra-masonry-narrow-top-tens,0)*10_+_var(--ombra-masonry-narrow-top-ones,0)*1_+_var(--ombra-masonry-narrow-top-tenths,0)*0.1_+_var(--ombra-masonry-narrow-top-hundredths,0)*0.01_+_var(--ombra-masonry-narrow-top-thousandths,0)*0.001)] md:[--ombra-masonry-top:calc(var(--ombra-masonry-wide-top-thousands,0)*1000_+_var(--ombra-masonry-wide-top-hundreds,0)*100_+_var(--ombra-masonry-wide-top-tens,0)*10_+_var(--ombra-masonry-wide-top-ones,0)*1_+_var(--ombra-masonry-wide-top-tenths,0)*0.1_+_var(--ombra-masonry-wide-top-hundredths,0)*0.01_+_var(--ombra-masonry-wide-top-thousandths,0)*0.001)]";
 
 /**
@@ -210,7 +210,7 @@ export function masonryClasses(ratios: readonly number[]): string[] {
 
   return shown.map((ratio, index) =>
     [
-      MASONRY_TILE,
+      MASONRY_TOP,
       NARROW_COLUMNS[narrow[index]!.column - 1],
       WIDE_COLUMNS[wide[index]!.column - 1],
       ratioClasses(ratio),
@@ -218,4 +218,47 @@ export function masonryClasses(ratios: readonly number[]): string[] {
       ...digitClasses(wide[index]!.top, "ombra-masonry-wide-top", 7),
     ].join(" "),
   );
+}
+
+// The inline-style placement an `ombra-gallery.tsx` from before MAR-593 imports. `ombra-bento`
+// and `ombra-mosaic` ship their own copy of this file, so adding either to a project whose
+// gallery is older replaces this file under it. Keep these until such galleries are rare.
+
+/**
+ * @deprecated Use `masonryClasses`. Classes of a masonry tile, placed by the custom properties
+ * `masonryStyles` gives it.
+ */
+export const MASONRY_TILE =
+  "col-(--ombra-masonry-column) row-start-1 mt-[calc(var(--ombra-masonry-top)*100%)] [--ombra-masonry-column:var(--ombra-masonry-narrow-column)] [--ombra-masonry-top:var(--ombra-masonry-narrow-top)] md:[--ombra-masonry-column:var(--ombra-masonry-wide-column)] md:[--ombra-masonry-top:var(--ombra-masonry-wide-top)]";
+
+/** Inline style with custom properties, which a style object takes as they are. */
+export type MasonryStyle = { aspectRatio?: number } & Record<`--${string}`, number>;
+
+/** Inline styles of a masonry grid and its tiles. */
+export type MasonryStyles = {
+  /** The grid's gap. */
+  grid: MasonryStyle;
+  /** Each tile's ratio, and its column and top at both widths, in item order. */
+  tiles: MasonryStyle[];
+};
+
+/**
+ * @deprecated Use `masonryClasses`, which a strict style CSP keeps. Inline styles for a masonry
+ * of tiles with the given width-over-height ratios: the grid's gap, and each tile's ratio and
+ * its column and top at both widths.
+ */
+export function masonryStyles(ratios: readonly number[]): MasonryStyles {
+  const narrow = masonryLayout(ratios, MASONRY_COLUMNS.narrow);
+  const wide = masonryLayout(ratios, MASONRY_COLUMNS.wide);
+
+  return {
+    grid: { "--ombra-masonry-gap": MASONRY_GAP },
+    tiles: ratios.map((ratio, index) => ({
+      aspectRatio: ratio,
+      "--ombra-masonry-narrow-column": narrow[index]!.column,
+      "--ombra-masonry-narrow-top": narrow[index]!.top,
+      "--ombra-masonry-wide-column": wide[index]!.column,
+      "--ombra-masonry-wide-top": wide[index]!.top,
+    })),
+  };
 }
