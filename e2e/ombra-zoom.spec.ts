@@ -201,65 +201,67 @@ test.describe("OmbraZoom", () => {
     await doubleTap(activeMedia(page));
     await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
 
-    const layer = activeSlide(page).locator("[data-slot=ombra-zoom]");
+    // A quick drag 60 px to the left, let go while still moving, then a press a few frames
+    // later. All in the page, so a slow browser cannot let the glide end before the press.
+    const glide = await activeMedia(page).evaluate(async (node) => {
+      const layer = node.closest("[data-slot=ombra-zoom]");
 
-    const offset = () =>
-      layer.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m41);
+      if (!(layer instanceof HTMLElement)) throw new Error("the media has no zoom layer");
 
-    // A quick drag 60 px to the left, a touch at a time, let go while still moving.
-    const released = await activeMedia(page).evaluate(async (node) => {
       const rect = node.getBoundingClientRect();
       const x = rect.x + rect.width / 2;
       const y = rect.y + rect.height / 2;
       const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const offset = () => new DOMMatrix(getComputedStyle(layer).transform).m41;
 
-      const send = (type: string, clientX: number) =>
+      const send = (type: string, pointerId: number, clientX: number) =>
         node.dispatchEvent(
           new PointerEvent(type, {
             bubbles: true,
             cancelable: true,
             pointerType: "touch",
-            pointerId: 71,
+            pointerId,
             isPrimary: true,
             clientX,
             clientY: y,
           }),
         );
 
-      send("pointerdown", x);
+      send("pointerdown", 71, x);
       await frame();
 
       for (let step = 1; step <= 6; step += 1) {
-        send("pointermove", x - 10 * step);
+        send("pointermove", 71, x - 10 * step);
         await frame();
       }
 
-      send("pointerup", x - 60);
+      const released = offset();
 
-      return x - 60;
+      send("pointerup", 71, x - 60);
+
+      for (let step = 0; step < 4; step += 1) await frame();
+
+      // Where the glide would come to rest, which its inline transform already holds.
+      const rest = new DOMMatrix(layer.style.transform).m41;
+
+      send("pointerdown", 72, x - 60);
+
+      const caught = offset();
+
+      for (let step = 0; step < 12; step += 1) await frame();
+
+      const later = offset();
+
+      send("pointerup", 72, x - 60);
+
+      return { released, rest, caught, later };
     });
 
-    // The photo carries on left past where the finger let go.
-    const start = await offset();
-
-    await expect.poll(offset).toBeLessThan(start - 20);
-
-    const box = await activeMedia(page).boundingBox();
-
-    if (!box) throw new Error("the media had no box");
-
-    // Where the glide would have come to rest, which its inline transform already holds.
-    const rest = await layer.evaluate((node) => new DOMMatrix(node.style.transform).m41);
-
-    await page.mouse.move(released, box.y + box.height / 2);
-    await page.mouse.down();
-
-    const caught = await offset();
-
-    expect(Math.abs(caught - rest)).toBeGreaterThan(5);
-    await page.waitForTimeout(200);
-    expect(await offset()).toBeCloseTo(caught, 0);
-    await page.mouse.up();
+    // The photo carried on left past where the finger let go, and the press held it there,
+    // short of where the glide would have stopped.
+    expect(glide.caught).toBeLessThan(glide.released - 5);
+    expect(glide.caught - glide.rest).toBeGreaterThan(5);
+    expect(glide.later).toBeCloseTo(glide.caught, 0);
   });
 
   // MAR-21: without a `maxScale` hint, zoom stops where the photo shows at its natural width.
