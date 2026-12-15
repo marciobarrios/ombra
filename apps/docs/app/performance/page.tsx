@@ -29,7 +29,7 @@ export default function PerformancePage() {
         <tbody>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Core JavaScript, gzip</td>
-            <td className="py-3 pr-4">34 KB</td>
+            <td className="py-3 pr-4">35 KB</td>
             <td className="py-3">
               <code className="font-mono">pnpm budget</code>
             </td>
@@ -66,38 +66,41 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 34,663 bytes, so the
-        enforced ceiling is 34 KB (34 × 1024 bytes). 153 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 35,276 bytes, so the
+        enforced ceiling is 35 KB (35 × 1024 bytes). 564 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
         KB once captions left 78 bytes, to 33 KB when the morph from and to turned thumbnails added
-        401, and to 34 KB to leave room for the rest of v1. Zoom and track arbitration added 571
-        bytes, keeping a zoomed photo above its neighbours 17, right-to-left scroll clamps 94, and
-        the thumbnail strip&apos;s landmark and one-photo rule 56, and the natural-size zoom ceiling
-        298. <code className="font-mono">OmbraTitle</code> saved 6, and the trackpad momentum guard
-        after a close added 138, and a trackpad close's focus return without a ring 162. Keeping the
-        page locked through every close saved 37, and naming the album cover by its own text 12. The
-        gallery&apos;s layout children and shared tile added 115, and moving the docs&apos; photo
-        credit out of the recipe saved 95. Image loading (the active photo first, a fallback for a
-        failed photo, and media that measures itself) added 740, and fading out a zoomed
-        photo&apos;s neighbours 107. The default grid&apos;s gapless masonry placement added 422,
-        and video items (a play badge, playback over the poster, and the close&apos;s dissolve)
-        1,198. Windowing the slides, so a large gallery mounts only the photos near the one in view,
-        added 383, and media without a size taking its ratio from the thumbnail 271. Jumping most of
-        a long navigation at once, and mounting only the strip thumbnails near its view, added 411,
-        and holding a swipe&apos;s photo while a parent that keeps the item in the URL answers 99.
-        Mounting the slides near the view before the frame paints, so a fast fling never shows an
-        empty slide, added 22. Keeping a swipe the track has not reported yet from a parent&apos;s
-        late answer added 33, and hiding the viewer in print and the gallery&apos;s strip on short
-        screens 44, and moving a landed clone with a scroll or resize while the photo decodes 12.
-        Moving the edge cue and morph styles out of <code className="font-mono">&lt;style&gt;</code>{" "}
-        elements and into the global CSS, so a strict style CSP keeps them, saved 413, and carrying
-        the masonry&apos;s tile placement in digit classes and the media&apos;s ratio in a CSS
-        variable, rather than inline styles, added 305. Stepping a slow device down to a cheaper
-        morph for the session added 643, and closing the viewer with a pinch below the photo's
-        fitted size 485. Warming the viewer&apos;s code before the first open, with that open&apos;s
-        first frame building less, added 488.
+        401, to 34 KB to leave room for the rest of v1, and to 35 KB when the morph from a
+        thumbnail&apos;s <code className="font-mono">object-position</code> crop added 613. Zoom and
+        track arbitration added 571 bytes, keeping a zoomed photo above its neighbours 17,
+        right-to-left scroll clamps 94, and the thumbnail strip&apos;s landmark and one-photo rule
+        56, and the natural-size zoom ceiling 298. <code className="font-mono">OmbraTitle</code>{" "}
+        saved 6, and the trackpad momentum guard after a close added 138, and a trackpad close's
+        focus return without a ring 162. Keeping the page locked through every close saved 37, and
+        naming the album cover by its own text 12. The gallery&apos;s layout children and shared
+        tile added 115, and moving the docs&apos; photo credit out of the recipe saved 95. Image
+        loading (the active photo first, a fallback for a failed photo, and media that measures
+        itself) added 740, and fading out a zoomed photo&apos;s neighbours 107. The default
+        grid&apos;s gapless masonry placement added 422, and video items (a play badge, playback
+        over the poster, and the close&apos;s dissolve) 1,198. Windowing the slides, so a large
+        gallery mounts only the photos near the one in view, added 383, and media without a size
+        taking its ratio from the thumbnail 271. Jumping most of a long navigation at once, and
+        mounting only the strip thumbnails near its view, added 411, and holding a swipe&apos;s
+        photo while a parent that keeps the item in the URL answers 99. Mounting the slides near the
+        view before the frame paints, so a fast fling never shows an empty slide, added 22. Keeping
+        a swipe the track has not reported yet from a parent&apos;s late answer added 33, and hiding
+        the viewer in print and the gallery&apos;s strip on short screens 44, and moving a landed
+        clone with a scroll or resize while the photo decodes 12. Moving the edge cue and morph
+        styles out of <code className="font-mono">&lt;style&gt;</code> elements and into the global
+        CSS, so a strict style CSP keeps them, saved 413, and carrying the masonry&apos;s tile
+        placement in digit classes and the media&apos;s ratio in a CSS variable, rather than inline
+        styles, added 305. Stepping a slow device down to a cheaper morph for the session added 643,
+        and closing the viewer with a pinch below the photo's fitted size 485. Warming the
+        viewer&apos;s code before the first open, with that open&apos;s first frame building less,
+        added 488, and starting the morph from the crop a thumbnail&apos;s{" "}
+        <code className="font-mono">object-position</code> shows, rather than a centred one, 613.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
@@ -109,7 +112,7 @@ export default function PerformancePage() {
         . Gzip is zlib level 9. The script also scans registry imports and{" "}
         <code className="font-mono">registry.json</code> dependencies for Motion, GSAP, anime.js,
         Popmotion, and React Spring, and exits non-zero if it finds one or if the gzipped size is
-        over 34 KB. The unit test feeds the same check a size one byte over the limit and expects
+        over 35 KB. The unit test feeds the same check a size one byte over the limit and expects
         that failure.
       </p>
 
