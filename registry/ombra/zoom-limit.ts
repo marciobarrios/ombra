@@ -38,6 +38,13 @@ export function shrinkZoom(scale: number): number {
   return 1 - (1 - Math.max(0, scale)) * BELOW_FIT_FOLLOW;
 }
 
+/** The fingers' scale that `shrinkZoom` shows as this scale, so a caught photo carries on. */
+export function unshrinkZoom(scale: number): number {
+  if (scale >= 1) return scale;
+
+  return Math.max(0, 1 - (1 - scale) / BELOW_FIT_FOLLOW);
+}
+
 /** How far a pinch has shrunk the photo, 0 at its fitted size and 1 at the floor. */
 export function shrinkProgress(scale: number): number {
   if (!(scale < 1)) return 0;
@@ -50,11 +57,9 @@ export function closesOnRelease(scale: number): boolean {
   return scale < PINCH_CLOSE_SCALE;
 }
 
-/** Lets a pinch pass either limit with resistance, so the spring can bring it back. */
+/** Lets a pinch pass the ceiling with resistance, so the spring can bring it back. */
 export function resistZoom(scale: number, ceiling: number): number {
   if (scale > ceiling) return ceiling + (scale - ceiling) * 0.28;
-
-  if (scale < 1) return 1 - (1 - scale) * 0.28;
 
   return scale;
 }

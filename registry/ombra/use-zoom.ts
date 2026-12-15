@@ -9,6 +9,7 @@ import {
   resistZoom,
   shrinkProgress,
   shrinkZoom,
+  unshrinkZoom,
   zoomCeiling,
 } from "./zoom-limit";
 import { gestureMode, gestureOwner } from "./gesture-arbitration";
@@ -831,80 +832,85 @@ export function useZoom(
       out?.back(duration);
     };
 
+    /** Renders the fingers' latest positions: a pinch frame, or a pan of a zoomed photo. */
+    const step = () => {
+      const rect = rectRef.current;
+      const points = [...pointers.current.values()];
+
+      if (!rect || points.length === 0) return;
+
+      if (points.length >= 2 && claimPinch()) {
+        const first = points[0];
+        const second = points[1];
+
+        if (!first || !second) return;
+
+        const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+        const distance = Math.hypot(second.x - first.x, second.y - first.y);
+        const start = pinchStart.current;
+
+        if (!start || start.distance <= 0) {
+          pinchStart.current = { distance, pose: { ...pose.current }, mid };
+
+          return;
+        }
+
+        // A photo caught below fit carries on from the fingers' scale that shrank it there.
+        const raw = unshrinkZoom(start.pose.scale) * (distance / start.distance);
+        const ceiling = ceilingRef.current;
+
+        // Below fit the photo shrinks against resistance, towards closing the viewer.
+        const nextScale =
+          raw < 1
+            ? shrinkZoom(raw)
+            : springRef.current
+              ? resistZoom(raw, ceiling)
+              : clampZoom(raw, ceiling);
+
+        const zoomedPose = zoomAt(start.pose, nextScale, start.mid, rect);
+
+        const posed = {
+          scale: zoomedPose.scale,
+          x: zoomedPose.x + (mid.x - start.mid.x),
+          y: zoomedPose.y + (mid.y - start.mid.y),
+        };
+
+        const now = performance.now();
+        const previous = scaleSample.current;
+
+        if (previous && now > previous.t) {
+          scaleVelocity.current = ((nextScale - previous.scale) / (now - previous.t)) * 1000;
+        }
+
+        scaleSample.current = { scale: nextScale, t: now };
+
+        apply(posed, false, false);
+        reportShrink();
+
+        return;
+      }
+
+      const point = points[0];
+      const pan = panStart.current;
+
+      if (!point || !pan || pose.current.scale <= 1.02) return;
+
+      apply(
+        {
+          scale: pan.pose.scale,
+          x: pan.pose.x + (point.x - pan.pointer.x),
+          y: pan.pose.y + (point.y - pan.pointer.y),
+        },
+        true,
+      );
+    };
+
     const schedule = () => {
       if (frame.current !== 0) return;
 
       frame.current = requestAnimationFrame(() => {
         frame.current = 0;
-
-        const rect = rectRef.current;
-        const points = [...pointers.current.values()];
-
-        if (!rect || points.length === 0) return;
-
-        if (points.length >= 2 && claimPinch()) {
-          const first = points[0];
-          const second = points[1];
-
-          if (!first || !second) return;
-
-          const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
-          const distance = Math.hypot(second.x - first.x, second.y - first.y);
-          const start = pinchStart.current;
-
-          if (!start || start.distance <= 0) {
-            pinchStart.current = { distance, pose: { ...pose.current }, mid };
-
-            return;
-          }
-
-          const raw = start.pose.scale * (distance / start.distance);
-          const ceiling = ceilingRef.current;
-
-          // Below fit the photo shrinks against resistance, towards closing the viewer.
-          const nextScale =
-            raw < 1
-              ? shrinkZoom(raw)
-              : springRef.current
-                ? resistZoom(raw, ceiling)
-                : clampZoom(raw, ceiling);
-
-          const zoomedPose = zoomAt(start.pose, nextScale, start.mid, rect);
-
-          const posed = {
-            scale: zoomedPose.scale,
-            x: zoomedPose.x + (mid.x - start.mid.x),
-            y: zoomedPose.y + (mid.y - start.mid.y),
-          };
-
-          const now = performance.now();
-          const previous = scaleSample.current;
-
-          if (previous && now > previous.t) {
-            scaleVelocity.current = ((nextScale - previous.scale) / (now - previous.t)) * 1000;
-          }
-
-          scaleSample.current = { scale: nextScale, t: now };
-
-          apply(posed, false, false);
-          reportShrink();
-
-          return;
-        }
-
-        const point = points[0];
-        const pan = panStart.current;
-
-        if (!point || !pan || pose.current.scale <= 1.02) return;
-
-        apply(
-          {
-            scale: pan.pose.scale,
-            x: pan.pose.x + (point.x - pan.pointer.x),
-            y: pan.pose.y + (point.y - pan.pointer.y),
-          },
-          true,
-        );
+        step();
       });
     };
 
@@ -979,6 +985,14 @@ export function useZoom(
     const onPointerUp = (event: PointerEvent) => {
       if (!pointers.current.has(event.pointerId)) return;
 
+      // A pinch decides on where the fingers lifted, not on the frame before.
+      if (pinching.current && frame.current !== 0 && event.type === "pointerup") {
+        cancelAnimationFrame(frame.current);
+        frame.current = 0;
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        step();
+      }
+
       pointers.current.delete(event.pointerId);
       pinchStart.current = null;
 
@@ -986,7 +1000,8 @@ export function useZoom(
 
       if (pointers.current.size < 2) releasePinch();
 
-      if (wasPinching && !pinching.current) endShrink(true);
+      // An interrupted pinch springs back: only fingers that lift can close.
+      if (wasPinching && !pinching.current) endShrink(event.type === "pointerup");
 
       if (shrinkClosed.current) {
         if (pointers.current.size === 0) gestureRef.current = false;

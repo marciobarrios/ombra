@@ -434,7 +434,8 @@ export function useOmbraViewer() {
 
       backdropAnimationRef.current?.cancel();
       backdropAnimationRef.current = null;
-      backdrop.style.opacity = String(1 - progress * SCRIM_FADE);
+      // Back at fit, the pull's CSS owns the scrim again.
+      backdrop.style.opacity = progress > 0 ? String(1 - progress * SCRIM_FADE) : "";
     },
     close: () => {
       rootRef.current.requestClose();

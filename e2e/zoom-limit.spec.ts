@@ -9,6 +9,7 @@ import {
   SHRINK_FLOOR,
   shrinkProgress,
   shrinkZoom,
+  unshrinkZoom,
   zoomCeiling,
 } from "../registry/ombra/zoom-limit";
 
@@ -42,7 +43,6 @@ test.describe("zoom ceiling", () => {
     expect(clampZoom(1.5, 2)).toBe(1.5);
     expect(resistZoom(1.5, 2)).toBe(1.5);
     expect(resistZoom(3, 2)).toBeCloseTo(2.28);
-    expect(resistZoom(0.5, 2)).toBeCloseTo(0.86);
   });
 });
 
@@ -55,6 +55,13 @@ test.describe("pinch below fit", () => {
     expect(shrinkZoom(0.4)).toBeCloseTo(0.7);
     expect(shrinkZoom(0)).toBe(SHRINK_FLOOR);
     expect(shrinkZoom(-1)).toBe(SHRINK_FLOOR);
+  });
+
+  test("finds the fingers' scale behind a shrunk photo, so a caught photo does not jump", () => {
+    expect(unshrinkZoom(1.5)).toBe(1.5);
+    expect(unshrinkZoom(shrinkZoom(0.8))).toBeCloseTo(0.8);
+    expect(unshrinkZoom(shrinkZoom(0.3))).toBeCloseTo(0.3);
+    expect(unshrinkZoom(SHRINK_FLOOR)).toBe(0);
   });
 
   test("reports progress from fit to the floor, for the backdrop", () => {
