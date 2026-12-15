@@ -69,6 +69,8 @@ const SlideContext = createContext<string | null>(null);
 
 type SlideWindow = {
   reach: number;
+  /** How far content mounts, up to `reach`; the boxes and spacers always follow `reach`. */
+  contentReach: number;
   /** Each item's position in the root's order. */
   positions: ReadonlyMap<string, number>;
   /** The positions of the active item, the centred slide and a navigation's destination, or -1. */
@@ -554,19 +556,22 @@ export function OmbraSlides({
 
   // The open's first frame mounts only the slide the morph lands on. Its neighbours mount in
   // a render of their own right after, while the morph flies on the compositor, so the tap's
-  // frame does not also build them (MAR-599). Their boxes are there from the start.
-  const reach = useDeferredValue(mountReach, 0);
+  // frame does not also build them (MAR-599). Their boxes are there from the start: the window's
+  // boxes and spacers follow `mountReach` at once, since a change to them moves the snap points,
+  // and WebKit then snaps the track to another slide.
+  const contentReach = useDeferredValue(mountReach, 0);
 
   const slideWindow = useMemo<SlideWindow>(() => {
     const at = (itemId: string | null) => (itemId === null ? -1 : (positions.get(itemId) ?? -1));
 
     return {
-      reach,
+      reach: mountReach,
+      contentReach,
       positions,
       anchors: [at(activeId), at(track.centredId), at(track.targetId)],
       activeId,
     };
-  }, [reach, positions, activeId, track.centredId, track.targetId]);
+  }, [mountReach, contentReach, positions, activeId, track.centredId, track.targetId]);
 
   // Slides rendered in this pass read the new window at once; the rest hear of it below.
   const windowRef = useRef(slideWindow);
@@ -587,8 +592,8 @@ export function OmbraSlides({
         };
       },
       span: (itemId) => {
-        const { positions: at, anchors, reach: windowReach } = windowRef.current;
-        const span = slideSpan(at.get(itemId) ?? -1, anchors, windowReach, at.size);
+        const { positions: at, anchors, reach, contentReach: content } = windowRef.current;
+        const span = slideSpan(at.get(itemId) ?? -1, anchors, reach, at.size, content);
 
         return span.kind === "spacer" ? `spacer:${span.slides}` : span.kind;
       },

@@ -33,10 +33,11 @@ export function glideStart(from: number, to: number, glide: number): number {
 }
 
 /**
- * How the slide at `position` renders, in a track of `count` slides: `"content"` within `reach`
- * of an anchor, `"box"` one slide further, where it keeps its snap box but drops its content, and
- * otherwise as part of a run of far slides. The first slide of a run renders one spacer as long
- * as the whole run, and the rest render nothing.
+ * How the slide at `position` renders, in a track of `count` slides: `"content"` within
+ * `contentReach` of an anchor, `"box"` within one slide past `reach`, where it keeps its snap box
+ * but drops its content, and otherwise as part of a run of far slides. The first slide of a run
+ * renders one spacer as long as the whole run, and the rest render nothing. A `contentReach`
+ * below `reach` mounts less content while the boxes, and so the snap points, stay where they are.
  */
 export type SlideSpan =
   | { kind: "content" }
@@ -49,8 +50,9 @@ export function slideSpan(
   anchors: readonly number[],
   reach: number,
   count: number,
+  contentReach = reach,
 ): SlideSpan {
-  if (inSlideWindow(position, anchors, reach)) return { kind: "content" };
+  if (inSlideWindow(position, anchors, Math.min(contentReach, reach))) return { kind: "content" };
 
   if (inSlideWindow(position, anchors, reach + 1)) return { kind: "box" };
 

@@ -74,6 +74,19 @@ test.describe("slide window", () => {
     expect(slideSpan(7, [5, 5], 0, 10)).toEqual({ kind: "spacer", slides: 3 });
   });
 
+  // The open's first frame mounts less content (MAR-599), but its boxes and spacers already
+  // follow the full reach, so the snap points do not move when the rest of the content mounts.
+  test("a smaller content reach drops content but keeps the boxes and spacers of the full reach", () => {
+    const anchors = [4, 4, -1];
+
+    expect(slideSpan(4, anchors, 3, 12, 0)).toEqual({ kind: "content" });
+    expect(slideSpan(5, anchors, 3, 12, 0)).toEqual({ kind: "box" });
+    expect(slideSpan(1, anchors, 3, 12, 0)).toEqual({ kind: "box" });
+    expect(slideSpan(8, anchors, 3, 12, 0)).toEqual({ kind: "box" });
+    expect(slideSpan(9, anchors, 3, 12, 0)).toEqual({ kind: "spacer", slides: 3 });
+    expect(slideSpan(5, anchors, 3, 12, 3)).toEqual({ kind: "content" });
+  });
+
   // Slides counted from the nearest one in view, because the centre can fall on a spacer.
   test("the centred slide is counted in pitches from the nearest slide in view", () => {
     expect(centredPosition(100, 0, 330, 5000)).toBe(100);
