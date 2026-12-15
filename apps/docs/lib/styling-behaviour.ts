@@ -279,6 +279,10 @@ export const behaviour: Guide = {
             "**Forced colours** get borders and `Highlight` outlines from the global CSS.",
           ],
         },
+        {
+          kind: "text",
+          text: "**Inside another dialog or popover.** Triggers can live in a layer of your own, such as a Base UI `Dialog` or `Popover`, or a shadcn `Sheet`. Render the `OmbraRoot` inside that layer's popup, so Base UI knows the viewer is nested: the viewer stacks above it with its own backdrop, focus trap and scroll lock, `Escape` and a backdrop press close only the viewer, and focus returns to the trigger inside it. Closing the outer layer then returns focus to its own trigger.",
+        },
       ],
     },
     {
