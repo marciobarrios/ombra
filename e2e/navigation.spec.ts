@@ -34,9 +34,7 @@ test.describe("spike navigation", () => {
       await expect
         .poll(() =>
           track
-            .locator("[data-slot=ombra-slide]")
-            .nth(6)
-            .locator("img")
+            .locator("[data-slot=ombra-slide] img[src*='/07-']")
             .evaluate((image: HTMLImageElement) => image.currentSrc),
         )
         .toContain("07-1600.webp");
@@ -45,8 +43,14 @@ test.describe("spike navigation", () => {
         [6, 7],
         [7, 6],
       ]) {
+        // Far slides are not rendered (MAR-580), so a slide is found by its photo, not its index.
         const destination = await track.evaluate((node, target) => {
-          const slide = node.querySelectorAll("[data-slot=ombra-slide]")[target];
+          const file = `/${String(target + 1).padStart(2, "0")}-`;
+
+          const slide = Array.from(node.querySelectorAll("[data-slot=ombra-slide]")).find((part) =>
+            part.querySelector("img")?.getAttribute("src")?.includes(file),
+          )!;
+
           const rect = slide.getBoundingClientRect();
           const trackRect = node.getBoundingClientRect();
 
@@ -58,8 +62,10 @@ test.describe("spike navigation", () => {
         await track.evaluate(
           (node, indices) => {
             // By slide: only the slides near the active one hold an image (MAR-57).
-            const images = Array.from(node.querySelectorAll("[data-slot=ombra-slide]"), (slide) =>
-              slide.querySelector("img")!,
+            const images = indices.map((index) =>
+              node.querySelector<HTMLImageElement>(
+                `[data-slot=ombra-slide] img[src*='/${String(index + 1).padStart(2, "0")}-']`,
+              )!,
             );
 
             const frames: {
@@ -75,8 +81,7 @@ test.describe("spike navigation", () => {
             const sample = () => {
               frames.push({
                 left: node.scrollLeft,
-                photos: indices.map((index) => {
-                  const image = images[index];
+                photos: images.map((image) => {
                   const rect = image.getBoundingClientRect();
 
                   const scale = Math.min(
@@ -215,77 +220,110 @@ test.describe("spike navigation", () => {
     expect(large.every((file) => Number(file) <= 10)).toBe(true);
   });
 
-  // MAR-57: a large gallery mounts only the slides near the one in view. Every slide box stays,
-  // so the track keeps its length, and a slide the fling passes already shows its thumbnail.
-  test("a 300-photo gallery flings to the end with a bounded number of images", async ({
+  // MAR-57, MAR-580: a large gallery renders only the slides near the one in view, and spacers
+  // hold the rest of the track at its length. A slide the track passes already shows its
+  // thumbnail, and the number of slide elements stays bounded.
+  test("a 5,000-photo gallery goes to the end and flings back with a bounded number of slides", async ({
     page,
   }) => {
-    await page.goto("/spike?engine=fade&photos=300");
+    // Headless WebKit on a CI runner takes about 8 s to open a viewer over 5,000 triggers and
+    // spends 60 to 400 ms on each frame of the fling (MAR-577), past the default 30 s.
+    test.slow();
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/spike?engine=fade&photos=5000");
     await page.locator("[data-slot=ombra-trigger]").first().click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 
     const track = page.locator("[data-slot=ombra-track]");
-    const slideImages = track.locator("[data-slot=ombra-slide] img");
+    const counter = page.locator("[data-slot=ombra-counter]");
 
-    await expect(track.locator("[data-slot=ombra-slide]")).toHaveCount(300);
-    await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
+    await expect
+      .poll(() => track.locator("[data-slot=ombra-slide]").count())
+      .toBeLessThanOrEqual(9);
 
-    // A script scroll, which moves no active item, to the end at one and a half slides a
-    // frame: about 30,000 px/s on a phone, faster than a real fling. It jumps most of the way
-    // at once and flings the last 60 slides. Headless WebKit on Linux spends 60 to 300 ms
-    // painting each frame on a busy CI runner, so 200 frames over all 300 slides could outlast
-    // the test's 30 s (MAR-577). The jump is a scroll like any other, and its frame is checked.
-    const fling = await track.evaluate(async (node) => {
-      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
-      const pitch = Math.abs(slides[1]!.offsetLeft - slides[0]!.offsetLeft);
-      const step = 1.5 * pitch;
-      const end = node.scrollWidth - node.clientWidth;
-      let missing = 0;
-      let jumped = false;
+    // Every frame while the track moves: a spacer or an empty slide on screen is a slide that
+    // did not render in time, and the track never holds more than a few slides and images.
+    await track.evaluate((node) => {
+      const seen = { missing: 0, slides: 0, images: 0 };
+
+      const frame = () => {
+        const view = node.getBoundingClientRect();
+
+        for (const part of node.querySelectorAll<HTMLElement>(
+          "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
+        )) {
+          const box = part.getBoundingClientRect();
+
+          if (box.right > view.left && box.left < view.right && !part.querySelector("img")) {
+            seen.missing += 1;
+          }
+        }
+
+        seen.slides = Math.max(
+          seen.slides,
+          node.querySelectorAll("[data-slot=ombra-slide]").length,
+        );
+        seen.images = Math.max(
+          seen.images,
+          node.querySelectorAll("[data-slot=ombra-slide] img").length,
+        );
+        node.dataset.seen = JSON.stringify(seen);
+        requestAnimationFrame(frame);
+      };
+
+      requestAnimationFrame(frame);
+    });
+
+    // To the end: the navigation jumps most of the way and glides the last slides (MAR-31).
+    await page.keyboard.press("End");
+    await expect(counter).toHaveText("5000 / 5000");
+
+    // Back over 20 slides with a script scroll at one and a half slides a frame: about 30,000
+    // px/s on a phone, faster than a real fling. Snap is off, as during a zoomed photo's pan
+    // hand-off, so the track goes where it is put. The fling stays short for WebKit's slow frames.
+    await track.evaluate(async (node) => {
+      const pitch =
+        Number.parseFloat(node.style.getPropertyValue("--ombra-slide-width")) +
+        Number.parseFloat(node.style.getPropertyValue("--ombra-slide-gap"));
+
+      const to = node.scrollLeft - 20 * pitch;
 
       node.style.scrollSnapType = "none";
 
       await new Promise<void>((done) => {
         const frame = () => {
-          const view = node.getBoundingClientRect();
-
-          // What this frame paints, after the last frame's scroll has been handled.
-          for (const slide of slides) {
-            const box = slide.getBoundingClientRect();
-
-            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
-              missing += 1;
-            }
-          }
-
-          if (node.scrollLeft >= end - 1) {
+          if (node.scrollLeft <= to + 1) {
             done();
 
             return;
           }
 
-          node.scrollLeft = jumped ? Math.min(end, node.scrollLeft + step) : end - 60 * pitch;
-          jumped = true;
+          node.scrollLeft = Math.max(to, node.scrollLeft - 1.5 * pitch);
           requestAnimationFrame(frame);
         };
 
         requestAnimationFrame(frame);
       });
 
-      // Counted at the end, before the track glides back to the active slide it never left.
-      const images = node.querySelectorAll("[data-slot=ombra-slide] img").length;
-      const last = slides[slides.length - 1]!.getBoundingClientRect();
-      const view = node.getBoundingClientRect();
-
       node.style.scrollSnapType = "";
-
-      return { missing, images, atEnd: last.right <= view.right + 1 };
     });
 
-    expect(fling.missing).toBe(0);
-    expect(fling.atEnd).toBe(true);
-    // The active slide's window and the centred slide's: never more than two of seven.
-    expect(fling.images).toBeLessThanOrEqual(14);
+    await expect(counter).toHaveText(/^498[01] \/ 5000$/);
+
+    // And back to the first photo.
+    await page.keyboard.press("Home");
+    await expect(counter).toHaveText("1 / 5000");
+
+    const seen: { missing: number; slides: number; images: number } = JSON.parse(
+      (await track.getAttribute("data-seen"))!,
+    );
+
+    expect(seen.missing).toBe(0);
+    // The active slide's window and the centred slide's, and a navigation's destination: never
+    // more than three of nine slides, and two of seven images where only two windows meet.
+    expect(seen.slides).toBeLessThanOrEqual(27);
+    expect(seen.images).toBeLessThanOrEqual(21);
   });
 
   // MAR-31: a long jump lands a few slides short at once and glides the rest, so it never races
@@ -309,7 +347,6 @@ test.describe("spike navigation", () => {
 
     // Each frame of the jump: slides on screen with no image, and the most images in the track.
     const sample = track.evaluate((node) => {
-      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
       let missing = 0;
       let images = 0;
 
@@ -317,17 +354,23 @@ test.describe("spike navigation", () => {
         const frame = () => {
           const view = node.getBoundingClientRect();
 
-          for (const slide of slides) {
-            const box = slide.getBoundingClientRect();
+          // Slides mount and unmount as the track moves (MAR-580), so each frame reads them anew.
+          // A spacer on screen is a slide that did not render in time.
+          const parts = node.querySelectorAll<HTMLElement>(
+            "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
+          );
 
-            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
+          for (const part of parts) {
+            const box = part.getBoundingClientRect();
+
+            if (box.right > view.left && box.left < view.right && !part.querySelector("img")) {
               missing += 1;
             }
           }
 
           images = Math.max(images, node.querySelectorAll("img").length);
 
-          if (slides[slides.length - 1]!.dataset.active === "true" && node.dataset.settled) {
+          if (parts[parts.length - 1]?.dataset.active === "true" && node.dataset.settled) {
             done({ missing, images });
 
             return;

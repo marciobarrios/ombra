@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 import { landscapes } from "../apps/docs/examples/landscapes";
@@ -252,6 +252,27 @@ function goalFor(name: string): string {
 }
 
 /** Whether the page scrolls sideways. */
+/**
+ * The open viewer's track: how many items it holds and the position of the active one. Far
+ * slides render as spacers that carry their count (MAR-580), so positions are counted, not indexed.
+ */
+function trackItems(dialog: Locator): Promise<{ count: number; active: number }> {
+  return dialog.locator("[data-slot=ombra-track]").evaluate((track) => {
+    let count = 0;
+    let active = -1;
+
+    for (const part of track.querySelectorAll<HTMLElement>(
+      "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
+    )) {
+      if (part.dataset.active === "true") active = count;
+
+      count += part.dataset.slot === "ombra-slide" ? 1 : Number(part.dataset.slides);
+    }
+
+    return { count, active };
+  });
+}
+
 function pageOverflows(page: Page): Promise<boolean> {
   return page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -604,7 +625,8 @@ test.describe("agent docs", () => {
 
       // The gallery recipe renames its content slot, so find the viewer by its role.
       const content = page.getByRole("dialog");
-      const slides = content.locator("[data-slot=ombra-slide]");
+      const activeSlide = content.locator("[data-slot=ombra-slide][data-active=true]");
+      const items = () => trackItems(content);
 
       await expect(content).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
 
@@ -612,14 +634,15 @@ test.describe("agent docs", () => {
 
       const start = "start" in example ? example.start : 0;
 
-      await expect(slides.nth(start)).toHaveAttribute("data-active", "true");
+      await expect.poll(async () => (await items()).active).toBe(start);
 
       if ("variant" in example) await expect(content).toHaveAccessibleName(example.variant.first);
 
-      if ("slides" in example) await expect(slides).toHaveCount(example.slides);
+      if ("slides" in example)
+        await expect.poll(async () => (await items()).count).toBe(example.slides);
 
       if (example.next === "none") {
-        await expect(slides).toHaveCount(1);
+        await expect.poll(async () => (await items()).count).toBe(1);
         await expect(content.getByRole("button", { name: "Next photo" })).toHaveCount(0);
       } else {
         const strip = content.getByRole("navigation", { name: "Thumbnails" });
@@ -635,7 +658,7 @@ test.describe("agent docs", () => {
           await page.keyboard.press("ArrowRight");
         }
 
-        await expect(slides.nth(start + 1)).toHaveAttribute("data-active", "true");
+        await expect.poll(async () => (await items()).active).toBe(start + 1);
 
         if ("demo" in example) {
           await expect(page).toHaveURL(`${example.demo}/photo/${examplePhotos[start + 1]!.id}`);
@@ -652,25 +675,23 @@ test.describe("agent docs", () => {
       if ("whileOpen" in example && example.whileOpen === "load-more") {
         // The last loaded photo asks for the next page, and its slides join the open viewer.
         await page.keyboard.press("End");
-        await expect(slides).toHaveCount(8);
-        await expect(slides.nth(3)).toHaveAttribute("data-active", "true");
+        await expect.poll(items).toEqual({ count: 8, active: 3 });
         await page.getByRole("button", { name: "Next photo" }).click();
-        await expect(slides.nth(4)).toHaveAttribute("data-active", "true");
+        await expect.poll(async () => (await items()).active).toBe(4);
       } else if ("whileOpen" in example && example.whileOpen === "live-feed") {
         const counter = content.locator("[data-slot=ombra-counter]");
         const second = landscapes[1]!;
 
         // Reversed, the feed moves the photo on screen near the end; the viewer stays on it.
         await page.getByRole("button", { name: "Show oldest first" }).click();
-        await expect(slides.nth(10)).toHaveAttribute("data-active", "true");
-        await expect(slides.nth(10).getByRole("img")).toHaveAttribute("alt", second.alt);
+        await expect.poll(async () => (await items()).active).toBe(10);
+        await expect(activeSlide.getByRole("img")).toHaveAttribute("alt", second.alt);
         await expect(counter).toHaveText("11 / 12");
 
         // Removed, it hands over to the next photo: the newest, now last.
         await page.getByRole("button", { name: "Remove photo" }).click();
-        await expect(slides).toHaveCount(11);
-        await expect(slides.nth(10)).toHaveAttribute("data-active", "true");
-        await expect(slides.nth(10).getByRole("img")).toHaveAttribute("alt", landscapes[0]!.alt);
+        await expect.poll(items).toEqual({ count: 11, active: 10 });
+        await expect(activeSlide.getByRole("img")).toHaveAttribute("alt", landscapes[0]!.alt);
         await expect(counter).toHaveText("11 / 11");
       }
 

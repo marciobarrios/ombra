@@ -29,7 +29,7 @@ export default function PerformancePage() {
         <tbody>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Core JavaScript, gzip</td>
-            <td className="py-3 pr-4">35 KB</td>
+            <td className="py-3 pr-4">36 KB</td>
             <td className="py-3">
               <code className="font-mono">pnpm budget</code>
             </td>
@@ -66,8 +66,8 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 35,285 bytes, so the
-        enforced ceiling is 35 KB (35 × 1024 bytes). 555 bytes of headroom remain. Deep links (
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes measure 36,199 bytes, so the
+        enforced ceiling is 36 KB (36 × 1024 bytes). 665 bytes of headroom remain. Deep links (
         <code className="font-mono">OmbraHistory</code>) ship as a part of their own outside the
         recipes, so they cost the recipes nothing. Each change to the core still records its growth
         here. The first ceiling was 27 KB, set when the core measured 26,252 bytes; it moved to 32
@@ -101,6 +101,8 @@ export default function PerformancePage() {
         viewer&apos;s code before the first open, with that open&apos;s first frame building less,
         added 488, and starting the morph from the crop a thumbnail&apos;s{" "}
         <code className="font-mono">object-position</code> shows, rather than a centred one, 622.
+        Rendering far slides as spacers, so a gallery of thousands of photos holds a few slide
+        elements, added 914, past the 35 KB ceiling, which moved to 36 KB.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
@@ -112,7 +114,7 @@ export default function PerformancePage() {
         . Gzip is zlib level 9. The script also scans registry imports and{" "}
         <code className="font-mono">registry.json</code> dependencies for Motion, GSAP, anime.js,
         Popmotion, and React Spring, and exits non-zero if it finds one or if the gzipped size is
-        over 35 KB. The unit test feeds the same check a size one byte over the limit and expects
+        over 36 KB. The unit test feeds the same check a size one byte over the limit and expects
         that failure.
       </p>
 

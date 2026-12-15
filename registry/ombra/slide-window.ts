@@ -1,5 +1,7 @@
-// Which slides keep their content mounted. Every slide box stays in the track, so its scroll
-// extent and snap points never change; only the media inside slides far from view unmounts.
+// Which slides exist in the track. Slides near view keep their content; one more slide on each
+// side keeps only its box, so a swipe always has a snap point to land on. Every run of slides
+// further away is one spacer of the same length, so the track's scroll extent never changes and a
+// gallery of thousands of photos holds a few slide elements (MAR-580).
 
 /**
  * Whether the slide at `position` mounts its content: it lies within `reach` of an anchor,
@@ -28,4 +30,53 @@ export function inSlideWindow(
  */
 export function glideStart(from: number, to: number, glide: number): number {
   return Math.abs(to - from) > glide ? to - Math.sign(to - from) * glide : -1;
+}
+
+/**
+ * How the slide at `position` renders, in a track of `count` slides: `"content"` within
+ * `contentReach` of an anchor, `"box"` within one slide past `reach`, where it keeps its snap box
+ * but drops its content, and otherwise as part of a run of far slides. The first slide of a run
+ * renders one spacer as long as the whole run, and the rest render nothing. A `contentReach`
+ * below `reach` mounts less content while the boxes, and so the snap points, stay where they are.
+ */
+export type SlideSpan =
+  | { kind: "content" }
+  | { kind: "box" }
+  | { kind: "none" }
+  | { kind: "spacer"; slides: number };
+
+export function slideSpan(
+  position: number,
+  anchors: readonly number[],
+  reach: number,
+  count: number,
+  contentReach = reach,
+): SlideSpan {
+  if (inSlideWindow(position, anchors, Math.min(contentReach, reach))) return { kind: "content" };
+
+  if (inSlideWindow(position, anchors, reach + 1)) return { kind: "box" };
+
+  if (position > 0 && !inSlideWindow(position - 1, anchors, reach + 1)) return { kind: "none" };
+
+  // The run ends where the next window starts, or at the end of the track.
+  let end = count;
+
+  for (const anchor of anchors) {
+    const start = Math.ceil(anchor - reach - 1);
+
+    if (anchor >= 0 && start > position && start < end) end = start;
+  }
+
+  return { kind: "spacer", slides: Math.max(1, end - position) };
+}
+
+/**
+ * The position of the slide in the track's centre, from a slide in view at `from` whose centre is
+ * `offset` pixels before the track's, in slide order, with `pitch` pixels from one slide's centre
+ * to the next. Far slides have no element to measure, so the centre is counted in pitches.
+ */
+export function centredPosition(from: number, offset: number, pitch: number, count: number) {
+  if (!(pitch > 0)) return from;
+
+  return Math.min(count - 1, Math.max(0, from + Math.round(offset / pitch)));
 }
