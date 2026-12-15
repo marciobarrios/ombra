@@ -18,8 +18,15 @@ export type OmbraBentoProps = {
 };
 
 // One template per tile count. Tile n takes the nth area letter, so a replacement template
-// names its areas a, b, c, d and e.
-const AREAS = ["a", "b", "c", "d", "e"] as const;
+// names its areas a, b, c, d and e. Classes rather than inline styles, so a strict style CSP
+// keeps the layout.
+const AREAS = [
+  "[grid-area:a]",
+  "[grid-area:b]",
+  "[grid-area:c]",
+  "[grid-area:d]",
+  "[grid-area:e]",
+] as const;
 
 const TEMPLATES = [
   "",
@@ -57,7 +64,7 @@ export function OmbraBento({ max = 5, overflowLabel = morePhotos, className }: O
           sizes={
             position === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"
           }
-          style={{ gridArea: AREAS[position] }}
+          className={AREAS[position]}
         />
       ))}
       {overflow && (
@@ -67,7 +74,7 @@ export function OmbraBento({ max = 5, overflowLabel = morePhotos, className }: O
           sizes="(min-width: 768px) 25vw, 50vw"
           aria-label={overflowLabel(hidden)}
           data-overflow=""
-          style={{ gridArea: AREAS[tiles - 1] }}
+          className={AREAS[tiles - 1]}
         >
           {/* Hidden while the viewer is open, so the close lands on the bare photo and the
               count fades back in after it. */}

@@ -17,6 +17,7 @@ export const browserSupport: GuideSection = {
       items: [
         "`flip`, the default morph, runs wherever the Web Animations API does. `vt` needs View Transitions, and runs `flip` in a browser without them.",
         "With reduced motion on, every morph is a short fade.",
+        'On a device that cannot keep up, such as a phone in Low Power Mode, the viewer steps down to a cheaper morph for the rest of the page\'s session: a skipped view transition or dropped frames in the first two morphs turn `vt` into `flip` and `flip` into `fade`. `morphFallback="off"` on `OmbraRoot` keeps the morph you asked for.',
         "The automated tests run in Chromium and WebKit, on a desktop window and on phone-sized touch screens.",
       ],
     },
