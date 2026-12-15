@@ -669,7 +669,7 @@ export const apiGroups: readonly ApiGroup[] = [
                 name: "mountReach",
                 type: "number",
                 default: "3",
-                note: "How many slides on each side of the active one, and of the one the track is centred on, keep their content mounted. Slides further away stay as empty boxes of the same size, so scrolling and snapping are unchanged. The viewer's first frame mounts only the active slide's content, and the rest of the reach mounts in the render right after. A slide mounts a few positions before it scrolls into view, so its media should show something cheap at once, such as a thumbnail; without one, pass `Infinity` to mount every slide.",
+                note: "How many slides on each side of the active one, and of the one the track is centred on, keep their content mounted. One more slide on each side keeps an empty box, so a swipe always has a slide to land on. Slides further away are not rendered: each run of them is one `ombra-slide-spacer` of the same length, so scrolling and snapping are unchanged and a gallery of thousands of photos holds a few slide elements. The viewer's first frame mounts only the active slide's content, and the rest of the reach mounts in the render right after. A slide mounts a few positions before it scrolls into view, so its media should show something cheap at once, such as a thumbnail; without one, pass `Infinity` to mount every slide.",
               },
             ],
           },

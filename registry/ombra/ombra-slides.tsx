@@ -10,15 +10,16 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
 } from "react";
 import { flushSync } from "react-dom";
 
-import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
+import { imageIn, nearestSlide, restsOnSlide } from "./geometry";
 import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
 import { useOmbraRoot } from "./ombra-root";
-import type { OmbraSlidesHandle } from "./ombra-root";
-import { centredLeft } from "./scroll-range";
-import { glideStart, inSlideWindow } from "./slide-window";
+import type { OmbraRootContextValue, OmbraSlidesHandle } from "./ombra-root";
+import { centredLeft, clampScrollLeft } from "./scroll-range";
+import { centredPosition, glideStart, slideSpan } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -38,12 +39,12 @@ export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
   announce?: (itemId: string, position: number, count: number) => string;
   /**
    * How many slides on each side of the active one, and of the one the track is centred on,
-   * keep their content mounted. Slides further away stay as empty boxes of the same size, so
-   * scrolling and snapping are unchanged. Defaults to 3. The viewer's first frame mounts only
-   * the active slide's content, and the rest of the reach mounts in the render right after.
-   * A slide mounts a few positions
-   * before it scrolls into view, so its media should show something cheap at once, such as
-   * a thumbnail; without one, pass `Infinity` to mount every slide.
+   * keep their content mounted. One more slide on each side keeps an empty box, and slides
+   * further away are not rendered: spacers of the same length hold their place, so scrolling
+   * and snapping are unchanged. Defaults to 3. The viewer's first frame mounts only the active
+   * slide's content, and the rest of the reach mounts in the render right after. A slide
+   * mounts a few positions before it scrolls into view, so its media should show something
+   * cheap at once, such as a thumbnail; without one, pass `Infinity` to mount every slide.
    */
   mountReach?: number;
 };
@@ -72,9 +73,27 @@ type SlideWindow = {
   positions: ReadonlyMap<string, number>;
   /** The positions of the active item, the centred slide and a navigation's destination, or -1. */
   anchors: readonly number[];
+  activeId: string | null;
 };
 
-const SlideWindowContext = createContext<SlideWindow | null>(null);
+/**
+ * What each slide in the track reads. Slides subscribe to their own span and active flag rather
+ * than to the root's state, so a change re-renders only the slides it changes, not thousands.
+ */
+type SlideTrack = {
+  registerSlide: OmbraRootContextValue["registerSlide"];
+  subscribe: (listener: () => void) => () => void;
+  /** `content`, `box`, `none`, or `spacer:N` for the first slide of a run of N far slides. */
+  span: (itemId: string) => string;
+  active: (itemId: string) => boolean;
+};
+
+const SlideTrackContext = createContext<SlideTrack | null>(null);
+
+/** A run of far slides, as long as the slides and gaps it stands in for. */
+function spacerWidth(slides: number): string {
+  return `calc(${slides} * var(--ombra-slide-width, 86cqi) + ${slides - 1} * var(--ombra-slide-gap, 1rem))`;
+}
 
 /** The item of the `OmbraSlide` a part is rendered in. Throws outside a slide. */
 export function useSlideItem(part: string): string {
@@ -180,6 +199,7 @@ export function OmbraSlides({
   });
 
   const sendTrackRef = useRef(sendTrack);
+  const positionsRef = useRef<ReadonlyMap<string, number>>(new Map());
 
   rootRef.current = root;
   reducedRef.current = reduced;
@@ -215,35 +235,99 @@ export function OmbraSlides({
       });
     };
 
-    const centred = () => {
-      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
-      const slide = slides[indexFromScroll(node)];
+    // Spacers stand in for far slides, so they need the slides' width and the track's gap.
+    // Both are used values, unaffected by a pull's scale, and follow the track's size.
+    const measure = () => {
+      const slide = node.querySelector<HTMLElement>("[data-slot=ombra-slide]");
+      const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
+      const width = slide ? Number.parseFloat(getComputedStyle(slide).width) : Number.NaN;
 
-      return slide ? rootRef.current.slideItem(slide) : null;
+      node.style.setProperty("--ombra-slide-gap", `${gap}px`);
+
+      // A track not laid out yet has no width to give. Its first resize measures it.
+      if (width > 0) node.style.setProperty("--ombra-slide-width", `${width}px`);
+    };
+
+    const resized = new ResizeObserver(measure);
+
+    measure();
+    resized.observe(node);
+
+    // Right to left, slide order runs against `scrollLeft`.
+    const sense = () => (getComputedStyle(node).direction === "rtl" ? -1 : 1);
+
+    /**
+     * The slide in view nearest the centre, its position, and the pixels from one slide's
+     * centre to the next, on screen like its offset, so a pull's scale cancels out.
+     */
+    const nearest = () => {
+      const { slide, offset, width } = nearestSlide(node);
+      const itemId = slide ? rootRef.current.slideItem(slide) : null;
+      const position = itemId === null ? undefined : positionsRef.current.get(itemId);
+
+      if (!slide || position === undefined) return null;
+
+      const laid = Number.parseFloat(getComputedStyle(slide).width);
+      const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
+      const pitch = laid > 0 ? width * (1 + gap / laid) : 0;
+
+      return { slide, offset, position, pitch };
+    };
+
+    // The centre can fall on a spacer, so it is counted in slides from the nearest one in view.
+    const centred = () => {
+      const near = nearest();
+
+      if (!near) return null;
+
+      const { itemIds } = rootRef.current.state;
+      const at = centredPosition(near.position, near.offset * sense(), near.pitch, itemIds.length);
+
+      return itemIds[at] ?? null;
+    };
+
+    /** Where `scrollLeft` centres an item's slide, counted in slides when it has no element. */
+    const leftOf = (itemId: string): number | null => {
+      const slide = rootRef.current.slideFor(itemId);
+
+      if (slide) return centredLeft(node, slide);
+
+      const near = nearest();
+      const position = positionsRef.current.get(itemId);
+
+      if (!near || position === undefined) return null;
+
+      return clampScrollLeft(
+        node,
+        centredLeft(node, near.slide) + sense() * (position - near.position) * near.pitch,
+      );
     };
 
     /** Scrolls to an item's slide. Returns whether the track has anywhere to go. */
     const scrollTo = (itemId: string, behavior: ScrollBehavior, jump = false) => {
-      const slide = rootRef.current.slideFor(itemId);
+      const left = leftOf(itemId);
 
-      if (!slide) return false;
+      if (left === null) return false;
 
       // A long smooth navigation lands a few slides short at once and glides the rest, rather
       // than racing past hundreds of slides that cannot mount in time (MAR-31). The
       // destination's window already holds the slide it lands on.
       if (jump && behavior === "smooth") {
-        const slides = Array.from(node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]"));
         const glide = Math.max(0, Math.min(GLIDE, Math.floor(reachRef.current) - 1));
-        const lead = slides[glideStart(indexFromScroll(node), slides.indexOf(slide), glide)];
+        const from = positionsRef.current.get(centred() ?? "") ?? -1;
+        const to = positionsRef.current.get(itemId) ?? -1;
+        const leadId = rootRef.current.state.itemIds[glideStart(from, to, glide)];
+        const lead = leadId === undefined ? null : leftOf(leadId);
 
         // Instant even under a page's `scroll-behavior: smooth`.
-        if (lead) node.scrollTo({ left: centredLeft(node, lead), behavior: "instant" });
+        if (lead !== null && from >= 0) node.scrollTo({ left: lead, behavior: "instant" });
       }
 
-      const left = centredLeft(node, slide);
-      const moves = Math.abs(left - node.scrollLeft) >= 1;
+      // The jump moved the track, so the destination is measured again.
+      const destination = leftOf(itemId) ?? left;
+      const moves = Math.abs(destination - node.scrollLeft) >= 1;
 
-      node.scrollTo({ left, behavior });
+      node.scrollTo({ left: destination, behavior });
       // Its own writes are not a swipe on its way.
       reported = node.scrollLeft;
 
@@ -377,7 +461,11 @@ export function OmbraSlides({
         target = to === "smooth" ? itemId : null;
         gliding = false;
 
-        if (target !== null) sendTrackRef.current({ type: "navigation-started", itemId: target });
+        // The destination's window mounts before the scroll: a scroll lands on the nearest
+        // snap point, and a far slide has none until its element exists.
+        flushSync(() => {
+          sendTrackRef.current({ type: "navigation-started", itemId });
+        });
 
         // Smooth scrolling publishes the centred slide as it moves. Selecting the
         // destination now would flash its border before the first scroll event.
@@ -402,10 +490,22 @@ export function OmbraSlides({
     handleRef.current = handle;
     snapRef.current = snapToActive;
 
+    // A browser snaps a new track to the nearest slide it has, which can be far from the
+    // active one when far slides are spacers. Start on the active slide instead, before any
+    // scroll event can ask for that other one.
+    const opening = rootRef.current.latestActiveId();
+    const start = opening === null ? null : leftOf(opening);
+
+    if (start !== null) {
+      node.scrollTo({ left: start, behavior: "instant" });
+      reported = node.scrollLeft;
+    }
+
     const unregister = rootRef.current.registerSlides(handle);
 
     return () => {
       unregister();
+      resized.disconnect();
       handleRef.current = null;
       snapRef.current = null;
       node.removeEventListener("scroll", onScroll);
@@ -450,6 +550,8 @@ export function OmbraSlides({
     [itemIds],
   );
 
+  positionsRef.current = positions;
+
   // The open's first frame mounts only the slide the morph lands on. Its neighbours mount in
   // a render of their own right after, while the morph flies on the compositor, so the tap's
   // frame does not also build them (MAR-599). Their boxes are there from the start.
@@ -462,8 +564,42 @@ export function OmbraSlides({
       reach,
       positions,
       anchors: [at(activeId), at(track.centredId), at(track.targetId)],
+      activeId,
     };
   }, [reach, positions, activeId, track.centredId, track.targetId]);
+
+  // Slides rendered in this pass read the new window at once; the rest hear of it below.
+  const windowRef = useRef(slideWindow);
+  const listenersRef = useRef(new Set<() => void>());
+
+  windowRef.current = slideWindow;
+
+  const { registerSlide } = root;
+
+  const slideTrack = useMemo<SlideTrack>(
+    () => ({
+      registerSlide,
+      subscribe: (listener) => {
+        listenersRef.current.add(listener);
+
+        return () => {
+          listenersRef.current.delete(listener);
+        };
+      },
+      span: (itemId) => {
+        const { positions: at, anchors, reach: windowReach } = windowRef.current;
+        const span = slideSpan(at.get(itemId) ?? -1, anchors, windowReach, at.size);
+
+        return span.kind === "spacer" ? `spacer:${span.slides}` : span.kind;
+      },
+      active: (itemId) => windowRef.current.activeId === itemId,
+    }),
+    [registerSlide],
+  );
+
+  useLayoutEffect(() => {
+    for (const listener of listenersRef.current) listener();
+  }, [slideWindow]);
 
   const named = props["aria-label"] != null || props["aria-labelledby"] != null;
 
@@ -488,7 +624,7 @@ export function OmbraSlides({
           {text}
         </p>
         <div aria-hidden="true" className={SPACER} />
-        <SlideWindowContext.Provider value={slideWindow}>{children}</SlideWindowContext.Provider>
+        <SlideTrackContext.Provider value={slideTrack}>{children}</SlideTrackContext.Provider>
         <div aria-hidden="true" className={SPACER} />
       </>
     ),
@@ -511,24 +647,89 @@ export function OmbraSlides({
  * Never transform the slide itself: browsers take snap positions from the transformed box,
  * so a scale or translate here moves the snap point. Animate the children instead.
  */
-export function OmbraSlide({
+export function OmbraSlide(props: OmbraSlideProps) {
+  const track = useContext(SlideTrackContext);
+
+  // Outside `OmbraSlides` there is no window, and the content stays.
+  return track ? <TrackedSlide track={track} {...props} /> : <LooseSlide {...props} />;
+}
+
+function TrackedSlide({ track, ...props }: OmbraSlideProps & { track: SlideTrack }) {
+  const { itemId } = props;
+
+  const span = useSyncExternalStore(
+    track.subscribe,
+    () => track.span(itemId),
+    () => track.span(itemId),
+  );
+
+  const active = useSyncExternalStore(
+    track.subscribe,
+    () => track.active(itemId),
+    () => track.active(itemId),
+  );
+
+  if (span === "none") return null;
+
+  // Far from view, a run of slides is one spacer of the same length, so a large gallery holds
+  // only a few slide elements and the track keeps its scroll extent (MAR-580).
+  if (span.startsWith("spacer:")) {
+    const slides = Number(span.slice("spacer:".length));
+
+    // The length goes through CSSOM, which a strict style CSP allows, not a `style` prop (MAR-85).
+    return (
+      <div
+        ref={(node) => {
+          node?.style.setProperty("--ombra-spacer-width", spacerWidth(slides));
+        }}
+        aria-hidden="true"
+        data-slot="ombra-slide-spacer"
+        data-slides={slides}
+        className="w-(--ombra-spacer-width) shrink-0"
+      />
+    );
+  }
+
+  // Just outside the window, the slide keeps its box and drops its content, so a swipe always
+  // has a snap point to land on.
+  return (
+    <SlideBox
+      {...props}
+      active={active}
+      mounted={span === "content"}
+      registerSlide={track.registerSlide}
+    />
+  );
+}
+
+function LooseSlide(props: OmbraSlideProps) {
+  const { registerSlide, state } = useOmbraRoot();
+
+  return (
+    <SlideBox
+      {...props}
+      active={state.activeId === props.itemId}
+      mounted
+      registerSlide={registerSlide}
+    />
+  );
+}
+
+function SlideBox({
   itemId,
   ref,
   className,
   render,
   children,
+  active,
+  mounted,
+  registerSlide,
   ...props
-}: OmbraSlideProps) {
-  const { registerSlide, state } = useOmbraRoot();
-  const active = state.activeId === itemId;
-  const slideWindow = useContext(SlideWindowContext);
-
-  // Far from view, the slide keeps its box and drops its content, so a large gallery holds
-  // only a few images. Outside `OmbraSlides` there is no window, and the content stays.
-  const mounted =
-    slideWindow === null ||
-    inSlideWindow(slideWindow.positions.get(itemId) ?? -1, slideWindow.anchors, slideWindow.reach);
-
+}: OmbraSlideProps & {
+  active: boolean;
+  mounted: boolean;
+  registerSlide: OmbraRootContextValue["registerSlide"];
+}) {
   const register = useCallback(
     (element: HTMLElement | null) => {
       if (!element) return;

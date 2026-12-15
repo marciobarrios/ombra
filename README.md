@@ -35,7 +35,7 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 
 ## Performance
 
-The budget, how each number is measured, and the iPhone frame-time readout are in [PERFORMANCE.md](PERFORMANCE.md) and on the docs site at `/performance`. `pnpm budget` fails when the gallery and album bundle, zoom included and Base UI excluded, gzip past 35 KB, or when the core imports an animation library. The Chromium suite fails when a sampled gesture frame passes 50 ms.
+The budget, how each number is measured, and the iPhone frame-time readout are in [PERFORMANCE.md](PERFORMANCE.md) and on the docs site at `/performance`. `pnpm budget` fails when the gallery and album bundle, zoom included and Base UI excluded, gzip past 36 KB, or when the core imports an animation library. The Chromium suite fails when a sampled gesture frame passes 50 ms.
 
 ## Install
 

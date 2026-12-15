@@ -399,39 +399,40 @@ export function revealElement(element: HTMLElement): "ready" | "hidden" {
 }
 
 type NearestSlide = {
-  index: number;
+  /** The slide element, or null with no slides. */
+  slide: HTMLElement | null;
   /** Pixels between the slide's centre and the track's. Infinite with no slides. */
   distance: number;
+  /** The track's centre minus the slide's, in pixels left to right. */
+  offset: number;
+  /** The slide's width on screen, scaled like `offset`. */
+  width: number;
 };
 
 /** The slide nearest the track's centre, and how far its centre is from it. */
-function nearestSlide(track: HTMLElement): NearestSlide {
+export function nearestSlide(track: HTMLElement): NearestSlide {
   const slides = track.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
   const trackRect = track.getBoundingClientRect();
   const midpoint = trackRect.left + trackRect.width / 2;
-  let best = 0;
+  let bestSlide: HTMLElement | null = null;
+  let bestOffset = 0;
+  let bestWidth = 0;
   let bestDistance = Number.POSITIVE_INFINITY;
 
-  for (let index = 0; index < slides.length; index += 1) {
-    const slide = slides[index];
-
-    if (!slide) continue;
-
+  for (const slide of slides) {
     const rect = slide.getBoundingClientRect();
-    const center = rect.left + rect.width / 2;
-    const distance = Math.abs(center - midpoint);
+    const offset = midpoint - (rect.left + rect.width / 2);
+    const distance = Math.abs(offset);
 
     if (distance < bestDistance) {
       bestDistance = distance;
-      best = index;
+      bestSlide = slide;
+      bestOffset = offset;
+      bestWidth = rect.width;
     }
   }
 
-  return { index: best, distance: bestDistance };
-}
-
-export function indexFromScroll(track: HTMLElement): number {
-  return nearestSlide(track).index;
+  return { slide: bestSlide, distance: bestDistance, offset: bestOffset, width: bestWidth };
 }
 
 /**

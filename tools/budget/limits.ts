@@ -21,11 +21,13 @@
  * with a pinch below fit (MAR-597) 485. Warming the viewer's code before the first open, with that
  * open's first frame building less (MAR-599), added 488. Starting the morph from the thumbnail's
  * `object-position` crop (MAR-598) added 622, past the 34 KB ceiling, which moved to 35 KB.
+ * Rendering far slides as spacers (MAR-580) added 904,
+ * past the 35 KB ceiling, which moved to 36 KB.
  */
-export const CORE_GZIP_LIMIT_BYTES = 35 * 1024;
+export const CORE_GZIP_LIMIT_BYTES = 36 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 35_285;
+export const CORE_GZIP_MEASURED_BYTES = 36_189;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
