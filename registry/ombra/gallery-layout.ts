@@ -142,7 +142,7 @@ const PLACES = [
  * `places` of `PLACES`. The value is clamped to what those places hold, and to at least `least`
  * thousandths.
  */
-export function digitClasses(value: number, name: string, places: number, least = 0): string[] {
+function digitClasses(value: number, name: string, places: number, least = 0): string[] {
   const scaled = Math.round((Number.isFinite(value) ? value : 0) * 1000);
   let rest = Math.min(Math.max(scaled, least), 10 ** places - 1);
   const classes: string[] = [];
@@ -161,6 +161,13 @@ export function digitClasses(value: number, name: string, places: number, least 
 /** Adds the ratio's digits, tens to thousandths, up into `--ombra-ratio` and the `aspect-ratio`. */
 const RATIO =
   "aspect-(--ombra-ratio) [--ombra-ratio:calc(var(--ombra-ratio-tens,0)*10_+_var(--ombra-ratio-ones,0)*1_+_var(--ombra-ratio-tenths,0)*0.1_+_var(--ombra-ratio-hundredths,0)*0.01_+_var(--ombra-ratio-thousandths,0)*0.001)]";
+
+/** A width over height as `ratioClasses` renders it: to three decimals, 0.001 to 99.999. */
+function shownRatio(ratio: number): number {
+  const scaled = Math.round((Number.isFinite(ratio) ? ratio : 0) * 1000);
+
+  return Math.min(Math.max(scaled, 1), 99_999) / 1000;
+}
 
 /**
  * Classes that give a tile the width-over-height `ratio`, up to 99.999, as `--ombra-ratio` and
@@ -195,10 +202,13 @@ const MASONRY_TILE =
  * and its column and top, up to 9,999.999 column widths, at both widths, in item order.
  */
 export function masonryClasses(ratios: readonly number[]): string[] {
-  const narrow = masonryLayout(ratios, MASONRY_COLUMNS.narrow);
-  const wide = masonryLayout(ratios, MASONRY_COLUMNS.wide);
+  // Place the tiles by the ratios their classes render, so a tall tile's rounding never
+  // pushes it into the tile below.
+  const shown = ratios.map(shownRatio);
+  const narrow = masonryLayout(shown, MASONRY_COLUMNS.narrow);
+  const wide = masonryLayout(shown, MASONRY_COLUMNS.wide);
 
-  return ratios.map((ratio, index) =>
+  return shown.map((ratio, index) =>
     [
       MASONRY_TILE,
       NARROW_COLUMNS[narrow[index]!.column - 1],

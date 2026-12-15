@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   bentoLayout,
+  MASONRY_GAP,
   frameRatio,
   masonryClasses,
   masonryLayout,
@@ -116,22 +117,34 @@ test.describe("gallery layouts", () => {
       expect(digitSum(ratioClasses(ratio), "ombra-ratio")).toBe(Math.round(ratio * 1000) / 1000);
     }
 
+    // Tall screenshots too, whose rounding would otherwise overlap the tile below.
     const ratios = Array.from(
       { length: 600 },
-      (_, index) => [0.66, 1.5, 0.75, 1.78, 1][index % 5]!,
+      (_, index) => [0.66, 1.5, 1 / 12, 0.75, 1.78, 1][index % 6]!,
     );
 
     const classes = masonryClasses(ratios);
 
-    for (const [columns, width] of [
-      [2, "narrow"],
-      [3, "wide"],
+    // Each tile starts where the tiles its classes render above it end.
+    for (const [columns, width, prefix] of [
+      [2, "narrow", ""],
+      [3, "wide", "md:"],
     ] as const) {
-      masonryLayout(ratios, columns).forEach((tile, index) => {
-        expect(digitSum(classes[index]!, `ombra-masonry-${width}-top`)).toBe(
-          Math.round(tile.top * 1000) / 1000,
+      const bottoms = Array.from({ length: columns }, () => 0);
+
+      for (const tile of classes) {
+        const column = Number(
+          tile
+            .split(" ")
+            .find((name) => name.startsWith(`${prefix}col-start-`))
+            ?.at(-1),
         );
-      });
+
+        const top = digitSum(tile, `ombra-masonry-${width}-top`);
+
+        expect(Math.abs(top - bottoms[column - 1]!)).toBeLessThanOrEqual(0.0005);
+        bottoms[column - 1]! += 1 / digitSum(tile, "ombra-ratio") + MASONRY_GAP;
+      }
     }
   });
 
