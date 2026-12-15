@@ -36,6 +36,7 @@ import {
   uncropBox,
 } from "./geometry";
 import { startFrameSampler } from "./frame-sampler";
+import { viewerKey, viewerKeyAxis } from "./gesture-arbitration";
 import {
   morphFallbackSnapshot,
   reportMorphFallback,
@@ -99,19 +100,8 @@ const SWIPE_START_PX = 2;
 // swap. A cached bitmap is ready within a frame; this only caps a slow network.
 const DECODE_WAIT_MS = 120;
 
-/** The axis a navigation key would scroll a panel of the consumer's on, when focus is in one. */
-function navigationAxis(key: string): "x" | "xy" | null {
-  switch (key) {
-    case "ArrowLeft":
-    case "ArrowRight":
-      return "x";
-    case "Home":
-    case "End":
-      return "xy";
-    default:
-      return null;
-  }
-}
+// How far one arrow key moves the view over a zoomed photo, in screen pixels.
+const KEY_PAN_PX = 80;
 
 export type OmbraDiagnosticsProps = {
   children?: ReactNode;
@@ -1995,29 +1985,34 @@ export function useOmbraViewer() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!viewerShortcut(event, navigationAxis(event.key))) return;
+    const key = viewerKey(event.key, zoomRef.current.zoomed);
 
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      step(1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      step(-1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      goTo(0, "auto");
-    } else if (event.key === "End") {
-      event.preventDefault();
-      goTo(count - 1, "auto");
-    } else if (event.key === "+" || event.key === "=") {
-      event.preventDefault();
-      zoomRef.current.zoomIn();
-    } else if (event.key === "-" || event.key === "_") {
-      event.preventDefault();
-      zoomRef.current.zoomOut();
-    } else if (event.key === "0") {
-      event.preventDefault();
-      zoomRef.current.home();
+    if (!key || !viewerShortcut(event, viewerKeyAxis(key))) return;
+
+    event.preventDefault();
+
+    switch (key.action) {
+      case "step":
+        step(key.by);
+        break;
+      case "first":
+        goTo(0, "auto");
+        break;
+      case "last":
+        goTo(count - 1, "auto");
+        break;
+      case "pan":
+        zoomRef.current.panBy(key.x * KEY_PAN_PX, key.y * KEY_PAN_PX);
+        break;
+      case "zoom-in":
+        zoomRef.current.zoomIn();
+        break;
+      case "zoom-out":
+        zoomRef.current.zoomOut();
+        break;
+      case "zoom-home":
+        zoomRef.current.home();
+        break;
     }
   }
 

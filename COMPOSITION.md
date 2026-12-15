@@ -205,7 +205,7 @@ forwarded ref, `className` (merged through `cn()`), and Base UI's `render` prop.
 - **Surface.** `OmbraZoom` goes inside an `OmbraSlide`, around its `OmbraMedia`, and
   registers itself with the root by the slide's item ID. Pinch, double-tap,
   ctrl+wheel, trackpad pinch and the `+`, `-` and `0` keys zoom the active slide's
-  surface. A slide without one does not zoom: its pinch and double-tap go nowhere,
+  surface, and the arrow keys pan it while zoomed. A slide without one does not zoom: its pinch and double-tap go nowhere,
   and its swipes and pulls behave as before. Zooming scales the surface, never the
   media's resting box, so the morph still lands where the media rests. The surface
   sets `touch-action: manipulation` to keep Safari's native double-tap zoom off, and
@@ -268,7 +268,8 @@ receives the part's state.
   holds the cues. `OmbraThumbnail` is a button linked to its slide by `itemId`; it
   carries `data-active` and `aria-current` while its item is active.
 - **Keyboard.** The viewer's arrows, Home and End move between items; `+`, `-` and
-  `0` zoom. Escape closes. A key is left alone when a handler already called
+  `0` zoom. While the active photo is zoomed, the four arrows pan it instead, and
+  `0` brings back navigation (MAR-225). Escape closes. A key is left alone when a handler already called
   `preventDefault()` on it, when it carries Ctrl, Alt or Meta (or Shift, for
   navigation), and when focus is in an input, a textarea, a select, editable
   content, media controls or an ARIA widget that uses the arrows. Ctrl or Meta with

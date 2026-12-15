@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { GESTURE_TABLE, gestureMode, gestureOwner } from "../registry/ombra/gesture-arbitration";
+import {
+  GESTURE_TABLE,
+  gestureMode,
+  gestureOwner,
+  viewerKey,
+  viewerKeyAxis,
+} from "../registry/ombra/gesture-arbitration";
 import type {
   GestureInput,
   GestureMode,
@@ -55,5 +61,51 @@ test.describe("gesture arbitration", () => {
     expect(gestureMode({ ...rest, zoomed: true, handoff: true })).toBe("handoff");
     expect(gestureMode({ ...rest, pinching: true, zoomed: true })).toBe("pinching");
     expect(gestureMode({ ...rest, pulling: true, pinching: true })).toBe("pulling");
+  });
+});
+
+// MAR-225: while zoomed the arrows pan the photo; at the fitted size the side arrows navigate.
+test.describe("viewer keys", () => {
+  test("the arrows pan a zoomed photo and navigate at its fitted size", () => {
+    expect(viewerKey("ArrowLeft", false)).toEqual({ action: "step", by: -1 });
+    expect(viewerKey("ArrowRight", false)).toEqual({ action: "step", by: 1 });
+    expect(viewerKey("ArrowUp", false)).toBeNull();
+    expect(viewerKey("ArrowDown", false)).toBeNull();
+
+    expect(viewerKey("ArrowLeft", true)).toEqual({ action: "pan", x: -1, y: 0 });
+    expect(viewerKey("ArrowRight", true)).toEqual({ action: "pan", x: 1, y: 0 });
+    expect(viewerKey("ArrowUp", true)).toEqual({ action: "pan", x: 0, y: -1 });
+    expect(viewerKey("ArrowDown", true)).toEqual({ action: "pan", x: 0, y: 1 });
+  });
+
+  test("Home, End and the zoom keys do the same at any zoom", () => {
+    for (const zoomed of [false, true]) {
+      expect(viewerKey("Home", zoomed)).toEqual({ action: "first" });
+      expect(viewerKey("End", zoomed)).toEqual({ action: "last" });
+      expect(viewerKey("+", zoomed)).toEqual({ action: "zoom-in" });
+      expect(viewerKey("=", zoomed)).toEqual({ action: "zoom-in" });
+      expect(viewerKey("-", zoomed)).toEqual({ action: "zoom-out" });
+      expect(viewerKey("_", zoomed)).toEqual({ action: "zoom-out" });
+      expect(viewerKey("0", zoomed)).toEqual({ action: "zoom-home" });
+      expect(viewerKey("a", zoomed)).toBeNull();
+      expect(viewerKey("Escape", zoomed)).toBeNull();
+    }
+  });
+
+  test("a key leaves a panel of the consumer's alone on the axis it would scroll", () => {
+    const axis = (key: string, zoomed: boolean) => {
+      const action = viewerKey(key, zoomed);
+
+      return action ? viewerKeyAxis(action) : undefined;
+    };
+
+    expect(axis("ArrowLeft", false)).toBe("x");
+    expect(axis("ArrowRight", true)).toBe("x");
+    expect(axis("ArrowUp", true)).toBe("y");
+    expect(axis("ArrowDown", true)).toBe("y");
+    expect(axis("Home", false)).toBe("xy");
+    expect(axis("End", true)).toBe("xy");
+    expect(axis("+", false)).toBeNull();
+    expect(axis("0", true)).toBeNull();
   });
 });

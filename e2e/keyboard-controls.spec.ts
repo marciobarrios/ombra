@@ -37,6 +37,17 @@ function publishedZoom(page: Page) {
   );
 }
 
+/** The active photo's pan offset, from its zoom layer's transform. */
+function panOffset(page: Page) {
+  return page
+    .locator("[data-slot=ombra-slide][data-active=true] [data-slot=ombra-zoom]")
+    .evaluate((node) => {
+      const matrix = new DOMMatrix(getComputedStyle(node).transform);
+
+      return { x: matrix.m41, y: matrix.m42 };
+    });
+}
+
 const controls = ["Previous photo", "Next photo", "Close", "Zoom in", "Zoom out", "Reset zoom"];
 
 test("keys and buttons move, zoom and close, and stop at the ends", async ({ page }) => {
@@ -112,6 +123,21 @@ test("keys and buttons move, zoom and close, and stop at the ends", async ({ pag
   await page.keyboard.press("+");
   await expect.poll(() => publishedZoom(page)).toBeCloseTo(1.25 * 1.25, 2);
   await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
+  // MAR-225: while zoomed, the arrows pan the photo and keep it.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(counter(page)).toHaveText(`1 / ${count}`);
+  await expect.poll(() => publishedZoom(page)).toBeCloseTo(1.25 * 1.25, 2);
+  const panned = await panOffset(page);
+
+  expect(panned.x).toBeLessThan(0);
+  expect(panned.y).toBeLessThan(0);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp");
+  const back = await panOffset(page);
+
+  expect(back.x).toBeGreaterThan(panned.x);
+  expect(back.y).toBeGreaterThan(panned.y);
   await page.keyboard.press("-");
   await expect.poll(() => publishedZoom(page)).toBeCloseTo(1.25, 2);
   await page.keyboard.press("0");
