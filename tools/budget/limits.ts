@@ -24,12 +24,13 @@
  * Rendering far slides as spacers (MAR-580) added 914,
  * past the 35 KB ceiling, which moved to 36 KB. Arrow keys that pan a zoomed photo (MAR-225) added 221.
  * Keeping the viewer's backdrop inside another dialog (MAR-391) added 13. A video's duration on its
- * tile, a play mark in the strip and preloading by slide type (MAR-78) added 335.
+ * tile, a play mark in the strip and preloading by slide type (MAR-78) added 335. The glide after a
+ * released pan of a zoomed photo (MAR-226) added 559, past the 36 KB ceiling, which moved to 37 KB.
  */
-export const CORE_GZIP_LIMIT_BYTES = 36 * 1024;
+export const CORE_GZIP_LIMIT_BYTES = 37 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 36_850;
+export const CORE_GZIP_MEASURED_BYTES = 37_409;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

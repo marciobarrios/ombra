@@ -246,11 +246,15 @@ test.describe("OmbraZoom", () => {
 
     if (!box) throw new Error("the media had no box");
 
+    // Where the glide would have come to rest, which its inline transform already holds.
+    const rest = await layer.evaluate((node) => new DOMMatrix(node.style.transform).m41);
+
     await page.mouse.move(released, box.y + box.height / 2);
     await page.mouse.down();
 
     const caught = await offset();
 
+    expect(Math.abs(caught - rest)).toBeGreaterThan(5);
     await page.waitForTimeout(200);
     expect(await offset()).toBeCloseTo(caught, 0);
     await page.mouse.up();
