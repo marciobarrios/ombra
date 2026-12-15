@@ -293,8 +293,14 @@ test.describe("agent docs", () => {
 
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}.md`);
 
-    // Every example item has its docs page, which shows the command that installs it.
-    for (const item of registry.items.filter((entry) => entry.type === "registry:example")) {
+    // Every example item has its docs page, which shows the command that installs it. An item
+    // with no component, such as `ombra-example-photos`, is data the examples share.
+    const examples = registry.items.filter(
+      (entry) =>
+        entry.type === "registry:example" && entry.files.some((file) => file.path.endsWith(".tsx")),
+    );
+
+    for (const item of examples) {
       const example = item.name.slice("ombra-example-".length);
 
       expect(body).toContain(`${origin}/docs/examples/${example}.md`);

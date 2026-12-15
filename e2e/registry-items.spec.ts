@@ -101,6 +101,19 @@ test.describe("registry items", () => {
     }
   });
 
+  // Two items shipping one file would make `shadcn add` of the second offer to overwrite the
+  // first's copy. A file another item needs stays in its owner, which the other depends on.
+  test("every file belongs to one item", () => {
+    const owners = new Map<string, string>();
+
+    for (const item of registry.items) {
+      for (const file of item.files) {
+        expect(owners.get(file.path), `${item.name}: ${file.path}`).toBeUndefined();
+        owners.set(file.path, item.name);
+      }
+    }
+  });
+
   // The docs examples draw their icons with lucide-react, and one renders Next.js Image.
   test("npm dependencies stay Base UI and cn", () => {
     for (const item of registry.items) {
