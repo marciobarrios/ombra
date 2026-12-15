@@ -348,16 +348,18 @@ export const fixtures = {
   next: nextApp(""),
   "next-src": nextApp("src"),
   vite: viteApp({ label: "Vite + React 19" }),
+  // No `@/` alias at all, and ui outside components: shadcn must rewrite every `@/` import in
+  // the items to `~/`, or `tsc` cannot resolve it.
   "custom-aliases": viteApp({
-    label: "Vite with custom aliases (@/ui, ~/lib)",
+    label: "Vite with custom aliases (~/ only, ~/ui)",
     aliases: {
-      components: "@/ui",
+      components: "~/components",
       utils: "~/lib/utils",
-      ui: "@/ui",
+      ui: "~/ui",
       lib: "~/lib",
       hooks: "~/hooks",
     },
-    paths: { "@/*": ["./src/*"], "~/*": ["./src/*"] },
+    paths: { "~/*": ["./src/*"] },
   }),
   radix: viteApp({
     label: "Vite on shadcn's Radix base",

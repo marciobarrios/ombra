@@ -219,7 +219,10 @@ function examplesPage(fixture: Fixture, dir: string, installed: readonly string[
 
     const specifier = `./${path.relative(from, file).replace(/\.tsx$/, "")}`;
 
-    if (names.length === 0) continue;
+    // An example the page cannot render would build without being bundled.
+    if (names.length === 0) {
+      throw new Error(`${file} exports no component without props for the examples page`);
+    }
 
     imports.push(`import { ${names.join(", ")} } from "${specifier}";`);
     elements.push(...names.map((name) => `      <${name} />`));

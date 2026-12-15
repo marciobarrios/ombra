@@ -44,10 +44,16 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
+        # A failed diff fails the job, and `check` with it, rather than skipping the install.
         run: |
           if [ "$EVENT" != pull_request ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" HEAD | grep -qE '^(registry/|registry\.json$|apps/docs/examples/|apps/docs/app/examples/|tools/install-check/|package\.json$|pnpm-lock\.yaml$|\.github/workflows/ci\.yml$)'; then
+            exit 0
+          fi
+          changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
+            apps/docs/examples apps/docs/app/examples tools/install-check package.json \
+            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml)
+          if [ -n "$changed" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -141,8 +147,8 @@ jobs:
       - run: |
           test "${{ needs.static.result }}" = success
           test "${{ needs.install-changes.result }}" = success
-          test "${{ needs.install.result }}" = success || {
-            test "${{ needs.install.result }}" = skipped &&
-              test "${{ needs.install-changes.outputs.run }}" = false
-          }
+          if [ "${{ needs.install.result }}" != success ]; then
+            test "${{ needs.install.result }}" = skipped
+            test "${{ needs.install-changes.outputs.run }}" = false
+          fi
           test "${{ needs.e2e.result }}" = success
