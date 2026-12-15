@@ -60,7 +60,7 @@ export type ZoomControls = {
  * What limits the active photo's zoom: the media it scales, the file's natural width, and the
  * consumer's `maxScale` hint, if any.
  */
-export type ZoomLimit = { media: HTMLElement; width: number; hint?: number };
+export type ZoomLimit = { media: HTMLElement; width: number; hint?: number | undefined };
 
 function poseFromTransform(transform: string): Pose | null {
   const matrix3d = /matrix3d\(([^)]+)\)/.exec(transform);

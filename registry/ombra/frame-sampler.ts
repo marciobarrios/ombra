@@ -30,7 +30,7 @@ export function summarizeFrames(deltas: readonly number[], baselineMs?: number):
   const middle = Math.floor(sorted.length / 2);
 
   const intervalMs =
-    sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 
   const limit = (baselineMs ?? intervalMs) * DROPPED_FRAME_RATIO;
   const droppedAt: number[] = [];
@@ -40,7 +40,7 @@ export function summarizeFrames(deltas: readonly number[], baselineMs?: number):
   }
 
   return {
-    longestMs: sorted[sorted.length - 1],
+    longestMs: sorted[sorted.length - 1]!,
     dropped: droppedAt.length,
     droppedAt,
     midDropped: droppedAt.filter((at) => at !== 1 && at !== deltas.length).length,

@@ -42,7 +42,7 @@ export type OmbraGalleryProps = Omit<OmbraRootProps, "children" | "itemIds"> & {
   items: readonly OmbraGalleryItem[];
   /** Shows the thumbnail strip under the photo. Defaults to true. A single photo never has one. */
   thumbnails?: boolean;
-  className?: string;
+  className?: string | undefined;
   /**
    * The triggers' layout. Defaults to `OmbraGalleryGrid`; pass `OmbraBento`, `OmbraMosaic` or
    * your own triggers. Layouts read the items with `useOmbraGalleryItems()`.
