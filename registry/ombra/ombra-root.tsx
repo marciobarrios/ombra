@@ -1,7 +1,16 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useInsertionEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
 import type { ReactNode, RefObject } from "react";
 
 import {
@@ -297,6 +306,15 @@ function ownerReducer(_: string | null, action: OwnerAction): string | null {
   return action.triggerId;
 }
 
+/** The collection the requested item was last seen in. */
+type LastSeen = { itemId: string; ids: readonly string[] } | null;
+
+type LastSeenAction = { type: "item-seen"; itemId: string; ids: readonly string[] };
+
+function lastSeenReducer(_: LastSeen, action: LastSeenAction): LastSeen {
+  return { itemId: action.itemId, ids: action.ids };
+}
+
 // Next.js and Vite replace `process.env.NODE_ENV` at build time. Declared here so a
 // project without `@types/node` (a Vite app) still typechecks.
 declare const process: { env: { NODE_ENV?: string } };
@@ -324,15 +342,18 @@ export function OmbraRoot({
 
   // The collection the requested item was last seen in, so a controlled item that was
   // removed resolves to its neighbour before the parent has picked one.
-  const lastSeen = useRef<{ itemId: string; ids: readonly string[] } | null>(null);
+  // Recorded during render, as React's pattern for information from previous renders does:
+  // the render that loses the item must already resolve its neighbour.
+  const [seen, sendSeen] = useReducer(lastSeenReducer, null);
 
   let activeId: string | null;
-  // A local, so TypeScript 5 (in a consumer's project) narrows it as well as 7 does.
-  const seen = lastSeen.current;
 
   if (requested !== null && state.itemIds.includes(requested)) {
     activeId = requested;
-    lastSeen.current = { itemId: requested, ids: state.itemIds };
+
+    if (seen?.itemId !== requested || seen.ids !== state.itemIds) {
+      sendSeen({ type: "item-seen", itemId: requested, ids: state.itemIds });
+    }
   } else if (requested !== null && seen !== null && seen.itemId === requested) {
     activeId =
       neighbourAfterRemoval(seen.ids, state.itemIds, requested) ?? state.itemIds[0] ?? null;
@@ -358,16 +379,19 @@ export function OmbraRoot({
   const triggers = useRef(new Set<OmbraTriggerRegistration>());
   const props = useRef({ controlledOpen, controlledActive, onOpenChange, onActiveIdChange });
 
-  props.current = { controlledOpen, controlledActive, onOpenChange, onActiveIdChange };
-  phaseRef.current = state.phase;
-  activeRef.current = activeId;
-
   // Unresolved, so an initial or controlled ID still counts before its item registers.
   const requestedRef = useRef(requested);
 
-  requestedRef.current = requested;
+  // The latest render's values, for callbacks and effects. An insertion effect runs before
+  // every layout effect in the tree, so the viewer's effects never read the previous commit.
+  useInsertionEffect(() => {
+    props.current = { controlledOpen, controlledActive, onOpenChange, onActiveIdChange };
+    phaseRef.current = state.phase;
+    activeRef.current = activeId;
+    requestedRef.current = requested;
 
-  if (activeProp !== undefined && activeProp === askedActive.current) askedActive.current = null;
+    if (activeProp !== undefined && activeProp === askedActive.current) askedActive.current = null;
+  });
 
   const warnOnce = useCallback((key: string, message: string) => {
     if (warned.current.has(key)) return;
@@ -438,7 +462,9 @@ export function OmbraRoot({
   const itemKey = itemIds === undefined ? null : JSON.stringify(itemIds);
   const itemIdsRef = useRef(itemIds);
 
-  itemIdsRef.current = itemIds;
+  useInsertionEffect(() => {
+    itemIdsRef.current = itemIds;
+  });
 
   useLayoutEffect(() => {
     if (itemKey === null) return;
@@ -808,10 +834,10 @@ export function OmbraRoot({
   useLayoutEffect(() => {
     if (!controlledActive || activeProp === null || state.itemIds.length === 0) return;
 
-    if (state.itemIds.includes(activeProp) || lastSeen.current?.itemId === activeProp) return;
+    if (state.itemIds.includes(activeProp) || seen?.itemId === activeProp) return;
 
     warnOnce(`unmatched:${activeProp}`, `activeId "${activeProp}" matches no registered item.`);
-  }, [state.itemIds, activeProp, controlledActive, warnOnce]);
+  }, [state.itemIds, activeProp, controlledActive, seen, warnOnce]);
 
   // Checked once, against the first items that register.
   const defaultChecked = useRef(false);
