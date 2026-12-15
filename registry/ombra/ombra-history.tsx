@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useInsertionEffect, useRef } from "react";
 
 import { isOpening } from "./gallery-state";
 import { arrivalStep, historyStep, linkTo, linkedItem } from "./history-entry";
@@ -51,7 +51,9 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
   const started = useRef(false);
   const linkLapse = useRef(0);
 
-  live.current = { root, open, activeId };
+  useInsertionEffect(() => {
+    live.current = { root, open, activeId };
+  });
 
   /** Writes the viewer's entry for `itemId`, or a plain entry for null. */
   const write = useCallback(

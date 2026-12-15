@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useInsertionEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { clampZoom, resistZoom, zoomCeiling } from "./zoom-limit";
@@ -308,11 +308,13 @@ export function useZoom(
   // Pan and pinch frames that stay on one side of the line are dropped before they render.
   const [zoomed, dispatchZoom] = useReducerWithBailout(zoomReducer, false);
 
-  enabledRef.current = enabled;
-  onSettledRef.current = onSettled;
-  springRef.current = spring;
-  slowRef.current = slow;
-  reducedRef.current = reduced;
+  useInsertionEffect(() => {
+    enabledRef.current = enabled;
+    onSettledRef.current = onSettled;
+    springRef.current = spring;
+    slowRef.current = slow;
+    reducedRef.current = reduced;
+  });
 
   /** Neighbours hide while the photo is zoomed and no pan is handing off to one of them. */
   const syncNeighbours = useCallback(() => {
@@ -410,21 +412,21 @@ export function useZoom(
     return pose.current.x + home - track.scrollLeft;
   }, [trackRef]);
 
-  /** Who the behaviour table gives an input to, from the state of every gesture now. */
-  const ownerOf = useCallback(
-    (input: GestureInput): GestureOwner =>
-      gestureOwner(
-        gestureMode({
-          pulling: pullingRef.current,
-          pinching: pinching.current,
-          handoff: handoffHome.current !== null,
-          zoomed: pose.current.scale > 1.02,
-          rested: restedRef.current,
-        }),
-        input,
-      ),
-    [pullingRef, restedRef],
-  );
+  /**
+   * Who the behaviour table gives an input to, from the state of every gesture now. Not
+   * memoized: only handlers call it, through `ownerRef`.
+   */
+  const ownerOf = (input: GestureInput): GestureOwner =>
+    gestureOwner(
+      gestureMode({
+        pulling: pullingRef.current,
+        pinching: pinching.current,
+        handoff: handoffHome.current !== null,
+        zoomed: pose.current.scale > 1.02,
+        rested: restedRef.current,
+      }),
+      input,
+    );
 
   const endHandoff = useCallback(() => {
     if (settleFrame.current !== 0) cancelAnimationFrame(settleFrame.current);
@@ -611,11 +613,13 @@ export function useZoom(
   const panXRef = useRef(panX);
   const ownerRef = useRef(ownerOf);
 
-  animateRef.current = animatePose;
-  stopRef.current = stopSpring;
-  settleRef.current = settleHandoff;
-  panXRef.current = panX;
-  ownerRef.current = ownerOf;
+  useInsertionEffect(() => {
+    animateRef.current = animatePose;
+    stopRef.current = stopSpring;
+    settleRef.current = settleHandoff;
+    panXRef.current = panX;
+    ownerRef.current = ownerOf;
+  });
 
   const reset = useCallback(() => {
     endHandoff();
