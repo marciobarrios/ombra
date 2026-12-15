@@ -55,7 +55,8 @@ function importedPath(file: string, specifier: string): string | undefined {
 }
 
 // shadcn places files by type (components/, lib/, hooks/) unless they have a target, and the
-// registry files import each other relatively. These checks keep `shadcn add` compiling.
+// registry files import each other relatively. These checks keep `shadcn add` compiling. A
+// target under `@components/` lands where the project's `components` alias points (MAR-591).
 test.describe("registry items", () => {
   // A docs example imports the lightbox through the `@/` alias, so it can sit in a folder of its own.
   // Its Next.js routes are pages, which shadcn writes under `app` in a Next.js project only.
@@ -69,7 +70,7 @@ test.describe("registry items", () => {
           continue;
         }
 
-        expect(file.target, `${item.name}: ${file.path}`).toBe(`${folder}/${basename(file.path)}`);
+        expect(file.target, `${item.name}: ${file.path}`).toBe(`@${folder}/${basename(file.path)}`);
       }
     }
   });
@@ -97,6 +98,19 @@ test.describe("registry items", () => {
           const found = [".ts", ".tsx"].some((ext) => shipped.has(resolved + ext));
           expect(found, `${item.name}: ${file.path} imports ${specifier}`).toBe(true);
         }
+      }
+    }
+  });
+
+  // Two items shipping one file would make `shadcn add` of the second offer to overwrite the
+  // first's copy. A file another item needs stays in its owner, which the other depends on.
+  test("every file belongs to one item", () => {
+    const owners = new Map<string, string>();
+
+    for (const item of registry.items) {
+      for (const file of item.files) {
+        expect(owners.get(file.path), `${item.name}: ${file.path}`).toBeUndefined();
+        owners.set(file.path, item.name);
       }
     }
   });
