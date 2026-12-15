@@ -262,16 +262,19 @@ test.describe("install docs", () => {
         if (isExample(built)) {
           const guide = exampleGuide(name.slice("ombra-example-".length));
           const install = guide?.sections.find((section) => section.id === "install");
-          const text = install?.blocks.find((block) => block.kind === "text")?.text ?? "";
-          const directory = dirname(targets.find((target) => !target.startsWith("app/")) ?? "");
+          const text = install?.blocks.find((block) => block.kind === "text")?.text;
+          const directory = dirname(targets[0] ?? "");
+          const items = quoted(built.registryDependencies?.map((url) => basename(url, ".json")));
+
+          const installs = [
+            `the ${listed(items)} item${items.length > 1 ? "s" : ""}`,
+            ...dependencies,
+          ];
 
           expect(install?.blocks, name).toContainEqual({ kind: "install", item: name });
-          expect(text, name).toContain(`copies its source into \`${directory}\``);
-          expect(built.registryDependencies, name).toContain(
-            "https://www.useombra.dev/r/ombra.json",
+          expect(text, name).toBe(
+            `Add the example to your project. The command copies its source into \`${directory}\` and installs ${listed(installs)} with it. Its media are files on this site, so swap them for your own.`,
           );
-
-          for (const dependency of dependencies) expect(text, name).toContain(dependency);
 
           continue;
         }

@@ -19,8 +19,8 @@
  * installed example on one page, and runs the project's typecheck, production build and lint.
  *
  * On the Base UI base, the items check also compares what `shadcn add --dry-run` reports before the
- * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (every
- * file unchanged) with the item's snapshot in `snapshots/`. A change to an item's layout fails
+ * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (shadcn
+ * shows the first 5 files, which should be unchanged) with the item's snapshot in `snapshots/`. A change to an item's layout fails
  * until the snapshot is updated on purpose with `--update-snapshots`.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--update-snapshots]`. With no
@@ -389,6 +389,10 @@ for (const target of positionals) {
   if (target !== "items" && !isFixtureName(target)) {
     throw new Error(`Unknown target ${target}. Use items or one of: ${fixtureNames.join(", ")}`);
   }
+}
+
+if (options.item !== undefined && !registry.items.some((item) => item.name === options.item)) {
+  throw new Error(`Unknown item ${options.item}.`);
 }
 
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];

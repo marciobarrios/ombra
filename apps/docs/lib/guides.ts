@@ -160,6 +160,11 @@ const photosFile: GuideBlock = { kind: "file", file: "photos.ts" };
 
 const EXAMPLES = "examples/";
 
+/** `a`, `a and b`, `a, b and c`. */
+function listed(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 /**
  * An example page, opened by the command that installs it. The page names its item, so an
  * example without one fails the build.
@@ -170,10 +175,15 @@ function withInstall(guide: Guide): Guide {
 
   if (!item) throw new Error(`No registry item ${name} for /docs/${guide.slug}`);
 
-  const { directory, dependencies } = itemContents(item);
-  const installs = ["the `ombra` item", ...dependencies.map((entry) => `\`${entry}\``)];
-  const last = installs.pop();
-  const installed = installs.length > 0 ? `${installs.join(", ")} and ${last}` : last;
+  const { directory, dependencies, registryDependencies } = itemContents(item);
+  const quote = (entry: string) => `\`${entry}\``;
+  // A registry dependency is another item's URL, such as `…/r/ombra-bento.json`.
+  const items = registryDependencies.map((url) => quote(url.slice(url.lastIndexOf("/") + 1, -5)));
+
+  const installed = listed([
+    `the ${listed(items)} item${items.length > 1 ? "s" : ""}`,
+    ...dependencies.map(quote),
+  ]);
 
   const install: GuideSection = {
     id: "install",
