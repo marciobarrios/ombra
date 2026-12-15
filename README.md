@@ -59,11 +59,15 @@ Each registry item has a docs page with a Copy prompt button for a coding agent 
 
 `registry.json` at the repo root is the install entry. `pnpm registry:build` writes `apps/docs/public/r` (gitignored) so the docs site can serve the built items, and `pnpm registry:validate` checks it (CI runs both). Every file has a `target` in `@components/ombra/`, because the files import each other relatively; without it shadcn would split them across `components/`, `lib/` and `hooks/`. The `@components/` prefix makes shadcn (4.7 and later) put the folder where the consumer's `components` alias points. Items:
 
-- `ombra` — the parts, the gallery and album recipes, and the morph, pull and zoom internals. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
-- `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
-- `ombra-zoom` — pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size.
+Each file belongs to exactly one item. An item that imports another item's files names it in `registryDependencies` by its URL, so `shadcn add` installs it too:
 
-One installable item per part and recipe comes in [MAR-87](https://linear.app/marciobarrios/issue/MAR-87).
+- `ombra` — the parts, the gallery and album recipes, and the pull internals. It depends on `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
+- `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
+- `ombra-zoom` — pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size, with the spring and reducer helpers the viewer shares.
+- `ombra-bento` and `ombra-mosaic` — gallery layouts (`registry:block`), each depending on `ombra`.
+- `ombra-example-*` — one item per docs example. They share the demo photos through `ombra-example-photos`.
+
+Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them. Moving the recipes into their own items is a follow-up of [MAR-87](https://linear.app/marciobarrios/issue/MAR-87).
 
 ## Deploying the docs app
 
