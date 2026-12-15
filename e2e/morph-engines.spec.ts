@@ -7,6 +7,7 @@ declare global {
     ombraFrozen?: boolean;
     ombraVtCalls?: number;
     ombraFlights?: number;
+    ombraBurning?: boolean;
   }
 }
 
@@ -232,5 +233,70 @@ test.describe("morph engines", () => {
         page.evaluate(() => getComputedStyle(document.querySelector("h1")!).viewTransitionName),
       )
       .toBe("page-heading");
+  });
+
+  test("a skipped view transition and long frames step the session down to a fade", async ({
+    page,
+  }) => {
+    // The browser skips every view transition before it animates, as some do under load.
+    await page.addInitScript(() => {
+      // The fallback leaves automated browsers alone; this test stands in for a person's.
+      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+
+      const start = Document.prototype.startViewTransition;
+
+      if (!(start instanceof Function)) return;
+
+      Document.prototype.startViewTransition = function skipped(
+        ...args: Parameters<Document["startViewTransition"]>
+      ) {
+        const transition = start.apply(this, args);
+
+        transition.skipTransition();
+
+        return transition;
+      };
+    });
+    await page.goto("/spike?engine=vt&fallback=auto");
+
+    const photo = page.getByRole("button", { name: firstPhoto });
+
+    await photo.click();
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 8_000 });
+
+    if (await supportsViewTransitions(page)) {
+      await expect(viewer(page)).toHaveAttribute("data-engine", "flip");
+    }
+
+    // Every frame of the close takes 80 ms, as on a device that cannot keep up.
+    await page.evaluate(() => {
+      window.ombraBurning = true;
+
+      const burn = () => {
+        if (!window.ombraBurning) return;
+
+        const end = performance.now() + 80;
+
+        while (performance.now() < end) {
+          // Holds the main thread.
+        }
+
+        requestAnimationFrame(burn);
+      };
+
+      requestAnimationFrame(burn);
+    });
+    await page.keyboard.press("Escape");
+    await expectNoMorphLeft(page);
+    await page.evaluate(() => {
+      window.ombraBurning = false;
+    });
+
+    await photo.click();
+    await expect(viewer(page)).toHaveAttribute("data-engine", "fade");
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 8_000 });
+    await page.keyboard.press("Escape");
+    await expectNoMorphLeft(page);
+    await expect(photo).toBeFocused();
   });
 });

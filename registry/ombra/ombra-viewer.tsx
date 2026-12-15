@@ -34,12 +34,18 @@ import {
   uncropBox,
 } from "./geometry";
 import { startFrameSampler } from "./frame-sampler";
+import {
+  morphFallbackSnapshot,
+  reportMorphFallback,
+  serverMorphFallbackSnapshot,
+  sessionMorphEngine,
+  subscribeMorphFallback,
+} from "./morph-fallback";
 import type { FrameSampler } from "./frame-sampler";
 import { isOpen } from "./gallery-state";
 import { STAND_IN_ATTRIBUTE } from "./media-status";
 import {
   MORPH_EASING,
-  MORPH_STYLES,
   continueAnimation,
   continueFlight,
   flightKeyframes,
@@ -54,6 +60,7 @@ import {
   resolveMorphEngine,
   retireFlight,
   runViewTransition,
+  skipViewTransition,
   unnameSharedElement,
   viewTransitionFaded,
   viewTransitionRemaining,
@@ -206,7 +213,16 @@ export function useOmbraViewer() {
   const { slow = false, spring = false, onFrameSample } = useContext(DiagnosticsContext);
   const reduced = useReducedMotion();
   const root = useOmbraRoot();
-  const engine = root.morph;
+  const fallbackMode = root.morphFallback;
+
+  const fallback = useSyncExternalStore(
+    subscribeMorphFallback,
+    morphFallbackSnapshot,
+    serverMorphFallbackSnapshot,
+  );
+
+  // The requested morph, or the cheaper one this session fell back to.
+  const engine = sessionMorphEngine(root.morph, fallback, fallbackMode);
   const { state: gallery, send } = root;
   const { phase, activeId, epoch: animEpoch, itemIds: ids } = gallery;
 
@@ -250,7 +266,8 @@ export function useOmbraViewer() {
   const originRef = useRef<Box | null>(null);
   const phaseRef = useRef(phase);
   const indexRef = useRef(index);
-  const engineRef = useRef(engine);
+  const engineRef = useRef(root.morph);
+  const fallbackModeRef = useRef(fallbackMode);
   const slowRef = useRef(slow);
   const springRef = useRef(spring);
   const flickRef = useRef(0);
@@ -262,6 +279,12 @@ export function useOmbraViewer() {
   const sizesRef = useRef(new Map<string, { width: number; height: number }>());
   const samplerRef = useRef<FrameSampler | null>(null);
   const sampleKindRef = useRef<MorphKind>("open");
+  // The engine that animates the sampled morph, and when it started, for the fallback.
+  const sampleEngineRef = useRef<MorphEngine>("flip");
+  const sampleStartRef = useRef(0);
+  // Whether the page was hidden at any point of the sample: a hidden page stops drawing.
+  const sampleHiddenRef = useRef(false);
+  const stopHiddenWatchRef = useRef<(() => void) | null>(null);
   const vtRef = useRef<ViewTransition | null>(null);
   const seenId = useRef(activeId);
   const rootRef = useRef(root);
@@ -295,7 +318,8 @@ export function useOmbraViewer() {
 
   rootRef.current = root;
   idsRef.current = ids;
-  engineRef.current = engine;
+  engineRef.current = root.morph;
+  fallbackModeRef.current = fallbackMode;
   slowRef.current = slow;
   springRef.current = spring;
   reducedRef.current = reduced;
@@ -592,6 +616,8 @@ export function useOmbraViewer() {
       if (tokenRef.current === token) {
         samplerRef.current?.stop();
         samplerRef.current = null;
+        stopHiddenWatchRef.current?.();
+        stopHiddenWatchRef.current = null;
       }
     };
 
@@ -777,6 +803,8 @@ export function useOmbraViewer() {
 
       if (driverRef.current === "fade" || revealed === "hidden" || !item || !thumb) {
         const fadeDuration = motionDuration(200, slowRef.current, reducedRef.current);
+
+        sampleEngineRef.current = "fade";
         const flying = flightRef.current;
 
         flightRef.current = null;
@@ -936,6 +964,20 @@ export function useOmbraViewer() {
     // A close that cuts an open short still reports the open's frames so far.
     endSample();
     sampleKindRef.current = kind;
+    sampleEngineRef.current = driverRef.current;
+    sampleStartRef.current = performance.now();
+    sampleHiddenRef.current = document.hidden;
+
+    // Kept with its own remover: a later render's endSample has new function identities.
+    const markHidden = () => {
+      sampleHiddenRef.current = true;
+    };
+
+    document.addEventListener("visibilitychange", markHidden);
+    stopHiddenWatchRef.current = () => {
+      document.removeEventListener("visibilitychange", markHidden);
+    };
+
     samplerRef.current = startFrameSampler();
   }
 
@@ -943,10 +985,33 @@ export function useOmbraViewer() {
     const sample = samplerRef.current?.stop() ?? null;
 
     samplerRef.current = null;
+    stopHiddenWatchRef.current?.();
+    stopHiddenWatchRef.current = null;
 
     if (sample && sample.frames > 1) {
       onFrameSampleRef.current?.(sampleKindRef.current, sample);
+
+      // A tab in the background draws nothing, which says nothing about the device.
+      if (fallbackModeRef.current === "auto" && !sampleHiddenRef.current && !document.hidden) {
+        reportMorphFallback({
+          type: "morph-ended",
+          engine: sampleEngineRef.current,
+          sample,
+          elapsedMs: performance.now() - sampleStartRef.current,
+        });
+      }
     }
+  }
+
+  /** The engine the next morph asks for: the request, or the session's fallback, read now. */
+  function sessionEngine(): MorphEngine {
+    return sessionMorphEngine(engineRef.current, morphFallbackSnapshot(), fallbackModeRef.current);
+  }
+
+  /** A view transition the browser skipped: the rest of the session runs FLIP. */
+  function viewTransitionSkipped() {
+    if (fallbackModeRef.current === "auto")
+      reportMorphFallback({ type: "view-transition-skipped" });
   }
 
   /** The trigger on the page for a photo, which is also its focus target. */
@@ -1294,7 +1359,7 @@ export function useOmbraViewer() {
     hideThumb(itemIndex);
     unnameSharedElement(hero);
     revealHero(hero, cachedSrc(itemIndex));
-    vtRef.current?.skipTransition();
+    skipViewTransition(vtRef.current);
     vtRef.current = null;
     fadeBackdrop(scrim, 1, remaining);
 
@@ -1358,7 +1423,7 @@ export function useOmbraViewer() {
     hideThumb(itemIndex);
     // The opening's own clean-up only runs when it settles, which it no longer will.
     unnameSharedElement(item.element);
-    vtRef.current.skipTransition();
+    skipViewTransition(vtRef.current);
     vtRef.current = null;
 
     const opacity = String(Number.isFinite(scrim) ? scrim : 1);
@@ -1623,7 +1688,7 @@ export function useOmbraViewer() {
       resume = { backdrop: scrim || 0, popup: scrim || 0 };
       flightRef.current = mountFlight(home, pose, cachedSrc(closingIndex));
       vtClosingRef.current = false;
-      vtRef.current?.skipTransition();
+      skipViewTransition(vtRef.current);
       vtRef.current = null;
 
       if (same) hideThumb(closingIndex);
@@ -1655,12 +1720,12 @@ export function useOmbraViewer() {
 
     if (!trigger || itemId === undefined) return false;
 
-    vtRef.current?.skipTransition();
+    skipViewTransition(vtRef.current);
     // A thumbnail mostly cut off by a scroll container would fly out with its hidden
     // part showing on the first frame, so it fades in instead. So does a trigger with no
     // media to fly from, such as a text button.
     driverRef.current = resolveMorphEngine(
-      engineRef.current,
+      sessionEngine(),
       reducedRef.current || !thumb || !mostlyUnclipped(trigger),
     );
     originRef.current = screenBox(thumb ?? trigger);
@@ -1708,7 +1773,7 @@ export function useOmbraViewer() {
       watchTrackForSwipe(() => {
         handOffViewTransition(nextIndex, token);
       });
-    });
+    }, viewTransitionSkipped);
 
     vtRef.current = transition;
 
@@ -1751,8 +1816,8 @@ export function useOmbraViewer() {
     document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
     reclaimHeroMorph();
     reclaimViewTransitionOpening();
-    driverRef.current = resolveMorphEngine(engineRef.current, reducedRef.current);
-    vtRef.current?.skipTransition();
+    driverRef.current = resolveMorphEngine(sessionEngine(), reducedRef.current);
+    skipViewTransition(vtRef.current);
 
     const trigger = triggerAt(indexRef.current);
     const thumb = thumbAt(indexRef.current);
@@ -1805,7 +1870,7 @@ export function useOmbraViewer() {
       });
       revealElement(thumb.parentElement instanceof HTMLElement ? thumb.parentElement : thumb);
       nameSharedElement(thumb);
-    });
+    }, viewTransitionSkipped);
 
     vtRef.current = transition;
     armCloseInput(
@@ -1819,7 +1884,7 @@ export function useOmbraViewer() {
         );
       },
       () => {
-        transition?.skipTransition();
+        skipViewTransition(transition);
       },
     );
 
@@ -1893,8 +1958,6 @@ export function useOmbraViewer() {
     index,
     count,
     pulling,
-    /** Render once, outside the dialog, so a closing view transition still has it. */
-    morphStyles: <style data-slot="ombra-morph-styles">{MORPH_STYLES}</style>,
     backdropProps: {
       ref: bindBackdrop,
       className: cn(phase === "closing" && "pointer-events-none"),

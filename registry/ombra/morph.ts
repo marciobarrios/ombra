@@ -5,38 +5,10 @@ export const MORPH_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export const VIEW_TRANSITION_NAME = "ombra-shared";
 
-// Set on the root while a view transition runs, so the stylesheet can clear every other name.
-const MORPHING_ATTRIBUTE = "data-ombra-morph";
-
-/**
- * The view transition's pseudo-elements, and the rule that keeps one named group. Any
- * other `view-transition-name` on the page would fly as a group of its own. The shared
- * element sets its name inline with `!important`, which wins over this rule.
- */
-export const MORPH_STYLES = `::view-transition {
-  pointer-events: var(--ombra-vt-pointer-events, auto);
-}
-
-:root[${MORPHING_ATTRIBUTE}] *,
-:root[${MORPHING_ATTRIBUTE}] ::before,
-:root[${MORPHING_ATTRIBUTE}] ::after {
-  view-transition-name: none !important;
-}
-
-::view-transition-group(${VIEW_TRANSITION_NAME}),
-::view-transition-old(${VIEW_TRANSITION_NAME}),
-::view-transition-new(${VIEW_TRANSITION_NAME}) {
-  animation-duration: var(--ombra-vt-duration, 480ms);
-  animation-timing-function: var(--ombra-vt-easing, ${MORPH_EASING});
-}
-
-::view-transition-old(${VIEW_TRANSITION_NAME}),
-::view-transition-new(${VIEW_TRANSITION_NAME}) {
-  height: 100%;
-  overflow: hidden;
-  object-fit: cover;
-  border-radius: 6px;
-}`;
+// Set on the root while a view transition runs, so the registry item's CSS can clear every other
+// name. That CSS also times the view transition's pseudo-elements: keep its `ombra-shared`,
+// `data-ombra-morph` and easing in step with these constants.
+export const MORPHING_ATTRIBUTE = "data-ombra-morph";
 
 export type Flight = {
   /** The clip box: `transform` places and crops the photo, `overflow: hidden` clips it. */
@@ -685,11 +657,26 @@ export function viewTransitionRemaining(): number {
 
 let runningTransition: ViewTransition | null = null;
 
+// Transitions the viewer ended itself, so their skip says nothing about the browser.
+const ownSkips = new WeakSet<ViewTransition>();
+
+/** Ends a view transition on the viewer's behalf, which `onSkipped` does not report. */
+export function skipViewTransition(transition: ViewTransition | null | undefined): void {
+  if (!transition) return;
+
+  ownSkips.add(transition);
+  transition.skipTransition();
+}
+
 /**
  * Starts a view transition with one named group. Other names on the page are cleared
  * until it ends, so nothing else flies. Without the API the update runs on its own.
+ * `onSkipped` hears when the browser skips it before it animates, unless the viewer did.
  */
-export function runViewTransition(update: () => void): ViewTransition | null {
+export function runViewTransition(
+  update: () => void,
+  onSkipped?: () => void,
+): ViewTransition | null {
   if (!supportsViewTransitions()) {
     update();
 
@@ -700,9 +687,15 @@ export function runViewTransition(update: () => void): ViewTransition | null {
 
   root.setAttribute(MORPHING_ATTRIBUTE, "");
 
+  // A new transition skips the running one, which is the viewer's own doing.
+  if (runningTransition) ownSkips.add(runningTransition);
+
   const transition = document.startViewTransition(update);
 
   runningTransition = transition;
+  transition.ready.catch(() => {
+    if (!ownSkips.has(transition)) onSkipped?.();
+  });
 
   // A transition skipped for a new one settles after the new one starts.
   const release = () => {

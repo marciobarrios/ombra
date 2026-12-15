@@ -69,8 +69,6 @@ function ViewerPortal(props: OmbraPortalProps) {
 
   return (
     <ViewerContext.Provider value={viewer}>
-      {/* Outside the dialog, so a closing view transition still has it. */}
-      {viewer.morphStyles}
       <ShellPortal {...props} />
     </ViewerContext.Provider>
   );
