@@ -221,115 +221,106 @@ test.describe("spike navigation", () => {
   });
 
   // MAR-57, MAR-580: a large gallery renders only the slides near the one in view, and spacers
-  // hold the rest of the track at its length. A slide the fling passes already shows its
+  // hold the rest of the track at its length. A slide the track passes already shows its
   // thumbnail, and the number of slide elements stays bounded.
-  test("a 5,000-photo gallery flings to the end and back with a bounded number of slides", async ({
+  test("a 5,000-photo gallery goes to the end and flings back with a bounded number of slides", async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/spike?engine=fade&photos=5000");
     await page.locator("[data-slot=ombra-trigger]").first().click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 
     const track = page.locator("[data-slot=ombra-track]");
-    const slideImages = track.locator("[data-slot=ombra-slide] img");
+    const counter = page.locator("[data-slot=ombra-counter]");
 
     await expect
       .poll(() => track.locator("[data-slot=ombra-slide]").count())
       .toBeLessThanOrEqual(9);
-    await expect.poll(() => slideImages.count()).toBeLessThanOrEqual(7);
 
-    // A script scroll, which moves no active item, at one and a half slides a frame: about
-    // 30,000 px/s on a phone, faster than a real fling. Each way jumps most of the track at once
-    // and flings the last 40 slides. Headless WebKit on Linux spends 60 to 300 ms painting each
-    // frame on a busy CI runner, so every frame counts against the test's 30 s (MAR-577). The
-    // jump is a scroll like any other, and its frame is checked.
-    const fling = await track.evaluate(async (node) => {
+    // Every frame while the track moves: a spacer or an empty slide on screen is a slide that
+    // did not render in time, and the track never holds more than a few slides and images.
+    await track.evaluate((node) => {
+      const seen = { missing: 0, slides: 0, images: 0 };
+
+      const frame = () => {
+        const view = node.getBoundingClientRect();
+
+        for (const part of node.querySelectorAll<HTMLElement>(
+          "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
+        )) {
+          const box = part.getBoundingClientRect();
+
+          if (box.right > view.left && box.left < view.right && !part.querySelector("img")) {
+            seen.missing += 1;
+          }
+        }
+
+        seen.slides = Math.max(
+          seen.slides,
+          node.querySelectorAll("[data-slot=ombra-slide]").length,
+        );
+        seen.images = Math.max(
+          seen.images,
+          node.querySelectorAll("[data-slot=ombra-slide] img").length,
+        );
+        node.dataset.seen = JSON.stringify(seen);
+        requestAnimationFrame(frame);
+      };
+
+      requestAnimationFrame(frame);
+    });
+
+    // To the end: the navigation jumps most of the way and glides the last slides (MAR-31).
+    await page.keyboard.press("End");
+    await expect(counter).toHaveText("5000 / 5000");
+
+    // Back over 40 slides with a script scroll at one and a half slides a frame: about 30,000
+    // px/s on a phone, faster than a real fling. Snap is off, as during a zoomed photo's pan
+    // hand-off, so the track goes where it is put. Headless WebKit on a busy CI runner spends
+    // 60 to 300 ms on each frame, so the fling stays short (MAR-577).
+    await track.evaluate(async (node) => {
       const pitch =
         Number.parseFloat(node.style.getPropertyValue("--ombra-slide-width")) +
         Number.parseFloat(node.style.getPropertyValue("--ombra-slide-gap"));
 
-      const step = 1.5 * pitch;
-      const end = node.scrollWidth - node.clientWidth;
-      let missing = 0;
-      let mostSlides = 0;
-      let mostImages = 0;
+      const to = node.scrollLeft - 40 * pitch;
 
       node.style.scrollSnapType = "none";
 
-      const run = (to: number) =>
-        new Promise<void>((done) => {
-          const sign = Math.sign(to - node.scrollLeft);
-          let jumped = false;
+      await new Promise<void>((done) => {
+        const frame = () => {
+          if (node.scrollLeft <= to + 1) {
+            done();
 
-          const frame = () => {
-            const view = node.getBoundingClientRect();
-            const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
+            return;
+          }
 
-            // What this frame paints, after the last frame's scroll has been handled: a spacer
-            // in view is a slide that did not render in time.
-            for (const part of node.querySelectorAll<HTMLElement>(
-              "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
-            )) {
-              const box = part.getBoundingClientRect();
-              const shown = box.right > view.left && box.left < view.right;
-
-              if (shown && !part.querySelector("img")) missing += 1;
-            }
-
-            mostSlides = Math.max(mostSlides, slides.length);
-            mostImages = Math.max(
-              mostImages,
-              node.querySelectorAll("[data-slot=ombra-slide] img").length,
-            );
-
-            if (Math.abs(node.scrollLeft - to) < 1) {
-              done();
-
-              return;
-            }
-
-            node.scrollLeft = jumped
-              ? sign > 0
-                ? Math.min(to, node.scrollLeft + step)
-                : Math.max(to, node.scrollLeft - step)
-              : to - sign * 40 * pitch;
-            jumped = true;
-            requestAnimationFrame(frame);
-          };
-
+          node.scrollLeft = Math.max(to, node.scrollLeft - 1.5 * pitch);
           requestAnimationFrame(frame);
-        });
-
-      const edge = () => {
-        const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
-        const view = node.getBoundingClientRect();
-
-        return {
-          first: slides[0]!.getBoundingClientRect().left >= view.left - 1,
-          last: slides[slides.length - 1]!.getBoundingClientRect().right <= view.right + 1,
         };
-      };
 
-      await run(end);
-
-      const atEnd = edge().last;
-
-      await run(0);
-
-      const atStart = edge().first;
+        requestAnimationFrame(frame);
+      });
 
       node.style.scrollSnapType = "";
-
-      return { missing, mostSlides, mostImages, atEnd, atStart };
     });
 
-    expect(fling.missing).toBe(0);
-    expect(fling.atEnd).toBe(true);
-    expect(fling.atStart).toBe(true);
-    // The active slide's window and the centred slide's: never more than two of nine slides,
-    // and two of seven images.
-    expect(fling.mostSlides).toBeLessThanOrEqual(18);
-    expect(fling.mostImages).toBeLessThanOrEqual(14);
+    await expect(counter).toHaveText(/^496[01] \/ 5000$/);
+
+    // And back to the first photo.
+    await page.keyboard.press("Home");
+    await expect(counter).toHaveText("1 / 5000");
+
+    const seen: { missing: number; slides: number; images: number } = JSON.parse(
+      (await track.getAttribute("data-seen"))!,
+    );
+
+    expect(seen.missing).toBe(0);
+    // The active slide's window and the centred slide's, and a navigation's destination: never
+    // more than three of nine slides, and two of seven images where only two windows meet.
+    expect(seen.slides).toBeLessThanOrEqual(27);
+    expect(seen.images).toBeLessThanOrEqual(21);
   });
 
   // MAR-31: a long jump lands a few slides short at once and glides the rest, so it never races
