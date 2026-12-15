@@ -117,15 +117,21 @@ function code(names: readonly string[]): string {
 function itemSection(item: RegistryItem): Guide["sections"][number] {
   const contents = itemContents(item);
 
+  // Ombra items name each other by URL; the docs call them by name.
+  const ombraDependencies = contents.registryDependencies
+    .filter((dependency) => dependency !== "utils")
+    .map((dependency) => dependency.slice(dependency.lastIndexOf("/") + 1, -".json".length));
+
   const adds = [
-    `${contents.files.length} files in \`${contents.directory}\`.`,
+    `${contents.files.length} ${contents.files.length === 1 ? "file" : "files"} in \`${contents.directory}\`.`,
     ...(contents.dependencies.length > 0
       ? [`The npm packages ${code(contents.dependencies)}.`]
       : []),
-    ...(contents.registryDependencies.length > 0
-      ? [
-          `shadcn's ${code(contents.registryDependencies)} item (\`lib/utils.ts\`), when your project does not have it yet.`,
-        ]
+    ...(contents.registryDependencies.includes("utils")
+      ? ["shadcn's `utils` item (`lib/utils.ts`), when your project does not have it yet."]
+      : []),
+    ...(ombraDependencies.length > 0
+      ? [`The ${code(ombraDependencies)} ${ombraDependencies.length > 1 ? "items" : "item"}.`]
       : []),
     ...(contents.css
       ? [
@@ -165,7 +171,7 @@ export const installation: Guide = {
         },
         {
           kind: "text",
-          text: "Most projects want `ombra`, the whole lightbox. It already includes the files of `ombra-morph` and `ombra-zoom`. Install one of those alone only to use a helper without the lightbox. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "Most projects want `ombra`, the whole lightbox. It installs `ombra-morph` and `ombra-zoom` with it. Install one of those alone only to use a helper without the lightbox. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },

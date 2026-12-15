@@ -19,7 +19,8 @@
  * installed example on one page, and runs the project's typecheck, production build and lint.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>]`. With no target it runs the
- * items check and every fixture. `--item` limits the items check to one item.
+ * items check and every fixture. `--item` limits the items check to one item. The items check
+ * also adds each item a second time and fails if that changes a file.
  */
 import { spawn } from "node:child_process";
 import {
@@ -27,6 +28,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -172,6 +174,47 @@ function installedPath(dir: string, src: string, target: string): string {
   return path.join(dir, src, target.replace(/^@components\//, "components/"));
 }
 
+/** Every file under the consumer's `src` and its package.json, by path, with its contents. */
+function snapshot(dir: string): Map<string, string> {
+  const files = readdirSync(path.join(dir, "src"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
+
+  return new Map(
+    [...files, "package.json"].map((file) => {
+      const contents = readFileSync(path.join(dir, file), "utf8");
+
+      return [file, file.endsWith(".css") ? withoutRepeatedProperties(contents) : contents];
+    }),
+  );
+}
+
+/**
+ * The CSS with each `@property` rule kept once. shadcn 4.23 does not recognise an `@property`
+ * rule it wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
+ * still counts as a change.
+ */
+function withoutRepeatedProperties(css: string): string {
+  const seen = new Set<string>();
+
+  return css.replace(/\n[ \t]*@property [^{]+\{[^}]*\}/g, (rule) => {
+    const key = rule.replace(/\s+/g, " ");
+
+    if (seen.has(key)) return "";
+
+    seen.add(key);
+
+    return rule;
+  });
+}
+
+/** The files a second `shadcn add` of the same item created, removed or changed. */
+function changedFiles(before: Map<string, string>, after: Map<string, string>): string[] {
+  const paths = new Set([...before.keys(), ...after.keys()]);
+
+  return [...paths].filter((file) => before.get(file) !== after.get(file)).toSorted();
+}
+
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
@@ -179,6 +222,18 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
     writeConsumer(dir, base);
     await run("npm", ["install", "--no-audit", "--no-fund"], dir);
     await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes"], dir);
+
+    // Adding an installed item again, as an upgrade does, must leave an unedited project as it
+    // was: no file written twice by two items, and no CSS rule appended a second time.
+    if (base === "base") {
+      const installed = snapshot(dir);
+      await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes", "--overwrite"], dir);
+      const changed = changedFiles(installed, snapshot(dir));
+
+      if (changed.length > 0) {
+        throw new Error(`Adding ${item.name} again changed ${changed.join(", ")}`);
+      }
+    }
 
     for (const file of item.files) {
       const installed = installedPath(dir, "src", file.target);
