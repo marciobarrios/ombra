@@ -83,7 +83,7 @@ const rootProps = [
     name: "morphFallback",
     type: '"auto" | "off"',
     default: '"auto"',
-    note: "With auto, a device that cannot keep up gets a cheaper morph for the rest of the page's session: a view transition the browser skips, or one of the first two morphs dropping frames, steps vt down to flip and flip down to fade. off always runs morph, for a forced mode.",
+    note: "With auto, a device that cannot keep up gets a cheaper morph for the rest of the page's session: a view transition the browser skips, or one of the first two morphs dropping frames, steps vt down to flip and flip down to fade. off always runs morph, for a forced mode, though reduced motion still fades and a browser without View Transitions still runs flip for vt.",
   },
   {
     name: "open",

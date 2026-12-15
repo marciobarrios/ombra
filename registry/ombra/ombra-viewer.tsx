@@ -279,6 +279,9 @@ export function useOmbraViewer() {
   const sizesRef = useRef(new Map<string, { width: number; height: number }>());
   const samplerRef = useRef<FrameSampler | null>(null);
   const sampleKindRef = useRef<MorphKind>("open");
+  // The engine that animates the sampled morph, and when it started, for the fallback.
+  const sampleEngineRef = useRef<MorphEngine>("flip");
+  const sampleStartRef = useRef(0);
   const vtRef = useRef<ViewTransition | null>(null);
   const seenId = useRef(activeId);
   const rootRef = useRef(root);
@@ -795,6 +798,8 @@ export function useOmbraViewer() {
 
       if (driverRef.current === "fade" || revealed === "hidden" || !item || !thumb) {
         const fadeDuration = motionDuration(200, slowRef.current, reducedRef.current);
+
+        sampleEngineRef.current = "fade";
         const flying = flightRef.current;
 
         flightRef.current = null;
@@ -954,6 +959,8 @@ export function useOmbraViewer() {
     // A close that cuts an open short still reports the open's frames so far.
     endSample();
     sampleKindRef.current = kind;
+    sampleEngineRef.current = driverRef.current;
+    sampleStartRef.current = performance.now();
     samplerRef.current = startFrameSampler();
   }
 
@@ -966,7 +973,12 @@ export function useOmbraViewer() {
       onFrameSampleRef.current?.(sampleKindRef.current, sample);
 
       if (fallbackModeRef.current === "auto") {
-        reportMorphFallback({ type: "morph-ended", engine: driverRef.current, sample });
+        reportMorphFallback({
+          type: "morph-ended",
+          engine: sampleEngineRef.current,
+          sample,
+          elapsedMs: performance.now() - sampleStartRef.current,
+        });
       }
     }
   }

@@ -12,7 +12,7 @@ export const LONG_FRAME_MS = 50;
 /** Only this many morphs are judged, so the engine settles early and stays put. */
 export const JUDGED_MORPHS = 2;
 
-/** A sample shorter than this says too little about the device to judge it. */
+/** A morph cut short before this says too little about the device, and is not judged. */
 const MIN_JUDGED_MS = 200;
 
 export type MorphFallbackState = {
@@ -23,7 +23,7 @@ export type MorphFallbackState = {
 };
 
 export type MorphFallbackAction =
-  | { type: "morph-ended"; engine: MorphEngine; sample: FrameSample }
+  | { type: "morph-ended"; engine: MorphEngine; sample: FrameSample; elapsedMs: number }
   | { type: "view-transition-skipped" };
 
 export const initialMorphFallback: MorphFallbackState = { judged: 0, ceiling: null };
@@ -34,16 +34,14 @@ const cheaper: Record<MorphEngine, MorphEngine> = { vt: "flip", flip: "fade", fa
 
 /**
  * Whether a morph's frames show the device falling behind: a quarter or more of the frames
- * between the first and the last are long (at least two), or the frames average a long one.
+ * between the first and the last are long (at least two), or its time over the frames it
+ * drew averages a long one. The time is the morph's, since a stalled thread samples few gaps.
  * The first and last frames carry start-up and settle cost, so they only count in the average.
  */
-export function morphJanky(sample: FrameSample): boolean {
+export function morphJanky(sample: FrameSample, elapsedMs: number): boolean {
   const { deltas } = sample;
-  const total = deltas.reduce((sum, delta) => sum + delta, 0);
 
-  if (total < MIN_JUDGED_MS) return false;
-
-  if (total / deltas.length >= LONG_FRAME_MS) return true;
+  if (elapsedMs / Math.max(1, deltas.length) >= LONG_FRAME_MS) return true;
 
   const middle = deltas.slice(1, -1);
   const long = middle.filter((delta) => delta >= LONG_FRAME_MS).length;
@@ -61,8 +59,8 @@ function lowerCeiling(state: MorphFallbackState, engine: MorphEngine): MorphEngi
 
 /**
  * Steps the session down one engine when one of its first morphs is janky (a view transition
- * to FLIP, FLIP to a fade), and to FLIP whenever the browser skips a view transition. Fades
- * are not judged: there is nothing cheaper. Returns the same state when nothing changes.
+ * to FLIP, FLIP to a fade), and to FLIP whenever the browser skips a view transition. Fades,
+ * and morphs cut short, are not judged. Returns the same state when nothing changes.
  */
 export function morphFallbackReducer(
   state: MorphFallbackState,
@@ -72,9 +70,11 @@ export function morphFallbackReducer(
     case "morph-ended": {
       if (action.engine === "fade" || state.judged >= JUDGED_MORPHS) return state;
 
+      if (action.elapsedMs < MIN_JUDGED_MS) return state;
+
       const judged = state.judged + 1;
 
-      if (!morphJanky(action.sample)) return { ...state, judged };
+      if (!morphJanky(action.sample, action.elapsedMs)) return { ...state, judged };
 
       return { judged, ceiling: lowerCeiling(state, action.engine) };
     }

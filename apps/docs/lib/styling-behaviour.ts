@@ -195,7 +195,7 @@ export const behaviour: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "`OmbraRoot` takes `morph`, the engine that carries the photo between the thumbnail and the viewer. `data-engine` on the content reports the engine requested, or `fade` under reduced motion.",
+          text: "`OmbraRoot` takes `morph`, the engine that carries the photo between the thumbnail and the viewer. `data-engine` on the content reports the engine requested, or `fade` under reduced motion, or the cheaper engine a slow device fell back to.",
         },
         {
           kind: "list",
@@ -203,6 +203,7 @@ export const behaviour: Guide = {
             "`flip`, the default, animates a fixed copy of the photo with the Web Animations API. Its movement runs in `transform`-only effects, so the compositor runs it even when the main thread is busy; the corners animate in an effect of their own. It follows its target while in flight: a page scroll or a viewport resize retargets the close.",
             "`vt` runs the morph as a View Transition. A browser without `document.startViewTransition` runs `flip` instead.",
             "`fade` cross-fades the viewer in and out without moving the photo.",
+            'On a device that cannot keep up, the viewer steps down for the rest of the page\'s session: a view transition the browser skips turns `vt` into `flip`, and dropped frames in one of the first two morphs step `vt` to `flip` or `flip` to `fade`. `morphFallback="off"` turns this off. Reduced motion and a browser without View Transitions still have their say.',
             "**Reduced motion** forces `fade`, whatever `morph` asks for.",
           ],
         },
