@@ -39,7 +39,6 @@ import { isOpen } from "./gallery-state";
 import { STAND_IN_ATTRIBUTE } from "./media-status";
 import {
   MORPH_EASING,
-  MORPH_STYLES,
   continueAnimation,
   continueFlight,
   flightKeyframes,
@@ -1893,8 +1892,6 @@ export function useOmbraViewer() {
     index,
     count,
     pulling,
-    /** Render once, outside the dialog, so a closing view transition still has it. */
-    morphStyles: <style data-slot="ombra-morph-styles">{MORPH_STYLES}</style>,
     backdropProps: {
       ref: bindBackdrop,
       className: cn(phase === "closing" && "pointer-events-none"),

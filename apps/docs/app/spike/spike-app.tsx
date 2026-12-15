@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useReducer, useRef } from "react";
 
+import { OmbraBento } from "../../../../registry/ombra/ombra-bento";
 import { OmbraGallery } from "../../../../registry/ombra/ombra-gallery";
 import { OmbraDiagnostics } from "../../../../registry/ombra/ombra-viewer";
 import type { MorphEngine } from "../../../../registry/ombra/types";
@@ -45,6 +46,7 @@ export function SpikeApp({
   photoCount,
   unsized,
   tilt,
+  bento,
 }: {
   initialEngine: MorphEngine;
   initialSlow: boolean;
@@ -58,6 +60,8 @@ export function SpikeApp({
   unsized: boolean;
   /** `?tilt=1` turns the tiles a few degrees each way, so the morph starts and lands rotated. */
   tilt: boolean;
+  /** `?layout=bento` lays the triggers out as a bento instead of the default masonry grid. */
+  bento: boolean;
 }) {
   const [{ engine, slow, spring }, dispatch] = useReducer(settingsReducer, {
     engine: initialEngine,
@@ -150,7 +154,9 @@ export function SpikeApp({
           }}
         >
           <div className={tilt ? TILTED : undefined}>
-            <OmbraGallery items={items} morph={engine} />
+            <OmbraGallery items={items} morph={engine}>
+              {bento ? <OmbraBento /> : null}
+            </OmbraGallery>
           </div>
         </OmbraDiagnostics>
       </div>
@@ -170,8 +176,9 @@ function reducedNote() {
       <span className="font-mono">fade</span>, <span className="font-mono">?slow=1</span>, and{" "}
       <span className="font-mono">?spring=1</span> to inspect, and{" "}
       <span className="font-mono">?photos=3</span> (up to 500) to change how many photos there are,{" "}
-      <span className="font-mono">?unsized=1</span> to leave out their sizes, and{" "}
-      <span className="font-mono">?tilt=1</span> to turn the tiles. When the system asks for reduced
+      <span className="font-mono">?unsized=1</span> to leave out their sizes,{" "}
+      <span className="font-mono">?tilt=1</span> to turn the tiles, and{" "}
+      <span className="font-mono">?layout=bento</span> for a bento. When the system asks for reduced
       motion, movement falls back to a fade.
     </p>
   );

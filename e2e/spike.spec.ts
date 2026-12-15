@@ -9,6 +9,7 @@ declare global {
     ombraWheelCatch?: { before: number; after: number }[];
     ombraStreamGap?: number;
     ombraPullSeen?: { pulled: boolean; peak: number };
+    ombraCspViolation?: (report: string) => void;
   }
 }
 
@@ -289,6 +290,73 @@ test.describe("spike viewer", () => {
       expect(log.filter((entry) => entry.unbroken && !entry.prevented)).toEqual([]);
     });
   });
+});
+
+// MAR-85: Ombra renders no inline styles, so it works under a strict style CSP. Runtime CSSOM
+// writes (transforms, `--ombra-pull-live`, WAAPI) are allowed by CSP and stay. Next.js needs
+// no nonce here: it links its CSS. The bento stands in for the masonry grid, whose per-tile
+// placement is still inline.
+test.describe("strict style CSP", () => {
+  for (const engine of ["flip", "vt", "fade"] as const) {
+    test(`opens, navigates, zooms, pulls and closes with ${engine} and no violation`, async ({
+      page,
+    }) => {
+      const violations: string[] = [];
+
+      await page.exposeFunction("ombraCspViolation", (report: string) => {
+        violations.push(report);
+      });
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) => {
+          window.ombraCspViolation?.(
+            `${event.effectiveDirective} ${event.blockedURI} ${event.sample}`,
+          );
+        });
+      });
+      await page.route(
+        (url) => url.pathname === "/spike",
+        async (route) => {
+          const response = await route.fetch();
+
+          await route.fulfill({
+            response,
+            headers: { ...response.headers(), "content-security-policy": "style-src 'self'" },
+          });
+        },
+      );
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(`/spike?engine=${engine}&layout=bento`);
+
+      const viewer = page.locator("[data-slot=ombra-viewer]");
+
+      await page.getByRole("button", { name: firstPhoto }).click();
+      await expect(viewer).toHaveAttribute("data-phase", "open");
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator("[data-slot=ombra-slide][data-active=true]")).toHaveAttribute(
+        "aria-label",
+        /^2 of /,
+      );
+      await page.getByRole("button", { name: "Zoom in" }).click();
+      await expect(viewer).toHaveAttribute("data-zoomed", "true");
+      await page.keyboard.press("0");
+      await expect(viewer).toHaveAttribute("data-zoomed", "false");
+
+      const box = await page.locator("[data-slot=ombra-track]").boundingBox();
+
+      if (!box) throw new Error("track had no box");
+
+      const x = box.x + box.width / 2;
+      const y = box.y + Math.min(72, box.height / 3);
+
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 260, { steps: 10 });
+      await page.mouse.up();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      expect(violations).toEqual([]);
+    });
+  }
 });
 
 test.describe("touch pull", () => {

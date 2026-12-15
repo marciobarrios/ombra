@@ -25,6 +25,7 @@ async function SpikeRoute({ searchParams }: { searchParams: PageProps<"/spike">[
       photoCount={photoCount(firstString(query.photos))}
       unsized={firstString(query.unsized) === "1"}
       tilt={firstString(query.tilt) === "1"}
+      bento={firstString(query.layout) === "bento"}
     />
   );
 }
