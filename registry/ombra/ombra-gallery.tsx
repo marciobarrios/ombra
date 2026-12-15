@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { MASONRY_GRID, MASONRY_TILE, frameRatio, masonryStyles } from "./gallery-layout";
+import { MASONRY_GRID, frameRatio, masonryClasses } from "./gallery-layout";
 import { connectionHint, loadOrder, loadReach } from "./load-window";
 import { OmbraCaption } from "./ombra-caption";
 import {
@@ -112,7 +112,7 @@ export type OmbraGalleryTileProps = Omit<OmbraTriggerProps, "itemId" | "classNam
   item: OmbraGalleryItem;
   /** The thumbnail's `sizes`, for the tile's width in the layout. */
   sizes?: string;
-  className?: string;
+  className?: string | undefined;
   /** Drawn over the photo, such as an overflow count. */
   children?: ReactNode;
 };
@@ -203,17 +203,16 @@ function PlayBadge() {
  */
 export function OmbraGalleryGrid({ className }: { className?: string }) {
   const items = useOmbraGalleryItems();
-  const styles = masonryStyles(items.map((item) => frameRatio(item.frame)));
+  const tiles = masonryClasses(items.map((item) => frameRatio(item.frame)));
 
   return (
-    <div data-slot="ombra-gallery-grid" style={styles.grid} className={cn(MASONRY_GRID, className)}>
+    <div data-slot="ombra-gallery-grid" className={cn(MASONRY_GRID, className)}>
       {items.map((item, index) => (
         <OmbraGalleryTile
           key={item.id}
           item={item}
           sizes="(min-width: 768px) 33vw, 50vw"
-          className={MASONRY_TILE}
-          style={styles.tiles[index]}
+          className={tiles[index]}
         />
       ))}
     </div>

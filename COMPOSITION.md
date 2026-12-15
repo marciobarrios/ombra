@@ -60,8 +60,8 @@ pull to dismiss, zoom and the keyboard shortcuts. `OmbraBackdrop` and `OmbraCont
 take its refs, state attributes and handlers, merged with the caller's: refs and
 classes compose, the caller's `onKeyDown` runs first, and an explicit `finalFocus`
 replaces the viewer's focus return. A composition renders the parts and never calls
-the viewer itself. Render one portal per root. The portal also renders the morph's
-`<style>` beside the dialog, so a closing view transition still has it.
+the viewer itself. Render one portal per root. The morph's View Transition styles are
+global CSS from the `ombra` item, so a closing view transition always has them.
 
 The root takes the collection and the morph:
 

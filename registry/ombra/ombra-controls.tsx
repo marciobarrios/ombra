@@ -338,58 +338,16 @@ function stripReducer(state: OmbraThumbnailsState, action: StripAction): OmbraTh
   return state.overflowing === action.overflowing ? state : { overflowing: action.overflowing };
 }
 
-// Keyframes need real CSS, so this ships as a stylesheet rather than Tailwind classes. The
-// frame is the strip's positioned parent; the cues sit over the strip's ends.
-const EDGE_STYLES = `@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: --ombra-strip) and
-    (scroll-timeline: --ombra-strip inline) and
-    (timeline-scope: --ombra-strip) and
-    (animation-range: calc(100% - 20px) 100%) {
-    [data-slot="ombra-thumbnails-frame"] {
-      timeline-scope: --ombra-strip;
-    }
+// The cues over the strip's ends fade in as it scrolls away from each end, on the strip's scroll
+// timeline: the start cue over the first 20px, the end cue out over the last 20px. They show
+// only while the strip overflows, motion is allowed and the browser has scroll timelines.
+// Classes only, so a strict style CSP keeps them; the fade is the `ombra-edge-fade` keyframe
+// that ships in the registry item's CSS.
+const EDGE_CUE =
+  "pointer-events-none absolute inset-y-1 z-1 hidden w-5 animate-ombra-edge-fade [animation-timeline:--ombra-strip]";
 
-    [data-slot="ombra-thumbnails"] {
-      scroll-timeline: --ombra-strip inline;
-    }
-
-    [data-slot="ombra-thumbnails-frame"]:has(> [data-overflowing="true"]) > [data-slot="ombra-strip-edge-start"],
-    [data-slot="ombra-thumbnails-frame"]:has(> [data-overflowing="true"]) > [data-slot="ombra-strip-edge-end"] {
-      display: block;
-      position: absolute;
-      z-index: 1;
-      top: 0.25rem;
-      bottom: 0.25rem;
-      width: 1.25rem;
-      pointer-events: none;
-      animation: ombra-strip-edge-in linear both;
-      animation-timeline: --ombra-strip;
-      animation-range: 0px 20px;
-    }
-
-    [data-slot="ombra-thumbnails-frame"] > [data-slot="ombra-strip-edge-start"] {
-      left: 0;
-      background: linear-gradient(to right, var(--ombra-surface), transparent);
-    }
-
-    [data-slot="ombra-thumbnails-frame"]:has(> [data-overflowing="true"]) > [data-slot="ombra-strip-edge-end"] {
-      right: 0;
-      background: linear-gradient(to left, var(--ombra-surface), transparent);
-      animation-name: ombra-strip-edge-out;
-      animation-range: calc(100% - 20px) 100%;
-    }
-
-    @keyframes ombra-strip-edge-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes ombra-strip-edge-out {
-      from { opacity: 1; }
-      to { opacity: 0; }
-    }
-  }
-}`;
+const EDGE_CUE_SHOWN =
+  "motion-safe:supports-[(animation-timeline:--ombra-strip)_and_(scroll-timeline:--ombra-strip_inline)_and_(timeline-scope:--ombra-strip)_and_(animation-range:calc(100%_-_20px)_100%)]:block";
 
 const STRIP_ATTRIBUTES: useRender.Parameters<
   OmbraThumbnailsState,
@@ -524,7 +482,7 @@ export function OmbraThumbnails({
       "data-slot": "ombra-thumbnails",
       ...props,
       className: cn(
-        "touch-pan-x overflow-x-auto overflow-y-hidden py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "touch-pan-x overflow-x-auto overflow-y-hidden py-1 [scroll-timeline:--ombra-strip_inline] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         overflowing && "snap-x snap-mandatory",
         className,
       ),
@@ -547,11 +505,29 @@ export function OmbraThumbnails({
   if (single) return null;
 
   return (
-    <div data-slot="ombra-thumbnails-frame" className="relative min-w-0">
+    <div
+      data-slot="ombra-thumbnails-frame"
+      className="relative min-w-0 [timeline-scope:--ombra-strip]"
+    >
       {strip}
-      <span data-slot="ombra-strip-edge-start" aria-hidden="true" className="hidden" />
-      <span data-slot="ombra-strip-edge-end" aria-hidden="true" className="hidden" />
-      <style data-slot="ombra-strip-edge-styles">{EDGE_STYLES}</style>
+      <span
+        data-slot="ombra-strip-edge-start"
+        aria-hidden="true"
+        className={cn(
+          EDGE_CUE,
+          overflowing && EDGE_CUE_SHOWN,
+          "left-0 bg-[linear-gradient(to_right,var(--ombra-surface),transparent)] [animation-range:0px_20px]",
+        )}
+      />
+      <span
+        data-slot="ombra-strip-edge-end"
+        aria-hidden="true"
+        className={cn(
+          EDGE_CUE,
+          overflowing && EDGE_CUE_SHOWN,
+          "right-0 bg-[linear-gradient(to_left,var(--ombra-surface),transparent)] [animation-direction:reverse] [animation-range:calc(100%_-_20px)_100%]",
+        )}
+      />
     </div>
   );
 }

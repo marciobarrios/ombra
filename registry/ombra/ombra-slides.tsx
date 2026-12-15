@@ -3,7 +3,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
-import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
 
 import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
@@ -564,15 +563,7 @@ export function OmbraSlide({
  * `OmbraSlide` is a size container, so media directly in a slide fills it. Beside a caption,
  * give the media a parent of its own with `container-type: size` that centres it.
  */
-export function OmbraMedia({
-  width,
-  height,
-  ref,
-  className,
-  style,
-  render,
-  ...props
-}: OmbraMediaProps) {
+export function OmbraMedia({ width, height, ref, className, render, ...props }: OmbraMediaProps) {
   const itemId = useSlideItem("OmbraMedia");
   const { registerMedia, triggerFor } = useOmbraRoot();
   const [media, sendMedia] = useReducerWithBailout(mediaReducer, initialMediaState);
@@ -655,24 +646,27 @@ export function OmbraMedia({
   const hidden = size === null && media.status !== "error";
   const ratio = size ? size.width / size.height : 1;
 
-  const fit: CSSProperties = {
-    aspectRatio: `${ratio}`,
-    width: `min(100cqw, calc(100cqh * ${ratio}))`,
-    ...(hidden ? { opacity: 0 } : null),
-    ...style,
-  };
+  // The ratio goes through CSSOM, which a strict style CSP allows, rather than a `style` prop
+  // (MAR-593). A new ratio makes a new callback, so React writes it before the frame paints.
+  const fit = useCallback(
+    (element: HTMLElement | null) => {
+      element?.style.setProperty("--ombra-media-ratio", `${ratio}`);
+    },
+    [ratio],
+  );
 
   return useRender({
     render,
-    ref: [register, listen, ref ?? null],
+    ref: [fit, register, listen, ref ?? null],
     props: {
       "data-slot": "ombra-media",
       "data-status": media.status,
       ...props,
-      style: fit,
       className: cn(
-        // m-auto centres it in a flex parent, which is where the morph expects it.
-        "relative m-auto max-h-full max-w-full shrink-0 [&>img]:h-full [&>img]:w-full [&>img]:object-contain",
+        // m-auto centres it in a flex parent, which is where the morph expects it. It fits
+        // the slide at its ratio: as wide as the slide, or as tall, whichever is smaller.
+        "relative m-auto aspect-(--ombra-media-ratio) w-[min(100cqw,calc(100cqh*var(--ombra-media-ratio)))] max-h-full max-w-full shrink-0 [&>img]:h-full [&>img]:w-full [&>img]:object-contain",
+        hidden && "opacity-0",
         // Media that measures itself fades in once its size is known.
         measuring && "transition-opacity duration-200 ease-out motion-reduce:transition-none",
         className,

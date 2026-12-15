@@ -323,7 +323,7 @@ export const troubleshooting: Guide = {
           items: [
             "**A trigger press does nothing.** With `open` controlled, the parent has to set it from `onOpenChange`. With `activeId` controlled, the parent has to accept the item from `onActiveIdChange` first. See [Controlled](/docs/state#controlled).",
             "**Opening from code does nothing.** The viewer opens only on an item whose `OmbraTrigger` is on the page, and waits until one is. See [Opening from code](/docs/state#programmatic-open).",
-            "**The viewer fades instead of morphing.** The trigger of the photo on screen is gone, cut off by a scroll container, or has no image inside it. Reduced motion and the `fade` engine fade too. See [What the trigger image needs](/docs/behaviour#trigger-image).",
+            '**The viewer fades instead of morphing.** The trigger of the photo on screen is gone, cut off by a scroll container, or has no image inside it. Reduced motion and the `fade` engine fade too, and so does a device whose first morphs dropped frames, until the page reloads (set `morphFallback="off"` to keep the morph). See [What the trigger image needs](/docs/behaviour#trigger-image).',
             "**The morph starts from the wrong crop.** The thumbnail uses a fit other than `object-fit: cover`, or a file cropped to another ratio than the `width` and `height` given to `OmbraMedia`.",
             "**The morph starts or lands in the wrong place.** An ancestor of the thumbnail is transformed or animating, or clips it with `overflow: hidden`. Round the image itself rather than a clipping wrapper.",
           ],

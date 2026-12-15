@@ -164,7 +164,7 @@ export const styling: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, and forced colours need system colours on every control. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles.",
+          text: "Some styles cannot be classes on one element: the pull drives the sheet, the backdrop and the chrome together, forced colours need system colours on every control, and the View Transition morph styles pseudo-elements no element owns. The `ombra` item ships them through its `css` field, and `shadcn add` writes them into your global stylesheet. Edit them there like your other styles. They are a stylesheet rather than a `<style>` element the parts render, so a strict style Content Security Policy (`style-src 'self'`) keeps them.",
         },
         {
           kind: "list",
@@ -173,13 +173,11 @@ export const styling: Guide = {
             "The sheet's transform and radius, and the backdrop's opacity, follow the pull. With reduced motion the sheet stays still and only the backdrop fades.",
             "`OmbraChrome` fades out while `data-chrome` is `hidden`, and comes back while focus is inside it.",
             "In forced colours, the buttons get a border, focus a `Highlight` outline, and the active thumbnail a `Highlight` border.",
+            "While a View Transition morph runs, `data-ombra-morph` on the root clears every other `view-transition-name`, and the `ombra-shared` group takes the morph's duration and easing.",
+            "`@keyframes ombra-edge-fade` fades the thumbnail strip's edge cues. The item's `cssVars` registers it in your theme as `animate-ombra-edge-fade`.",
           ],
         },
         { kind: "code", lang: "css", title: "The ombra item's css", text: registryCss() },
-        {
-          kind: "text",
-          text: "The morph's View Transition styles and the thumbnail strip's edge cues ship as `<style>` elements the parts render, not as global CSS.",
-        },
       ],
     },
   ],
@@ -197,7 +195,7 @@ export const behaviour: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "`OmbraRoot` takes `morph`, the engine that carries the photo between the thumbnail and the viewer. `data-engine` on the content reports the engine requested, or `fade` under reduced motion.",
+          text: "`OmbraRoot` takes `morph`, the engine that carries the photo between the thumbnail and the viewer. `data-engine` on the content reports the engine requested, or `fade` under reduced motion, or the cheaper engine a slow device fell back to.",
         },
         {
           kind: "list",
@@ -205,6 +203,7 @@ export const behaviour: Guide = {
             "`flip`, the default, animates a fixed copy of the photo with the Web Animations API. Its movement runs in `transform`-only effects, so the compositor runs it even when the main thread is busy; the corners animate in an effect of their own. It follows its target while in flight: a page scroll or a viewport resize retargets the close.",
             "`vt` runs the morph as a View Transition. A browser without `document.startViewTransition` runs `flip` instead.",
             "`fade` cross-fades the viewer in and out without moving the photo.",
+            'On a device that cannot keep up, the viewer steps down for the rest of the page\'s session: a view transition the browser skips turns `vt` into `flip`, and dropped frames in one of the first two morphs step `vt` to `flip` or `flip` to `fade`. `morphFallback="off"` turns this off. Reduced motion and a browser without View Transitions still have their say.',
             "**Reduced motion** forces `fade`, whatever `morph` asks for.",
           ],
         },

@@ -5,7 +5,7 @@
 
 import { cn } from "cn";
 
-import { frameRatio } from "./gallery-layout";
+import { frameRatio, ratioClasses } from "./gallery-layout";
 import { OmbraGalleryTile, useOmbraGalleryItems } from "./ombra-gallery";
 
 export type OmbraMosaicProps = {
@@ -28,25 +28,20 @@ export function OmbraMosaic({ className }: OmbraMosaicProps) {
         className,
       )}
     >
-      {items.map((item) => {
-        const ratio = frameRatio(item.frame);
-
-        return (
-          <OmbraGalleryTile
-            key={item.id}
-            item={item}
-            sizes="(min-width: 768px) 40vw, 70vw"
-            // A row of one wide photo on a narrow screen would stretch far past the target
-            // height. The cap crops it instead: the thumbnail is a cover crop anyway.
-            className="max-h-[calc(var(--ombra-mosaic-row)*1.5)]"
-            style={{
-              aspectRatio: item.frame,
-              flexGrow: ratio,
-              flexBasis: `calc(${ratio} * var(--ombra-mosaic-row))`,
-            }}
-          />
-        );
-      })}
+      {items.map((item) => (
+        <OmbraGalleryTile
+          key={item.id}
+          item={item}
+          sizes="(min-width: 768px) 40vw, 70vw"
+          // The tile grows by its ratio from a width of its ratio times the row height, and
+          // keeps that ratio. A row of one wide photo on a narrow screen would stretch far past
+          // the target height. The cap crops it instead: the thumbnail is a cover crop anyway.
+          className={cn(
+            "max-h-[calc(var(--ombra-mosaic-row)*1.5)] grow-(--ombra-ratio) basis-[calc(var(--ombra-ratio)*var(--ombra-mosaic-row))]",
+            ratioClasses(frameRatio(item.frame)),
+          )}
+        />
+      ))}
     </div>
   );
 }

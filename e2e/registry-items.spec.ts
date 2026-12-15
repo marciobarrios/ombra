@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
+import { MORPH_EASING, MORPHING_ATTRIBUTE, VIEW_TRANSITION_NAME } from "../registry/ombra/morph.ts";
 
 type RegistryFile = { path: string; type: string; target?: string };
 
@@ -184,6 +185,15 @@ test.describe("registry items", () => {
     for (const declaration of declarations) {
       expect(globals, declaration).toContain(declaration);
     }
+  });
+
+  // The view transition CSS lives in registry.json, not beside the constants that name it.
+  test("the core item's morph CSS uses the morph's names and easing", () => {
+    const css = JSON.stringify(core?.css ?? {});
+
+    expect(css).toContain(`::view-transition-group(${VIEW_TRANSITION_NAME})`);
+    expect(css).toContain(`:root[${MORPHING_ATTRIBUTE}] *`);
+    expect(css).toContain(`var(--ombra-vt-easing, ${MORPH_EASING})`);
   });
 
   // `pnpm typecheck` checks the tables against the types; these names are plain strings.
