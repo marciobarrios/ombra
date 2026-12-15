@@ -528,7 +528,14 @@ export const apiGroups: readonly ApiGroup[] = [
             title: "Props",
             of: "OmbraBackdropProps",
             base: "ComponentPropsWithRef<typeof Dialog.Backdrop>",
-            entries: [],
+            entries: [
+              {
+                name: "forceRender",
+                type: "boolean",
+                default: "true",
+                note: "Render the backdrop when the viewer opens inside another dialog. Base UI leaves a nested dialog's backdrop out by default; the viewer needs its surface.",
+              },
+            ],
           },
         ],
         cssVariables: [
