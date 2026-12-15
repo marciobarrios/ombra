@@ -2,7 +2,15 @@
 
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useInsertionEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { imageIn, indexFromScroll, restsOnSlide } from "./geometry";
@@ -171,12 +179,14 @@ export function OmbraSlides({
 
   const sendTrackRef = useRef(sendTrack);
 
-  rootRef.current = root;
-  reducedRef.current = reduced;
-  reachRef.current = mountReach;
-  announceRef.current = announce ?? defaultAnnouncement;
-  sendLiveRef.current = sendLive;
-  sendTrackRef.current = sendTrack;
+  useInsertionEffect(() => {
+    rootRef.current = root;
+    reducedRef.current = reduced;
+    reachRef.current = mountReach;
+    announceRef.current = announce ?? defaultAnnouncement;
+    sendLiveRef.current = sendLive;
+    sendTrackRef.current = sendTrack;
+  });
 
   const bind = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;

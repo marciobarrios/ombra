@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useInsertionEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { MORPH_EASING } from "./morph";
@@ -108,12 +108,14 @@ export function usePull(
   // A tap or swipe ends with `pull-ended` too, and the bail-out keeps it from rendering.
   const [pulling, dispatchPull] = useReducerWithBailout(pullReducer, false);
 
-  enabledRef.current = enabled;
-  openingRef.current = opening;
-  reducedRef.current = reduced;
-  slowRef.current = slow;
-  springRef.current = spring;
-  onDismissRef.current = onDismiss;
+  useInsertionEffect(() => {
+    enabledRef.current = enabled;
+    openingRef.current = opening;
+    reducedRef.current = reduced;
+    slowRef.current = slow;
+    springRef.current = spring;
+    onDismissRef.current = onDismiss;
+  });
 
   useEffect(() => {
     const clock = wheelClock.current;

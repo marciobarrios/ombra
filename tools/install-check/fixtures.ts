@@ -85,8 +85,8 @@ function componentsJson(options: { style: string; rsc: boolean; css: string; ali
 }
 
 /**
- * create-next-app 16.5.1, `--ts --tailwind --app`, with or without `--src-dir`. Without
- * `--eslint` for now: eslint-config-next's React Compiler rules reject Ombra's hooks (MAR-590).
+ * create-next-app 16.5.1, `--ts --tailwind --eslint --app`, with or without `--src-dir`. Its
+ * ESLint config turns on the React Compiler rules as errors, which Ombra's files must pass.
  */
 function nextApp(src: "" | "src"): Fixture {
   const app = path.join(src, "app");
@@ -102,12 +102,14 @@ function nextApp(src: "" | "src"): Fixture {
       json("package.json", {
         name: "ombra-next",
         private: true,
-        scripts: { build: "next build" },
+        scripts: { build: "next build", lint: "eslint" },
         dependencies: { next: "16.5.1", ...react },
         devDependencies: {
           "@tailwindcss/postcss": "4.3.5",
           "@types/node": "20.19.43",
           ...reactTypes,
+          eslint: "10.17.0",
+          "eslint-config-next": "16.5.1",
           tailwindcss: "4.3.5",
           typescript: "5.9.3",
         },
@@ -145,6 +147,19 @@ function nextApp(src: "" | "src"): Fixture {
         ],
         exclude: ["node_modules"],
       });
+      text(
+        "eslint.config.mjs",
+        `import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+]);
+`,
+      );
       text("postcss.config.mjs", 'export default { plugins: { "@tailwindcss/postcss": {} } };\n');
       text(
         "next.config.ts",
@@ -179,6 +194,7 @@ export default function Home() {
       ["npx", "next", "typegen"],
       ["npx", "tsc", "--noEmit"],
       ["npx", "next", "build"],
+      ["npx", "eslint"],
     ],
   };
 }
