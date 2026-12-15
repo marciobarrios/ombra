@@ -178,9 +178,12 @@ export function TriggerHarness() {
           {removed(third.id) ? null : (
             <OmbraTrigger itemId={third.id} mediaRef={mediaRef} aria-label={third.alt}>
               <span
-                ref={mediaRef}
+                ref={(node) => {
+                  mediaRef.current = node;
+                  // Through CSSOM, which a strict style CSP allows, not a `style` prop (MAR-593).
+                  node?.style.setProperty("background-image", `url(${third.thumbSrc})`);
+                }}
                 className="block aspect-square bg-cover"
-                style={{ backgroundImage: `url(${third.thumbSrc})` }}
               />
             </OmbraTrigger>
           )}

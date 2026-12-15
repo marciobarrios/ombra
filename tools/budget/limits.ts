@@ -15,12 +15,13 @@
  * 32 KB ceiling, which moved to 33 KB. Mounting the slides near the view before the frame paints
  * (MAR-395) added 22, and the ceiling moved to 34 KB to leave room for the rest of v1. Keeping
  * a swipe the track has not reported yet from a parent's late answer (MAR-461) added 33. Hiding the
- * viewer in print and the gallery's strip on short screens (MAR-392) added 44.
+ * viewer in print and the gallery's strip on short screens (MAR-392) added 44. Carrying the
+ * masonry's tile placement in digit classes rather than inline styles (MAR-593) added 269.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
 /** Current gzip size of that bundle. Update it, and the reports that quote it, with the core. */
-export const CORE_GZIP_MEASURED_BYTES = 32_742;
+export const CORE_GZIP_MEASURED_BYTES = 33_011;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

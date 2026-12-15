@@ -58,7 +58,7 @@ Two exceptions:
 1. **Runtime writes from gesture and animation code**: `el.style.transform`, `style.setProperty("--ombra-pull-live", …)`, WAAPI `el.animate`. They carry per-frame values no class can express, and CSP does not block CSSOM writes. Keep them out of render output.
 2. **CSS that Tailwind cannot express** goes in the `ombra` item's `css` in `registry.json` (and the same in `globals.css`), never in markup: the `ombra-edge-fade` keyframe, used through the `animate-ombra-edge-fade` class its `cssVars.theme` registers, and the view transition pseudo-elements, which no element's class can reach. Keep it to that minimum.
 
-Not there yet, tracked by MAR-593: the masonry grid and the mosaic still place tiles with `style` props, because each tile carries continuous numbers, and `OmbraMedia` sizes the photo with a `style` prop. The media renders only on the client, where React writes it through CSSOM, so CSP does not block it; the layouts render on the server and do break.
+A continuous number a layout renders on the server (a tile's ratio, its top in the masonry) travels as digit classes, MAR-593: one literal Tailwind class per decimal digit sets a custom property, and a `calc()` adds them up. The tables and `digitClasses` live in `registry/ombra/gallery-layout.ts`. A number that only exists on the client, such as `OmbraMedia`'s measured ratio, goes through `style.setProperty` in a ref callback instead.
 
 ## State
 
