@@ -57,7 +57,7 @@ import type { OmbraTriggerProps } from "${ombra}/ombra-trigger";
 import type { OmbraVideoProps } from "${ombra}/ombra-video";
 import type { OmbraVideoSource } from "${ombra}/types";
 import type { OmbraZoomActionProps, OmbraZoomProps } from "${ombra}/ombra-zoom";
-import type { useZoom, ZoomLimit } from "${ombra}/use-zoom";
+import type { PinchOut, useZoom, ZoomLimit } from "${ombra}/use-zoom";
 
 type Equal<A, B> =
   (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
@@ -109,6 +109,7 @@ export type Referenced = [
   OmbraZoomActionProps,
   OmbraZoomProps,
   typeof useZoom,
+  PinchOut,
   ZoomLimit,
 ];
 `;

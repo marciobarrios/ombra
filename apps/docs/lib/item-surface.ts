@@ -292,6 +292,11 @@ export const zoomParams = [
     type: "RefObject<ZoomLimit | null>",
     note: "The media and natural width that set the zoom ceiling. Without it, zoom stops at 4×.",
   },
+  {
+    name: "pinchOut",
+    type: "PinchOut",
+    note: "Hears a pinch below the fitted size: `move(progress)` while it shrinks the photo, `close()` when the fingers lift below 0.85× and `back(duration)` when the photo springs back instead. Without it, the photo always springs back.",
+  },
 ] as const satisfies readonly SurfaceNote[];
 
 const zoomReturns = [
@@ -1213,7 +1218,7 @@ export const apiGroups: readonly ApiGroup[] = [
         cssVariables: [
           {
             name: "--ombra-zoom",
-            note: "The layer's scale, 1 at its fitted size, on the enclosing `[role=dialog]`.",
+            note: "The layer's scale, 1 at its fitted size and below 1 while a pinch shrinks it, on the enclosing `[role=dialog]`.",
           },
         ],
       },

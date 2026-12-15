@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { clampZoom, resistZoom, zoomCeiling } from "./zoom-limit";
+import {
+  clampZoom,
+  closesOnRelease,
+  resistZoom,
+  shrinkProgress,
+  shrinkZoom,
+  zoomCeiling,
+} from "./zoom-limit";
 import { gestureMode, gestureOwner } from "./gesture-arbitration";
 import type { GestureInput, GestureOwner } from "./gesture-arbitration";
 import { clampScrollLeft } from "./scroll-range";
@@ -48,6 +55,11 @@ const HANDOFF_SETTLE_MS = 300;
 const HANDOFF_WHEEL_IDLE_MS = 140;
 const VELOCITY_WINDOW_MS = 100;
 
+// A pinch let go below fit but above the close threshold eases back this long, or three
+// times as long in slow motion, on the morph easing. The spring experiment uses its own.
+const SHRINK_BACK_MS = 320;
+const SHRINK_BACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 export type ZoomControls = {
   zoomed: boolean;
   zoomIn: () => void;
@@ -61,6 +73,19 @@ export type ZoomControls = {
  * consumer's `maxScale` hint, if any.
  */
 export type ZoomLimit = { media: HTMLElement; width: number; hint?: number };
+
+/**
+ * A pinch that shrinks the photo below its fitted size. Without it, the photo still shrinks
+ * against resistance and springs back when the fingers lift.
+ */
+export type PinchOut = {
+  /** The photo shrank or grew below fit: 0 at its fitted size, 1 at the smallest it goes. */
+  move: (progress: number) => void;
+  /** The fingers lifted past the close threshold. The photo stays where they left it. */
+  close: () => void;
+  /** The fingers lifted short of the threshold, and the photo springs back over `duration` ms. */
+  back: (duration: number) => void;
+};
 
 function poseFromTransform(transform: string): Pose | null {
   const matrix3d = /matrix3d\(([^)]+)\)/.exec(transform);
@@ -276,6 +301,7 @@ export function useZoom(
   pullingRef: RefObject<boolean> = NEVER_PULLING,
   restedRef: RefObject<boolean> = ALWAYS_RESTED,
   limitRef: RefObject<ZoomLimit | null> = NO_LIMIT,
+  pinchOut?: PinchOut,
 ): ZoomControls {
   const pose = useRef<Pose>({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, Point>());
@@ -305,6 +331,11 @@ export function useZoom(
   const scaleVelocity = useRef(0);
   // Two fingers down only scale the photo once the behaviour table gives them the zoom.
   const pinching = useRef(false);
+  const pinchOutRef = useRef(pinchOut);
+  // The shrink progress last reported to `pinchOut`, so a frame that keeps it is not sent.
+  const shrinkShown = useRef(0);
+  // Set when a pinch closed the viewer: the photo holds its pose for the close morph.
+  const shrinkClosed = useRef(false);
   // Pan and pinch frames that stay on one side of the line are dropped before they render.
   const [zoomed, dispatchZoom] = useReducerWithBailout(zoomReducer, false);
 
@@ -313,10 +344,19 @@ export function useZoom(
   springRef.current = spring;
   slowRef.current = slow;
   reducedRef.current = reduced;
+  pinchOutRef.current = pinchOut;
 
-  /** Neighbours hide while the photo is zoomed and no pan is handing off to one of them. */
+  /**
+   * Neighbours hide while the photo is zoomed or shrunk and no pan is handing off to one of
+   * them.
+   */
   const syncNeighbours = useCallback(() => {
-    hideNeighbours(trackRef.current, pose.current.scale > 1.02 && handoffHome.current === null);
+    const scale = pose.current.scale;
+
+    hideNeighbours(
+      trackRef.current,
+      (scale > 1.02 || scale < 0.98) && handoffHome.current === null,
+    );
   }, [trackRef]);
 
   /**
@@ -355,7 +395,11 @@ export function useZoom(
       let y = Math.min(maxY, Math.max(-maxY, next.y));
       let overflow = 0;
 
-      if (scale <= 1.001) {
+      if (scale < 0.999) {
+        // Shrunk by a pinch, the photo follows the fingers' centre wherever it goes.
+        x = next.x;
+        y = next.y;
+      } else if (scale <= 1.001) {
         x = 0;
         y = 0;
       } else if (x > maxX) {
@@ -529,28 +573,34 @@ export function useZoom(
     publishZoom(layer, live.scale);
   }, [layerRef]);
 
+  /**
+   * Springs the photo to a pose and returns how long that takes. Without the spring
+   * experiment it jumps there, or eases over `eased` milliseconds when given one.
+   */
   const animatePose = useCallback(
-    (target: Pose, velocity: number) => {
+    (target: Pose, velocity: number, eased?: number): number => {
       const layer = layerRef.current;
+      const springy = springRef.current && !reducedRef.current;
 
-      if (!layer || !springRef.current || reducedRef.current) {
+      if (!layer || reducedRef.current || (!springy && eased === undefined)) {
         apply(target, false);
 
-        return;
+        return 0;
       }
 
       stopSpring();
 
       const from = pose.current;
-      const curve = springCurve({ ...SNAP_SPRING, velocity });
-      const duration = slowRef.current ? curve.duration * 3 : curve.duration;
+      const curve = springy ? springCurve({ ...SNAP_SPRING, velocity }) : null;
+      const base = curve ? curve.duration : (eased ?? 0);
+      const duration = slowRef.current ? base * 3 : base;
 
       const animation = layer.animate(
         [
           { transform: `translate3d(${from.x}px, ${from.y}px, 0) scale(${from.scale})` },
           { transform: `translate3d(${target.x}px, ${target.y}px, 0) scale(${target.scale})` },
         ],
-        { duration, easing: curve.easing, fill: "forwards" },
+        { duration, easing: curve ? curve.easing : SHRINK_BACK_EASING, fill: "forwards" },
       );
 
       zoomAnim.current = animation;
@@ -601,6 +651,8 @@ export function useZoom(
         },
         () => undefined,
       );
+
+      return duration;
     },
     [apply, layerRef, stopSpring, syncNeighbours, trackRef],
   );
@@ -627,6 +679,8 @@ export function useZoom(
     panStart.current = null;
     lastTap.current = null;
     pointerType.current = null;
+    shrinkShown.current = 0;
+    shrinkClosed.current = false;
 
     dispatchZoom({ type: "zoom-left" });
 
@@ -741,6 +795,42 @@ export function useZoom(
       holdTrack(track, pose.current.scale > 1.02 || zoomAnim.current !== null);
     };
 
+    /** Tells `pinchOut` how far the photo is shrunk, when that changed. */
+    const reportShrink = () => {
+      const progress = shrinkProgress(pose.current.scale);
+
+      if (progress === shrinkShown.current) return;
+
+      shrinkShown.current = progress;
+      pinchOutRef.current?.move(progress);
+    };
+
+    /**
+     * A pinch that ends with the photo below fit closes the viewer past the threshold, and
+     * otherwise eases the photo back to fit. A finger that caught the photo on its way back
+     * only lets it carry on.
+     */
+    const endShrink = (canClose: boolean) => {
+      const scale = pose.current.scale;
+
+      if (!(scale < 0.999)) return;
+
+      const out = pinchOutRef.current;
+
+      shrinkShown.current = 0;
+
+      if (canClose && out && closesOnRelease(scale)) {
+        shrinkClosed.current = true;
+        out.close();
+
+        return;
+      }
+
+      const duration = animateRef.current({ scale: 1, x: 0, y: 0 }, 0, SHRINK_BACK_MS);
+
+      out?.back(duration);
+    };
+
     const schedule = () => {
       if (frame.current !== 0) return;
 
@@ -770,7 +860,14 @@ export function useZoom(
 
           const raw = start.pose.scale * (distance / start.distance);
           const ceiling = ceilingRef.current;
-          const nextScale = springRef.current ? resistZoom(raw, ceiling) : clampZoom(raw, ceiling);
+
+          // Below fit the photo shrinks against resistance, towards closing the viewer.
+          const nextScale =
+            raw < 1
+              ? shrinkZoom(raw)
+              : springRef.current
+                ? resistZoom(raw, ceiling)
+                : clampZoom(raw, ceiling);
 
           const zoomedPose = zoomAt(start.pose, nextScale, start.mid, rect);
 
@@ -789,7 +886,8 @@ export function useZoom(
 
           scaleSample.current = { scale: nextScale, t: now };
 
-          apply(posed, false, !springRef.current);
+          apply(posed, false, false);
+          reportShrink();
 
           return;
         }
@@ -884,7 +982,17 @@ export function useZoom(
       pointers.current.delete(event.pointerId);
       pinchStart.current = null;
 
+      const wasPinching = pinching.current;
+
       if (pointers.current.size < 2) releasePinch();
+
+      if (wasPinching && !pinching.current) endShrink(true);
+
+      if (shrinkClosed.current) {
+        if (pointers.current.size === 0) gestureRef.current = false;
+
+        return;
+      }
 
       if (pointers.current.size === 1 && pose.current.scale > 1.02) {
         const remaining = [...pointers.current.values()][0];
@@ -938,6 +1046,8 @@ export function useZoom(
 
       if (pointers.current.size === 0) {
         if (handoffHome.current === null) gestureRef.current = false;
+
+        endShrink(false);
 
         const current = pose.current;
         const scale = clampZoom(current.scale, ceilingRef.current);

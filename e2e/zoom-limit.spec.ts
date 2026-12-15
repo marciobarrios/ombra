@@ -2,8 +2,13 @@ import { expect, test } from "@playwright/test";
 
 import {
   clampZoom,
+  closesOnRelease,
   FALLBACK_ZOOM_CEILING,
+  PINCH_CLOSE_SCALE,
   resistZoom,
+  SHRINK_FLOOR,
+  shrinkProgress,
+  shrinkZoom,
   zoomCeiling,
 } from "../registry/ombra/zoom-limit";
 
@@ -38,5 +43,36 @@ test.describe("zoom ceiling", () => {
     expect(resistZoom(1.5, 2)).toBe(1.5);
     expect(resistZoom(3, 2)).toBeCloseTo(2.28);
     expect(resistZoom(0.5, 2)).toBeCloseTo(0.86);
+  });
+});
+
+// MAR-597: a pinch below fit shrinks the photo against resistance, and closes past a threshold.
+test.describe("pinch below fit", () => {
+  test("follows half the fingers' change below fit and stops at the floor", () => {
+    expect(shrinkZoom(1.5)).toBe(1.5);
+    expect(shrinkZoom(1)).toBe(1);
+    expect(shrinkZoom(0.8)).toBeCloseTo(0.9);
+    expect(shrinkZoom(0.4)).toBeCloseTo(0.7);
+    expect(shrinkZoom(0)).toBe(SHRINK_FLOOR);
+    expect(shrinkZoom(-1)).toBe(SHRINK_FLOOR);
+  });
+
+  test("reports progress from fit to the floor, for the backdrop", () => {
+    expect(shrinkProgress(1.2)).toBe(0);
+    expect(shrinkProgress(1)).toBe(0);
+    expect(shrinkProgress(0.75)).toBeCloseTo(0.5);
+    expect(shrinkProgress(SHRINK_FLOOR)).toBe(1);
+    expect(shrinkProgress(Number.NaN)).toBe(0);
+  });
+
+  test("closes only below the threshold", () => {
+    expect(PINCH_CLOSE_SCALE).toBeGreaterThan(SHRINK_FLOOR);
+    expect(closesOnRelease(1)).toBe(false);
+    expect(closesOnRelease(0.9)).toBe(false);
+    expect(closesOnRelease(PINCH_CLOSE_SCALE)).toBe(false);
+    expect(closesOnRelease(0.84)).toBe(true);
+    // The fingers have to come about a third closer than they started.
+    expect(closesOnRelease(shrinkZoom(0.72))).toBe(false);
+    expect(closesOnRelease(shrinkZoom(0.68))).toBe(true);
   });
 });
