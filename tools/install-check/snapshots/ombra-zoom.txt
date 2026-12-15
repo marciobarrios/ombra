@@ -1,0 +1,38 @@
+$ shadcn add --dry-run (before the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-zoom.json (dry run)
+│
+├ Files (6) +6 new
+│ + src/components/ombra/use-zoom.ts                  create
+│ + src/components/ombra/use-reducer-with-bailout.ts  create
+│ + src/components/ombra/gesture-arbitration.ts       create
+│ + src/components/ombra/scroll-range.ts              create
+│ + src/components/ombra/zoom-limit.ts                create
+│ + src/components/ombra/spring.ts                    create
+│
+│ 6 files
+│
+│ Run with --diff to view changes.
+│ Run with --view to view file contents.
+└ Run without --dry-run to apply.
+
+$ shadcn add --diff (after the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-zoom.json (dry run)
+│
+├ src/components/ombra/use-zoom.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/use-reducer-with-bailout.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/gesture-arbitration.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/scroll-range.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/zoom-limit.ts (skip)
+│ No changes.
+│
+│
+  Showing 5 of 6 files. Use --diff <path> to view a specific file.
+└ Run without --dry-run to apply.

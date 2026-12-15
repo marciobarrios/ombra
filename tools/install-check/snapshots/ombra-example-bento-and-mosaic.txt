@@ -1,0 +1,81 @@
+$ shadcn add --dry-run (before the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-example-bento-and-mosaic.json (dry run)
+│
+├ Files (42) +42 new
+│ + src/lib/utils.ts                                    create
+│ + src/components/ombra/ombra-gallery.tsx              create
+│ + src/components/ombra/ombra-album.tsx                create
+│ + src/components/ombra/ombra-root.tsx                 create
+│ + src/components/ombra/ombra-dialog.tsx               create
+│ + src/components/ombra/ombra-trigger.tsx              create
+│ + src/components/ombra/ombra-slides.tsx               create
+│ + src/components/ombra/ombra-zoom.tsx                 create
+│ + src/components/ombra/ombra-controls.tsx             create
+│ + src/components/ombra/ombra-history.tsx              create
+│ + src/components/ombra/history-entry.ts               create
+│ + src/components/ombra/ombra-caption.tsx              create
+│ + src/components/ombra/ombra-viewer.tsx               create
+│ + src/components/ombra/ombra-video.tsx                create
+│ + src/components/ombra/video-playback.ts              create
+│ + src/components/ombra/close-input.ts                 create
+│ + src/components/ombra/chrome-tap.ts                  create
+│ + src/components/ombra/types.ts                       create
+│ + src/components/ombra/scroll-range.ts                create
+│ + src/components/ombra/geometry.ts                    create
+│ + src/components/ombra/morph.ts                       create
+│ + src/components/ombra/morph-fallback.ts              create
+│ + src/components/ombra/spring.ts                      create
+│ + src/components/ombra/frame-sampler.ts               create
+│ + src/components/ombra/gesture-arbitration.ts         create
+│ + src/components/ombra/zoom-limit.ts                  create
+│ + src/components/ombra/load-window.ts                 create
+│ + src/components/ombra/slide-window.ts                create
+│ + src/components/ombra/media-status.ts                create
+│ + src/components/ombra/gallery-layout.ts              create
+│ + src/components/ombra/gallery-state.ts               create
+│ + src/components/ombra/use-reducer-with-bailout.ts    create
+│ + src/components/ombra/use-reduced-motion.ts          create
+│ + src/components/ombra/use-page-zoom-guard.ts         create
+│ + src/components/ombra/use-pull.ts                    create
+│ + src/components/ombra/wheel-momentum.ts              create
+│ + src/components/ombra/use-zoom.ts                    create
+│ + src/components/ombra/ombra-bento.tsx                create
+│ + src/components/ombra/ombra-mosaic.tsx               create
+│ + src/components/ombra/examples/bento-and-mosaic.tsx  create
+│ + src/components/ombra/examples/landscapes.ts         create
+│ + src/components/ombra/examples/photos.ts             create
+│
+├ Dependencies (2)
+│ + cn
+│ + @base-ui/react
+│
+├ CSS
+│ + 1 CSS variables added to src/index.css
+│
+│ 42 files, 2 deps, 1 CSS vars
+│
+│ Run with --diff to view changes.
+│ Run with --view to view file contents.
+└ Run without --dry-run to apply.
+
+$ shadcn add --diff (after the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-example-bento-and-mosaic.json (dry run)
+│
+├ src/lib/utils.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/ombra-gallery.tsx (skip)
+│ No changes.
+│
+├ src/components/ombra/ombra-album.tsx (skip)
+│ No changes.
+│
+├ src/components/ombra/ombra-root.tsx (skip)
+│ No changes.
+│
+├ src/components/ombra/ombra-dialog.tsx (skip)
+│ No changes.
+│
+│
+  Showing 5 of 42 files. Use --diff <path> to view a specific file.
+└ Run without --dry-run to apply.
