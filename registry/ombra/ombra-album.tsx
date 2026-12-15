@@ -198,8 +198,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 function CloseIcon() {
   return (
-    // Right to left, previous points right and next points left.
-    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
       <path
         d="M5 5 L15 15 M15 5 L5 15"
         fill="none"

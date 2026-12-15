@@ -443,8 +443,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 function PlusIcon() {
   return (
-    // Right to left, previous points right and next points left.
-    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
       <path
         d="M10 4 V16 M4 10 H16"
         fill="none"
@@ -458,8 +457,7 @@ function PlusIcon() {
 
 function MinusIcon() {
   return (
-    // Right to left, previous points right and next points left.
-    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
       <path
         d="M4 10 H16"
         fill="none"
@@ -473,8 +471,7 @@ function MinusIcon() {
 
 function ResetIcon() {
   return (
-    // Right to left, previous points right and next points left.
-    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
       <rect
         x="5"
         y="5"
@@ -491,8 +488,7 @@ function ResetIcon() {
 
 function CloseIcon() {
   return (
-    // Right to left, previous points right and next points left.
-    <svg viewBox="0 0 20 20" className="size-5 rtl:-scale-x-100" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
       <path
         d="M5 5 L15 15 M15 5 L5 15"
         fill="none"
