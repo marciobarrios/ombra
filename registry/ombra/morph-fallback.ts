@@ -102,7 +102,14 @@ export function sessionMorphEngine(
 let session = initialMorphFallback;
 const listeners = new Set<() => void>();
 
+/**
+ * Reports a morph's outcome. An automated browser (`navigator.webdriver`), such as an
+ * end-to-end test on a CI runner, is not judged: its frame times say nothing about the
+ * person's device, and a fallback there would change what the test sees.
+ */
 export function reportMorphFallback(action: MorphFallbackAction): void {
+  if (typeof navigator !== "undefined" && navigator.webdriver) return;
+
   const next = morphFallbackReducer(session, action);
 
   if (next === session) return;

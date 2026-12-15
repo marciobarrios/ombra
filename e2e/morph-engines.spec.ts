@@ -240,6 +240,9 @@ test.describe("morph engines", () => {
   }) => {
     // The browser skips every view transition before it animates, as some do under load.
     await page.addInitScript(() => {
+      // The fallback leaves automated browsers alone; this test stands in for a person's.
+      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+
       const start = Document.prototype.startViewTransition;
 
       if (!(start instanceof Function)) return;
