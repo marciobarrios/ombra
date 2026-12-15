@@ -294,8 +294,8 @@ test.describe("spike viewer", () => {
 
 // MAR-85: Ombra renders no inline styles, so it works under a strict style CSP. Runtime CSSOM
 // writes (transforms, `--ombra-pull-live`, WAAPI) are allowed by CSP and stay. Next.js needs
-// no nonce here: it links its CSS. The bento stands in for the masonry grid, whose per-tile
-// placement is still inline.
+// no nonce here: it links its CSS. The spike's default layout is the masonry grid, whose tiles
+// carry their placement in classes (MAR-593).
 test.describe("strict style CSP", () => {
   for (const engine of ["flip", "vt", "fade"] as const) {
     test(`opens, navigates, zooms, pulls and closes with ${engine} and no violation`, async ({
@@ -326,7 +326,7 @@ test.describe("strict style CSP", () => {
       );
 
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.goto(`/spike?engine=${engine}&layout=bento`);
+      await page.goto(`/spike?engine=${engine}`);
 
       const viewer = page.locator("[data-slot=ombra-viewer]");
 

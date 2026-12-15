@@ -92,22 +92,142 @@ export function masonryLayout(
 
 /**
  * Column counts of the default grid and the masonry: below 768px, and from 768px. Edit both
- * here and in `MASONRY_GRID` and `MASONRY_TILE`, which switch at the same width.
+ * here and in `MASONRY_GRID`, `NARROW_COLUMNS` and `WIDE_COLUMNS`, which switch at the same width.
  */
 export const MASONRY_COLUMNS = { narrow: 2, wide: 3 } as const;
+
+// Ombra renders no inline styles, so it works under a strict style CSP (MAR-85, MAR-593). A
+// tile's continuous numbers (its ratio, its top in the masonry) travel as classes instead: one
+// class per decimal digit sets a custom property to that digit, and a `calc()` weighs each
+// place and adds them up. They render on the server, so the layout is in place before
+// hydration, and a zero digit needs no class: every place falls back to 0.
+//
+// Tailwind writes CSS only for class names it finds spelled out in the source, comments
+// included, and the code below builds them, so every one it can build is listed here. Keep
+// the list in step with `PLACES` and the names; a unit spec checks it.
+//
+//   [--ombra-ratio-tens:1] [--ombra-ratio-tens:2] [--ombra-ratio-tens:3] [--ombra-ratio-tens:4] [--ombra-ratio-tens:5] [--ombra-ratio-tens:6] [--ombra-ratio-tens:7] [--ombra-ratio-tens:8] [--ombra-ratio-tens:9]
+//   [--ombra-ratio-ones:1] [--ombra-ratio-ones:2] [--ombra-ratio-ones:3] [--ombra-ratio-ones:4] [--ombra-ratio-ones:5] [--ombra-ratio-ones:6] [--ombra-ratio-ones:7] [--ombra-ratio-ones:8] [--ombra-ratio-ones:9]
+//   [--ombra-ratio-tenths:1] [--ombra-ratio-tenths:2] [--ombra-ratio-tenths:3] [--ombra-ratio-tenths:4] [--ombra-ratio-tenths:5] [--ombra-ratio-tenths:6] [--ombra-ratio-tenths:7] [--ombra-ratio-tenths:8] [--ombra-ratio-tenths:9]
+//   [--ombra-ratio-hundredths:1] [--ombra-ratio-hundredths:2] [--ombra-ratio-hundredths:3] [--ombra-ratio-hundredths:4] [--ombra-ratio-hundredths:5] [--ombra-ratio-hundredths:6] [--ombra-ratio-hundredths:7] [--ombra-ratio-hundredths:8] [--ombra-ratio-hundredths:9]
+//   [--ombra-ratio-thousandths:1] [--ombra-ratio-thousandths:2] [--ombra-ratio-thousandths:3] [--ombra-ratio-thousandths:4] [--ombra-ratio-thousandths:5] [--ombra-ratio-thousandths:6] [--ombra-ratio-thousandths:7] [--ombra-ratio-thousandths:8] [--ombra-ratio-thousandths:9]
+//   [--ombra-masonry-narrow-top-thousands:1] [--ombra-masonry-narrow-top-thousands:2] [--ombra-masonry-narrow-top-thousands:3] [--ombra-masonry-narrow-top-thousands:4] [--ombra-masonry-narrow-top-thousands:5] [--ombra-masonry-narrow-top-thousands:6] [--ombra-masonry-narrow-top-thousands:7] [--ombra-masonry-narrow-top-thousands:8] [--ombra-masonry-narrow-top-thousands:9]
+//   [--ombra-masonry-narrow-top-hundreds:1] [--ombra-masonry-narrow-top-hundreds:2] [--ombra-masonry-narrow-top-hundreds:3] [--ombra-masonry-narrow-top-hundreds:4] [--ombra-masonry-narrow-top-hundreds:5] [--ombra-masonry-narrow-top-hundreds:6] [--ombra-masonry-narrow-top-hundreds:7] [--ombra-masonry-narrow-top-hundreds:8] [--ombra-masonry-narrow-top-hundreds:9]
+//   [--ombra-masonry-narrow-top-tens:1] [--ombra-masonry-narrow-top-tens:2] [--ombra-masonry-narrow-top-tens:3] [--ombra-masonry-narrow-top-tens:4] [--ombra-masonry-narrow-top-tens:5] [--ombra-masonry-narrow-top-tens:6] [--ombra-masonry-narrow-top-tens:7] [--ombra-masonry-narrow-top-tens:8] [--ombra-masonry-narrow-top-tens:9]
+//   [--ombra-masonry-narrow-top-ones:1] [--ombra-masonry-narrow-top-ones:2] [--ombra-masonry-narrow-top-ones:3] [--ombra-masonry-narrow-top-ones:4] [--ombra-masonry-narrow-top-ones:5] [--ombra-masonry-narrow-top-ones:6] [--ombra-masonry-narrow-top-ones:7] [--ombra-masonry-narrow-top-ones:8] [--ombra-masonry-narrow-top-ones:9]
+//   [--ombra-masonry-narrow-top-tenths:1] [--ombra-masonry-narrow-top-tenths:2] [--ombra-masonry-narrow-top-tenths:3] [--ombra-masonry-narrow-top-tenths:4] [--ombra-masonry-narrow-top-tenths:5] [--ombra-masonry-narrow-top-tenths:6] [--ombra-masonry-narrow-top-tenths:7] [--ombra-masonry-narrow-top-tenths:8] [--ombra-masonry-narrow-top-tenths:9]
+//   [--ombra-masonry-narrow-top-hundredths:1] [--ombra-masonry-narrow-top-hundredths:2] [--ombra-masonry-narrow-top-hundredths:3] [--ombra-masonry-narrow-top-hundredths:4] [--ombra-masonry-narrow-top-hundredths:5] [--ombra-masonry-narrow-top-hundredths:6] [--ombra-masonry-narrow-top-hundredths:7] [--ombra-masonry-narrow-top-hundredths:8] [--ombra-masonry-narrow-top-hundredths:9]
+//   [--ombra-masonry-narrow-top-thousandths:1] [--ombra-masonry-narrow-top-thousandths:2] [--ombra-masonry-narrow-top-thousandths:3] [--ombra-masonry-narrow-top-thousandths:4] [--ombra-masonry-narrow-top-thousandths:5] [--ombra-masonry-narrow-top-thousandths:6] [--ombra-masonry-narrow-top-thousandths:7] [--ombra-masonry-narrow-top-thousandths:8] [--ombra-masonry-narrow-top-thousandths:9]
+//   [--ombra-masonry-wide-top-thousands:1] [--ombra-masonry-wide-top-thousands:2] [--ombra-masonry-wide-top-thousands:3] [--ombra-masonry-wide-top-thousands:4] [--ombra-masonry-wide-top-thousands:5] [--ombra-masonry-wide-top-thousands:6] [--ombra-masonry-wide-top-thousands:7] [--ombra-masonry-wide-top-thousands:8] [--ombra-masonry-wide-top-thousands:9]
+//   [--ombra-masonry-wide-top-hundreds:1] [--ombra-masonry-wide-top-hundreds:2] [--ombra-masonry-wide-top-hundreds:3] [--ombra-masonry-wide-top-hundreds:4] [--ombra-masonry-wide-top-hundreds:5] [--ombra-masonry-wide-top-hundreds:6] [--ombra-masonry-wide-top-hundreds:7] [--ombra-masonry-wide-top-hundreds:8] [--ombra-masonry-wide-top-hundreds:9]
+//   [--ombra-masonry-wide-top-tens:1] [--ombra-masonry-wide-top-tens:2] [--ombra-masonry-wide-top-tens:3] [--ombra-masonry-wide-top-tens:4] [--ombra-masonry-wide-top-tens:5] [--ombra-masonry-wide-top-tens:6] [--ombra-masonry-wide-top-tens:7] [--ombra-masonry-wide-top-tens:8] [--ombra-masonry-wide-top-tens:9]
+//   [--ombra-masonry-wide-top-ones:1] [--ombra-masonry-wide-top-ones:2] [--ombra-masonry-wide-top-ones:3] [--ombra-masonry-wide-top-ones:4] [--ombra-masonry-wide-top-ones:5] [--ombra-masonry-wide-top-ones:6] [--ombra-masonry-wide-top-ones:7] [--ombra-masonry-wide-top-ones:8] [--ombra-masonry-wide-top-ones:9]
+//   [--ombra-masonry-wide-top-tenths:1] [--ombra-masonry-wide-top-tenths:2] [--ombra-masonry-wide-top-tenths:3] [--ombra-masonry-wide-top-tenths:4] [--ombra-masonry-wide-top-tenths:5] [--ombra-masonry-wide-top-tenths:6] [--ombra-masonry-wide-top-tenths:7] [--ombra-masonry-wide-top-tenths:8] [--ombra-masonry-wide-top-tenths:9]
+//   [--ombra-masonry-wide-top-hundredths:1] [--ombra-masonry-wide-top-hundredths:2] [--ombra-masonry-wide-top-hundredths:3] [--ombra-masonry-wide-top-hundredths:4] [--ombra-masonry-wide-top-hundredths:5] [--ombra-masonry-wide-top-hundredths:6] [--ombra-masonry-wide-top-hundredths:7] [--ombra-masonry-wide-top-hundredths:8] [--ombra-masonry-wide-top-hundredths:9]
+//   [--ombra-masonry-wide-top-thousandths:1] [--ombra-masonry-wide-top-thousandths:2] [--ombra-masonry-wide-top-thousandths:3] [--ombra-masonry-wide-top-thousandths:4] [--ombra-masonry-wide-top-thousandths:5] [--ombra-masonry-wide-top-thousandths:6] [--ombra-masonry-wide-top-thousandths:7] [--ombra-masonry-wide-top-thousandths:8] [--ombra-masonry-wide-top-thousandths:9]
+
+/** Decimal places, most significant first, worth 1,000 down to 0.001. */
+const PLACES = [
+  "thousands",
+  "hundreds",
+  "tens",
+  "ones",
+  "tenths",
+  "hundredths",
+  "thousandths",
+] as const;
+
+/**
+ * Classes that spell `value` to three decimals as the digits `--<name>-<place>`, in the last
+ * `places` of `PLACES`. The value is clamped to what those places hold, and to at least `least`
+ * thousandths.
+ */
+function digitClasses(value: number, name: string, places: number, least = 0): string[] {
+  const scaled = Math.round((Number.isFinite(value) ? value : 0) * 1000);
+  let rest = Math.min(Math.max(scaled, least), 10 ** places - 1);
+  const classes: string[] = [];
+
+  for (let place = PLACES.length - 1; rest > 0; place -= 1) {
+    const digit = rest % 10;
+
+    rest = (rest - digit) / 10;
+
+    if (digit > 0) classes.push(`[--${name}-${PLACES[place]}:${digit}]`);
+  }
+
+  return classes;
+}
+
+/** Adds the ratio's digits, tens to thousandths, up into `--ombra-ratio` and the `aspect-ratio`. */
+const RATIO =
+  "aspect-(--ombra-ratio) [--ombra-ratio:calc(var(--ombra-ratio-tens,0)*10_+_var(--ombra-ratio-ones,0)*1_+_var(--ombra-ratio-tenths,0)*0.1_+_var(--ombra-ratio-hundredths,0)*0.01_+_var(--ombra-ratio-thousandths,0)*0.001)]";
+
+/** A width over height as `ratioClasses` renders it: to three decimals, 0.001 to 99.999. */
+function shownRatio(ratio: number): number {
+  const scaled = Math.round((Number.isFinite(ratio) ? ratio : 0) * 1000);
+
+  return Math.min(Math.max(scaled, 1), 99_999) / 1000;
+}
+
+/**
+ * Classes that give a tile the width-over-height `ratio`, up to 99.999, as `--ombra-ratio` and
+ * its `aspect-ratio`, to three decimals.
+ */
+export function ratioClasses(ratio: number): string {
+  return [RATIO, ...digitClasses(ratio, "ombra-ratio", 5, 1)].join(" ");
+}
+
+/** A tile's column below 768px, and from 768px. */
+const NARROW_COLUMNS = ["col-start-1", "col-start-2"] as const;
+const WIDE_COLUMNS = ["md:col-start-1", "md:col-start-2", "md:col-start-3"] as const;
 
 /**
  * Classes of a masonry grid. Every tile sits in the first row of its column and is pushed down
  * by a top margin: the height of the tiles above it plus their gaps. A percentage margin
  * resolves against the column's width, so `top * 100%` is that height at any width, and the
  * grid grows to the longest column by itself. The column gap is the same share of a column,
- * written as a share of the grid's width. Plain CSS, no measuring: it renders on the server
- * and reflows with the page, so a close lands on a tile wherever it moved.
+ * written as a share of the grid's width; `--ombra-masonry-gap` is `MASONRY_GAP`. Plain CSS,
+ * no measuring: it renders on the server and reflows with the page, so a close lands on a tile
+ * wherever it moved.
  */
 export const MASONRY_GRID =
-  "grid grid-cols-2 items-start gap-x-[calc(100%*var(--ombra-masonry-gap)/(2+var(--ombra-masonry-gap)))] md:grid-cols-3 md:gap-x-[calc(100%*var(--ombra-masonry-gap)/(3+2*var(--ombra-masonry-gap)))]";
+  "grid grid-cols-2 items-start [--ombra-masonry-gap:0.04] gap-x-[calc(100%*var(--ombra-masonry-gap)/(2+var(--ombra-masonry-gap)))] md:grid-cols-3 md:gap-x-[calc(100%*var(--ombra-masonry-gap)/(3+2*var(--ombra-masonry-gap)))]";
 
-/** Classes of a masonry tile, placed by the custom properties `masonryStyles` gives it. */
+/** Classes every masonry tile shares: its top margin, from its top's digits at each width. */
+const MASONRY_TOP =
+  "row-start-1 mt-[calc(var(--ombra-masonry-top)*100%)] [--ombra-masonry-top:calc(var(--ombra-masonry-narrow-top-thousands,0)*1000_+_var(--ombra-masonry-narrow-top-hundreds,0)*100_+_var(--ombra-masonry-narrow-top-tens,0)*10_+_var(--ombra-masonry-narrow-top-ones,0)*1_+_var(--ombra-masonry-narrow-top-tenths,0)*0.1_+_var(--ombra-masonry-narrow-top-hundredths,0)*0.01_+_var(--ombra-masonry-narrow-top-thousandths,0)*0.001)] md:[--ombra-masonry-top:calc(var(--ombra-masonry-wide-top-thousands,0)*1000_+_var(--ombra-masonry-wide-top-hundreds,0)*100_+_var(--ombra-masonry-wide-top-tens,0)*10_+_var(--ombra-masonry-wide-top-ones,0)*1_+_var(--ombra-masonry-wide-top-tenths,0)*0.1_+_var(--ombra-masonry-wide-top-hundredths,0)*0.01_+_var(--ombra-masonry-wide-top-thousandths,0)*0.001)]";
+
+/**
+ * Classes for a masonry of tiles with the given width-over-height ratios: each tile's ratio,
+ * and its column and top, up to 9,999.999 column widths, at both widths, in item order.
+ */
+export function masonryClasses(ratios: readonly number[]): string[] {
+  // Place the tiles by the ratios their classes render, so a tall tile's rounding never
+  // pushes it into the tile below.
+  const shown = ratios.map(shownRatio);
+  const narrow = masonryLayout(shown, MASONRY_COLUMNS.narrow);
+  const wide = masonryLayout(shown, MASONRY_COLUMNS.wide);
+
+  return shown.map((ratio, index) =>
+    [
+      MASONRY_TOP,
+      NARROW_COLUMNS[narrow[index]!.column - 1],
+      WIDE_COLUMNS[wide[index]!.column - 1],
+      ratioClasses(ratio),
+      ...digitClasses(narrow[index]!.top, "ombra-masonry-narrow-top", 7),
+      ...digitClasses(wide[index]!.top, "ombra-masonry-wide-top", 7),
+    ].join(" "),
+  );
+}
+
+// The inline-style placement an `ombra-gallery.tsx` from before MAR-593 imports. `ombra-bento`
+// and `ombra-mosaic` ship their own copy of this file, so adding either to a project whose
+// gallery is older replaces this file under it. Keep these until such galleries are rare.
+
+/**
+ * @deprecated Use `masonryClasses`. Classes of a masonry tile, placed by the custom properties
+ * `masonryStyles` gives it.
+ */
 export const MASONRY_TILE =
   "col-(--ombra-masonry-column) row-start-1 mt-[calc(var(--ombra-masonry-top)*100%)] [--ombra-masonry-column:var(--ombra-masonry-narrow-column)] [--ombra-masonry-top:var(--ombra-masonry-narrow-top)] md:[--ombra-masonry-column:var(--ombra-masonry-wide-column)] md:[--ombra-masonry-top:var(--ombra-masonry-wide-top)]";
 
@@ -123,8 +243,9 @@ export type MasonryStyles = {
 };
 
 /**
- * Inline styles for a masonry of tiles with the given width-over-height ratios: the grid's
- * gap, and each tile's ratio and its column and top at both widths.
+ * @deprecated Use `masonryClasses`, which a strict style CSP keeps. Inline styles for a masonry
+ * of tiles with the given width-over-height ratios: the grid's gap, and each tile's ratio and
+ * its column and top at both widths.
  */
 export function masonryStyles(ratios: readonly number[]): MasonryStyles {
   const narrow = masonryLayout(ratios, MASONRY_COLUMNS.narrow);
