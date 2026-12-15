@@ -616,6 +616,8 @@ export function useOmbraViewer() {
       if (tokenRef.current === token) {
         samplerRef.current?.stop();
         samplerRef.current = null;
+        stopHiddenWatchRef.current?.();
+        stopHiddenWatchRef.current = null;
       }
     };
 
