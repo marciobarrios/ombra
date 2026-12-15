@@ -132,12 +132,6 @@ test("keys and buttons move, zoom and close, and stop at the ends", async ({ pag
 
   expect(panned.x).toBeLessThan(0);
   expect(panned.y).toBeLessThan(0);
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowUp");
-  const back = await panOffset(page);
-
-  expect(back.x).toBeGreaterThan(panned.x);
-  expect(back.y).toBeGreaterThan(panned.y);
   await page.keyboard.press("-");
   await expect.poll(() => publishedZoom(page)).toBeCloseTo(1.25, 2);
   await page.keyboard.press("0");

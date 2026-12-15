@@ -741,22 +741,23 @@ export function useZoom(
   /**
    * Moves the view over a zoomed photo by this many screen pixels, as a scroll would: a
    * positive `dx` shows more of the right side. It stops at the photo's edges, as a drag
-   * pan does, without handing off to the next photo. Does nothing at the fitted size.
+   * pan does, without handing off to the next photo. Does nothing at the fitted size or
+   * while a zoom animates, which owns the pose and the zoomed state until it ends.
    */
   const panBy = useCallback(
     (dx: number, dy: number) => {
       const layer = layerRef.current;
 
-      if (!layer || !enabledRef.current || handoffHome.current !== null) return;
-
-      stopSpring();
+      if (!layer || !enabledRef.current || handoffHome.current !== null || zoomAnim.current) {
+        return;
+      }
 
       if (pose.current.scale <= 1.02) return;
 
       measure(layer);
       apply({ scale: pose.current.scale, x: pose.current.x - dx, y: pose.current.y - dy }, false);
     },
-    [apply, layerRef, measure, stopSpring],
+    [apply, layerRef, measure],
   );
 
   useEffect(() => {
