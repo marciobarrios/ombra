@@ -211,6 +211,16 @@ test.describe("OmbraZoom", () => {
     await expect(image).toHaveAttribute("sizes", `${first.width}px`);
   });
 
+  // MAR-597: a pinch released below the threshold closes, as iOS Photos does.
+  test("a pinch below fit closes the viewer and returns focus to the thumbnail", async ({
+    page,
+  }) => {
+    await openBench(page, "all");
+    await pinch(activeMedia(page), [110, 95, 80, 65, 50, 35, 20]);
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("button", { name: first.alt, exact: true })).toBeFocused();
+  });
+
   test("slides without OmbraZoom still pull to dismiss", async ({ page }) => {
     await openBench(page, "off");
     await pinch(activeMedia(page));

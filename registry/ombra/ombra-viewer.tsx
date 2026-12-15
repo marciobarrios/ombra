@@ -80,7 +80,7 @@ import { usePull } from "./use-pull";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 import { useZoom } from "./use-zoom";
-import type { ZoomLimit } from "./use-zoom";
+import type { PinchOut, ZoomLimit } from "./use-zoom";
 
 // The end of a close is a sliver of spring overshoot, moving too little to see. It
 // would keep the page locked and read a swipe as a reversal, so a close ends here.
@@ -147,6 +147,27 @@ function releaseVelocity(pixelsPerSecond: number, from: Box, to: Box): number {
 
 function opacityOf(element: HTMLElement | null): number {
   return element ? Number.parseFloat(getComputedStyle(element).opacity) : 0;
+}
+
+/**
+ * How much of the backdrop a full pull or a full shrink fades, as the `ombra` item's CSS
+ * does for the pull.
+ */
+const SCRIM_FADE = 0.7;
+
+/**
+ * Where a photo shows when a close starts. A pinch that shrank it below its fitted size left
+ * it there, so the close leaves from the media's box on screen. Otherwise, where it rests.
+ */
+function shownBox(media: OmbraMediaSource, frame: HTMLElement): Box {
+  const zoom = media.element.closest<HTMLElement>("[data-slot=ombra-zoom]");
+  const transform = zoom && frame.contains(zoom) ? getComputedStyle(zoom).transform : "none";
+
+  if (transform !== "none" && new DOMMatrixReadOnly(transform).a < 0.999) {
+    return boxFromRect(media.element.getBoundingClientRect());
+  }
+
+  return restingBox(media, frame);
 }
 
 /**
@@ -402,6 +423,43 @@ export function useOmbraViewer() {
     rootRef.current.slides()?.settle();
   };
 
+  // A pinch below the photo's fitted size fades the backdrop as a pull does, and closes the
+  // viewer when the fingers lift past the threshold.
+  const pinchOut: PinchOut = {
+    move: (progress) => {
+      const backdrop = backdropRef.current;
+
+      // Reduced motion keeps the scrim still, as the pull does.
+      if (!backdrop || reducedRef.current) return;
+
+      backdropAnimationRef.current?.cancel();
+      backdropAnimationRef.current = null;
+      // Back at fit, the pull's CSS owns the scrim again.
+      backdrop.style.opacity = progress > 0 ? String(1 - progress * SCRIM_FADE) : "";
+    },
+    close: () => {
+      rootRef.current.requestClose();
+
+      // A controlled parent may refuse the close. Put the photo and the scrim back rather
+      // than leave them where the fingers let go.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (vtClosingRef.current || phaseRef.current !== "open") return;
+
+          zoomRef.current.home();
+          fadeBackdrop(
+            opacityOf(backdropRef.current),
+            1,
+            motionDuration(320, slowRef.current, reducedRef.current),
+          );
+        });
+      });
+    },
+    back: (duration) => {
+      fadeBackdrop(opacityOf(backdropRef.current), 1, duration);
+    },
+  };
+
   const zoom = useZoom(
     trackRef,
     layerRef,
@@ -414,6 +472,7 @@ export function useOmbraViewer() {
     pullGestureRef,
     restedRef,
     limitRef,
+    pinchOut,
   );
 
   // Before the morph layout effects, so FLIP measures the viewer where it is shown.
@@ -842,7 +901,8 @@ export function useOmbraViewer() {
 
       const slide = frameAt(itemIndex);
 
-      const pulledBox = slide ? restingBox(item, slide) : null;
+      // Where the pull or a pinch below fit left the photo.
+      const pulledBox = slide ? shownBox(item, slide) : null;
 
       document.documentElement.style.setProperty("--ombra-pull-live", "0");
 
@@ -884,7 +944,7 @@ export function useOmbraViewer() {
 
       if (flight) {
         from = flight.hold();
-      } else if (pulledBox && Math.abs(pull) > 0.02) {
+      } else if (pulledBox && boxDistance(pulledBox, home) > 0.5) {
         from = poseBetween(pulledBox, home, { inline: 0, block: 0 });
       }
 
