@@ -80,6 +80,12 @@ const rootProps = [
     note: "How the photo travels between the thumbnail and the viewer. A browser without View Transitions runs FLIP for vt, and reduced motion always fades.",
   },
   {
+    name: "morphFallback",
+    type: '"auto" | "off"',
+    default: '"auto"',
+    note: "With auto, a device that cannot keep up gets a cheaper morph for the rest of the page's session: a view transition the browser skips, or one of the first two morphs dropping frames, steps vt down to flip and flip down to fade. off always runs morph, for a forced mode.",
+  },
+  {
     name: "open",
     type: "boolean",
     note: "Controlled open state. A closing viewer already counts as closed.",
@@ -536,7 +542,7 @@ export const apiGroups: readonly ApiGroup[] = [
           },
           {
             name: "data-engine",
-            note: "The requested morph, `flip`, `vt` or `fade`, or `fade` under reduced motion. A browser without View Transitions still reports `vt` while it runs FLIP.",
+            note: "The requested morph, `flip`, `vt` or `fade`, or the cheaper one `morphFallback` stepped down to, or `fade` under reduced motion. A browser without View Transitions still reports `vt` while it runs FLIP.",
           },
           {
             name: "data-chrome",

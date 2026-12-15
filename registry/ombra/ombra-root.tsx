@@ -14,6 +14,7 @@ import {
   neighbourAfterRemoval,
 } from "./gallery-state";
 import type { GalleryAction, GalleryState, Phase } from "./gallery-state";
+import type { OmbraMorphFallback } from "./morph-fallback";
 import type { MorphEngine } from "./types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -45,6 +46,12 @@ export type OmbraRootProps = {
    * browser without View Transitions runs FLIP for `vt`, and reduced motion always fades.
    */
   morph?: MorphEngine;
+  /**
+   * `auto` (the default) steps down to a cheaper morph for the rest of the page's session
+   * when the browser skips a view transition, or when one of the first two morphs drops
+   * frames: `vt` to `flip`, `flip` to `fade`. `off` always runs `morph`.
+   */
+  morphFallback?: OmbraMorphFallback;
   /** Controlled open state. A closing viewer already counts as closed. */
   open?: boolean;
   defaultOpen?: boolean;
@@ -136,6 +143,8 @@ export type OmbraRootContextValue = {
   state: GalleryState;
   /** The morph the viewer runs, before reduced motion has its say. */
   morph: MorphEngine;
+  /** Whether the viewer may fall back to a cheaper morph on a device that cannot keep up. */
+  morphFallback: OmbraMorphFallback;
   send: (action: GalleryAction) => void;
   /** Asks to open on `itemId`. False when it is not registered, or the driver could not start. */
   requestOpen: (itemId: string, intent?: OmbraOpenIntent) => boolean;
@@ -310,6 +319,7 @@ export function OmbraRoot({
   children,
   itemIds,
   morph = "flip",
+  morphFallback = "auto",
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -835,6 +845,7 @@ export function OmbraRoot({
     () => ({
       state: activeId === state.activeId ? state : { ...state, activeId },
       morph,
+      morphFallback,
       send,
       requestOpen,
       requestClose,
@@ -866,6 +877,7 @@ export function OmbraRoot({
       state,
       activeId,
       morph,
+      morphFallback,
       send,
       requestOpen,
       requestClose,

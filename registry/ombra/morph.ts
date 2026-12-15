@@ -657,11 +657,26 @@ export function viewTransitionRemaining(): number {
 
 let runningTransition: ViewTransition | null = null;
 
+// Transitions the viewer ended itself, so their skip says nothing about the browser.
+const ownSkips = new WeakSet<ViewTransition>();
+
+/** Ends a view transition on the viewer's behalf, which `onSkipped` does not report. */
+export function skipViewTransition(transition: ViewTransition | null | undefined): void {
+  if (!transition) return;
+
+  ownSkips.add(transition);
+  transition.skipTransition();
+}
+
 /**
  * Starts a view transition with one named group. Other names on the page are cleared
  * until it ends, so nothing else flies. Without the API the update runs on its own.
+ * `onSkipped` hears when the browser skips it before it animates, unless the viewer did.
  */
-export function runViewTransition(update: () => void): ViewTransition | null {
+export function runViewTransition(
+  update: () => void,
+  onSkipped?: () => void,
+): ViewTransition | null {
   if (!supportsViewTransitions()) {
     update();
 
@@ -672,9 +687,15 @@ export function runViewTransition(update: () => void): ViewTransition | null {
 
   root.setAttribute(MORPHING_ATTRIBUTE, "");
 
+  // A new transition skips the running one, which is the viewer's own doing.
+  if (runningTransition) ownSkips.add(runningTransition);
+
   const transition = document.startViewTransition(update);
 
   runningTransition = transition;
+  transition.ready.catch(() => {
+    if (!ownSkips.has(transition)) onSkipped?.();
+  });
 
   // A transition skipped for a new one settles after the new one starts.
   const release = () => {

@@ -204,6 +204,11 @@
           "target": "components/ombra/morph.ts"
         },
         {
+          "path": "registry/ombra/morph-fallback.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/morph-fallback.ts"
+        },
+        {
           "path": "registry/ombra/spring.ts",
           "type": "registry:lib",
           "target": "components/ombra/spring.ts"

@@ -47,6 +47,7 @@ export function SpikeApp({
   unsized,
   tilt,
   bento,
+  fallback,
 }: {
   initialEngine: MorphEngine;
   initialSlow: boolean;
@@ -62,6 +63,11 @@ export function SpikeApp({
   tilt: boolean;
   /** `?layout=bento` lays the triggers out as a bento instead of the default masonry grid. */
   bento: boolean;
+  /**
+   * `?fallback=auto` lets the viewer step down to a cheaper morph on a slow device. Off by
+   * default, so the engine in the address bar is the one that runs and the benchmark compares it.
+   */
+  fallback: boolean;
 }) {
   const [{ engine, slow, spring }, dispatch] = useReducer(settingsReducer, {
     engine: initialEngine,
@@ -154,7 +160,7 @@ export function SpikeApp({
           }}
         >
           <div className={tilt ? TILTED : undefined}>
-            <OmbraGallery items={items} morph={engine}>
+            <OmbraGallery items={items} morph={engine} morphFallback={fallback ? "auto" : "off"}>
               {bento ? <OmbraBento /> : null}
             </OmbraGallery>
           </div>
