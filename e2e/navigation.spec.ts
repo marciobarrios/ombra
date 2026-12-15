@@ -353,7 +353,6 @@ test.describe("spike navigation", () => {
 
     // Each frame of the jump: slides on screen with no image, and the most images in the track.
     const sample = track.evaluate((node) => {
-      const slides = node.querySelectorAll<HTMLElement>("[data-slot=ombra-slide]");
       let missing = 0;
       let images = 0;
 
@@ -361,17 +360,23 @@ test.describe("spike navigation", () => {
         const frame = () => {
           const view = node.getBoundingClientRect();
 
-          for (const slide of slides) {
-            const box = slide.getBoundingClientRect();
+          // Slides mount and unmount as the track moves (MAR-580), so each frame reads them anew.
+          // A spacer on screen is a slide that did not render in time.
+          const parts = node.querySelectorAll<HTMLElement>(
+            "[data-slot=ombra-slide], [data-slot=ombra-slide-spacer]",
+          );
 
-            if (box.right > view.left && box.left < view.right && !slide.querySelector("img")) {
+          for (const part of parts) {
+            const box = part.getBoundingClientRect();
+
+            if (box.right > view.left && box.left < view.right && !part.querySelector("img")) {
               missing += 1;
             }
           }
 
           images = Math.max(images, node.querySelectorAll("img").length);
 
-          if (slides[slides.length - 1]!.dataset.active === "true" && node.dataset.settled) {
+          if (parts[parts.length - 1]?.dataset.active === "true" && node.dataset.settled) {
             done({ missing, images });
 
             return;
