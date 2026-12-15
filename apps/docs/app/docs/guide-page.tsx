@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { demoSource, exampleSource, guideMarkdownPath, guidePath } from "../../lib/guides";
-import type { FileBlock, Guide, GuideBlock } from "../../lib/guides";
+import type { FileBlock, Guide, GuideBlock, GuideSection } from "../../lib/guides";
 import { ApiPartView } from "./api-part";
 import { CodeBlock, CodePre, HighlightedCode, panelClassName, panelHeaderClassName } from "./code";
 import { CodeTabs } from "./code-tabs";
@@ -10,6 +10,7 @@ import { DocsArticle } from "./docs-article";
 import { Inline } from "./inline";
 import { ItemInstall } from "./item-install";
 import { PageActions } from "./page-actions";
+import { PromptPanel } from "./prompt-panel";
 
 /** An example file's name and text. TSX highlighting covers plain TypeScript too. */
 function fileCode(block: FileBlock) {
@@ -51,6 +52,14 @@ function Block({ block }: { block: GuideBlock }) {
       return <CodeBlock {...fileCode(block)} />;
     case "install":
       return <ItemInstall item={block.item} />;
+    case "prompt":
+      return (
+        <PromptPanel
+          prompt={block.prompt}
+          className={panelClassName}
+          headerClassName={panelHeaderClassName}
+        />
+      );
     case "api":
       return <ApiPartView part={block.part} />;
     case "code":
@@ -90,20 +99,50 @@ function Demo({ blocks, demo }: { blocks: readonly FileBlock[]; demo: ReactNode 
   );
 }
 
-/** A guide: title, description, an optional live demo, then its sections. */
-export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
+function Section({ section, className = "mt-14" }: { section: GuideSection; className?: string }) {
+  return (
+    <section aria-labelledby={section.id} className={className}>
+      <h2 id={section.id} className="font-display scroll-mt-8 text-2xl">
+        {section.title}
+      </h2>
+      <div className="mt-5 flex flex-col gap-5">
+        {section.blocks.map((block, index) => (
+          <Block key={index} block={block} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A guide: title, description, an optional live demo, then its sections. A `lead` section, such
+ * as the Quick start's agent prompts, comes before the demo.
+ */
+export function GuidePage({
+  guide,
+  demo,
+  lead,
+}: {
+  guide: Guide;
+  demo?: ReactNode;
+  /** The id of a section shown above the demo. */
+  lead?: string;
+}) {
   const source = demo ? demoSource(guide) : undefined;
 
   const sections = source
     ? guide.sections.filter((section) => section.id !== "source")
     : guide.sections;
 
+  const leading = sections.find((section) => section.id === lead);
+
   return (
     <DocsArticle path={guidePath(guide)} title={guide.title} toc={sections}>
       <p className="mt-6 text-lg leading-8 text-foreground/80">{guide.description}</p>
       <PageActions markdown={guideMarkdownPath(guide)} />
+      {leading ? <Section section={leading} className="mt-10" /> : null}
       {demo ? (
-        <section aria-labelledby="demo" className="mt-10">
+        <section aria-labelledby="demo" className={leading ? "mt-14" : "mt-10"}>
           <h2 id="demo" className="sr-only">
             Demo
           </h2>
@@ -117,18 +156,11 @@ export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
           ) : null}
         </section>
       ) : null}
-      {sections.map((section) => (
-        <section key={section.id} aria-labelledby={section.id} className="mt-14">
-          <h2 id={section.id} className="font-display scroll-mt-8 text-2xl">
-            {section.title}
-          </h2>
-          <div className="mt-5 flex flex-col gap-5">
-            {section.blocks.map((block, index) => (
-              <Block key={index} block={block} />
-            ))}
-          </div>
-        </section>
-      ))}
+      {sections
+        .filter((section) => section !== leading)
+        .map((section) => (
+          <Section key={section.id} section={section} />
+        ))}
     </DocsArticle>
   );
 }

@@ -414,6 +414,36 @@ test.describe("agent docs", () => {
     });
   }
 
+  test("the quick start leads with prompts for a coding agent", async ({ page, browserName }) => {
+    await page.goto("/docs/quick-start");
+
+    const setup = page.getByRole("region", { name: "Setup prompt" });
+    const prompts = page.locator("[data-agent-prompt]");
+
+    // The prompts come before the demo and the steps by hand.
+    await expect(page.locator("main section h2").first()).toHaveText("With your agent");
+    await expect(prompts).toHaveCount(2);
+    await expect(setup.getByRole("tab", { name: "React" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await pageOverflows(page)).toBe(false);
+
+    const texts = await prompts.evaluateAll((nodes) => nodes.map((node) => node.textContent));
+    const markdown = await (await page.request.get("/docs/quick-start.md")).text();
+
+    expect(texts[0]).toContain(`pnpm dlx shadcn add ${origin}/r/ombra.json`);
+
+    for (const text of texts) expect(markdown).toContain(`\`\`\`text\n${text}\n\`\`\``);
+
+    if (browserName !== "chromium") return;
+
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await setup.getByRole("button", { name: "Copy prompt" }).click();
+    await expect(setup.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(texts[0]);
+  });
+
   test("the install tabs copy the selected package manager's command", async ({
     page,
     browserName,
