@@ -226,6 +226,11 @@ export const galleryItemFields = [
     type: "readonly OmbraVideoSource[]",
     note: "Makes the item a video: each `{ src, type }` becomes a `<source>`, and the browser plays the first it supports. The image fields are then the poster, which the tile shows with a play badge and the morph flies. The slide has no zoom, and the video plays once the viewer has opened.",
   },
+  {
+    name: "duration",
+    type: "number",
+    note: "A video's length in seconds. The tile shows it in a corner, as `0:07`, and adds the same text to its name. Left out, the tile shows none: the grid never loads a video to measure it.",
+  },
 ] as const satisfies readonly SurfaceNote[];
 
 /** Parameters of `resolveMorphEngine`, in order. `examples/ombra-morph.tsx` is a call that typechecks. */
@@ -758,7 +763,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-video.tsx",
         summary:
-          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls, so a drag that starts on it neither swipes nor pulls. Leave it out of `OmbraZoom`.",
+          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls, so a drag that starts on it neither swipes nor pulls. Leave it out of `OmbraZoom`. Its `preload` hint is `auto` on the active slide, `metadata` on a neighbour and `none` further away, or past the neighbours on a connection that saves data; how much it fetches is up to the browser.",
         renders:
           "A `<video controls playsinline>` over its media. Pass `<source>` elements as children. Throws outside an `OmbraSlide`.",
         slot: "ombra-video",
@@ -1065,7 +1070,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-gallery.tsx",
         summary:
-          "One gallery trigger: an `OmbraTrigger` button holding the item's cover-cropped thumbnail, named by its `alt`. A video item's tile adds a play badge, shown on hover and focus, or always on touch, and is named `Play video:` and its `alt`. Layouts are built from it.",
+          "One gallery trigger: an `OmbraTrigger` button holding the item's cover-cropped thumbnail, named by its `alt`. A video item's tile adds a play badge, shown on hover and focus, or always on touch, and the item's `duration` in a corner when it has one. It is named `Play video:`, its `alt`, and that duration; an `aria-label` you pass replaces the first two, and the duration is still added. Layouts are built from it.",
         renders:
           'The `OmbraTrigger` button (`data-slot="ombra-trigger"`) with an `<img>` and its children.',
         tables: [

@@ -31,6 +31,7 @@ import { OmbraMedia, OmbraSlide, OmbraSlides } from "./ombra-slides";
 import { OmbraTrigger } from "./ombra-trigger";
 import type { OmbraTriggerProps } from "./ombra-trigger";
 import { OmbraVideo } from "./ombra-video";
+import { formatDuration } from "./video-playback";
 import { OmbraZoom, OmbraZoomIn, OmbraZoomOut, OmbraZoomReset } from "./ombra-zoom";
 import type { OmbraGalleryItem } from "./types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -119,17 +120,24 @@ export type OmbraGalleryTileProps = Omit<OmbraTriggerProps, "itemId" | "classNam
 
 /**
  * One trigger: a button holding the item's cover-cropped thumbnail, named by its `alt`. A video
- * item's tile adds a play badge and says it plays the video.
+ * item's tile adds a play badge, and its `duration` in a corner when it has one, and says it
+ * plays the video and, with the same text, for how long.
  */
 export function OmbraGalleryTile({
   item,
   sizes = "(min-width: 768px) 30vw, 50vw",
   className,
   children,
+  "aria-label": label,
   ...props
 }: OmbraGalleryTileProps) {
   // A video's poster and badge share a box, so the morph hides both while it flies.
   const posterRef = useRef<HTMLSpanElement | null>(null);
+  const clock = item.video && item.duration !== undefined ? formatDuration(item.duration) : null;
+  const base = label ?? (item.video ? `Play video: ${item.alt}` : undefined);
+  // The visible duration is part of the name, even a caller's, so a voice command that reads
+  // it still works.
+  const name = clock && base ? `${base}, ${clock}` : base;
 
   const thumbnail = (
     <img
@@ -145,8 +153,8 @@ export function OmbraGalleryTile({
 
   return (
     <OmbraTrigger
-      aria-label={item.video ? `Play video: ${item.alt}` : undefined}
       {...props}
+      aria-label={name}
       mediaRef={props.mediaRef ?? (item.video ? posterRef : undefined)}
       itemId={item.id}
       className={cn(
@@ -158,6 +166,14 @@ export function OmbraGalleryTile({
         <span ref={posterRef} className="block h-full w-full rounded-[inherit]">
           {thumbnail}
           <PlayBadge />
+          {clock && (
+            <span
+              data-slot="ombra-video-duration"
+              className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-[4px] bg-black/60 px-1.5 py-0.5 font-mono text-[11px] leading-none font-medium text-white tabular-nums backdrop-blur-sm"
+            >
+              {clock}
+            </span>
+          )}
         </span>
       ) : (
         thumbnail
@@ -191,6 +207,27 @@ function PlayBadge() {
           />
         </svg>
       </span>
+    </span>
+  );
+}
+
+/** A small play mark in a strip thumbnail's corner, so a video reads as one at a glance. */
+function VideoMarker() {
+  return (
+    <span
+      data-slot="ombra-video-marker"
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-black/60 text-white"
+    >
+      <svg viewBox="0 0 24 24" className="size-2.5" aria-hidden="true">
+        <path
+          d="M8 6 L18 12 L8 18 Z"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      </svg>
     </span>
   );
 }
@@ -405,13 +442,19 @@ function GalleryParts({
                     className="[@media(max-height:30rem)]:hidden"
                   >
                     {items.map((item) => (
-                      <OmbraThumbnail key={item.id} itemId={item.id} aria-label={item.alt}>
+                      <OmbraThumbnail
+                        key={item.id}
+                        itemId={item.id}
+                        aria-label={item.video ? `Video: ${item.alt}` : item.alt}
+                        className="relative"
+                      >
                         {/* The grid's source, so the strip costs no extra request. */}
                         <img
                           src={item.thumbSrc}
                           alt=""
                           className="h-full w-full rounded-[6px] object-cover outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10"
                         />
+                        {item.video && <VideoMarker />}
                       </OmbraThumbnail>
                     ))}
                   </OmbraThumbnails>

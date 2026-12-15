@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  formatDuration,
   initialVideoState,
   retriesMuted,
   videoPlayback,
@@ -32,5 +33,15 @@ test.describe("video playback", () => {
     expect(videoReducer(shown, { type: "slide-opened" })).toBe(shown);
     expect(videoReducer(initialVideoState, { type: "slide-opened" })).toEqual({ shown: true });
     expect(videoReducer(initialVideoState, { type: "playback-refused" })).toEqual({ shown: true });
+  });
+
+  // MAR-78: the tile shows a video's length as a clock.
+  test("formats a duration as a clock", () => {
+    expect(formatDuration(7)).toBe("0:07");
+    expect(formatDuration(9.4)).toBe("0:09");
+    expect(formatDuration(750)).toBe("12:30");
+    expect(formatDuration(3723)).toBe("1:02:03");
+    expect(formatDuration(-1)).toBeNull();
+    expect(formatDuration(Number.NaN)).toBeNull();
   });
 });

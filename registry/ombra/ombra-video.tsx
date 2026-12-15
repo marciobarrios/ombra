@@ -4,6 +4,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef } from "react";
 
+import { connectionHint, loadReach, videoPreload } from "./load-window";
 import { useOmbraRoot } from "./ombra-root";
 import { useSlideItem } from "./ombra-slides";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -53,12 +54,19 @@ function startPlayback(video: HTMLVideoElement, live: () => boolean, refused: ()
  * It renders the browser's own controls. The page cannot tell where they are inside the
  * element, so a drag that starts on it neither swipes the track nor pulls to dismiss.
  * Leave it out of `OmbraZoom`: a video slide does not zoom.
+ *
+ * Its `preload` hint asks the active video to buffer, a neighbour within the viewer's load
+ * reach for its metadata only, and one further away for nothing until a swipe brings it close.
  */
 export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }: OmbraVideoProps) {
   const itemId = useSlideItem("OmbraVideo");
   const { state } = useOmbraRoot();
   const playback = videoPlayback(itemId, state.activeId, state.phase);
   const active = state.activeId === itemId;
+  const at = state.itemIds.indexOf(itemId);
+  const activeAt = state.activeId === null ? -1 : state.itemIds.indexOf(state.activeId);
+  // A slide with no position, or no active slide to measure from, counts as far.
+  const distance = at < 0 || activeAt < 0 ? Number.POSITIVE_INFINITY : at - activeAt;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [{ shown }, send] = useReducerWithBailout(videoReducer, initialVideoState);
 
@@ -124,8 +132,9 @@ export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }
       // A slide the track has left is hidden from assistive technology, so its controls
       // must not take focus or a press either.
       inert: !active,
-      // The active slide buffers during the morph, so playback can start as it lands.
-      preload: active ? "auto" : "metadata",
+      // The active slide buffers during the morph, so playback can start as it lands. A
+      // neighbour fetches only its metadata, and a slide further away nothing.
+      preload: videoPreload(distance, loadReach(connectionHint())),
       ...props,
       className: cn(
         // `touch-none`: a drag on the controls must not swipe the track. The pull listens for

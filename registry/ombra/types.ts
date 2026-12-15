@@ -31,6 +31,11 @@ export type OmbraGalleryItem = {
    * shows it with a play badge, the morph flies it, and the video plays once the viewer opens.
    */
   video?: readonly OmbraVideoSource[];
+  /**
+   * A video's length in seconds. The tile shows it in a corner, as `0:07`, and says it in its
+   * name. Leave it out to show none: the grid never loads a video to measure it.
+   */
+  duration?: number;
 };
 
 /** A box on screen. With an `angle`, x, y, width and height are the box before it turns. */

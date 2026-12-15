@@ -402,9 +402,10 @@ const video: Guide = {
         {
           kind: "list",
           items: [
-            "A video tile shows a play badge. Where a pointer can hover, it fades in on hover and on keyboard focus; on touch it always shows. The tile is named `Play video:` and the item's `alt`.",
+            "A video tile shows a play badge. Where a pointer can hover, it fades in on hover and on keyboard focus; on touch it always shows. With a `duration` in seconds, the tile shows the length in a corner, as `0:07`. The tile is named `Play video:`, the item's `alt`, and that length, so a voice command that reads the tile still matches. In the strip under the viewer, a video's thumbnail carries a small play mark.",
             "The poster is what morphs, so every engine opens a video as it opens a photo. `OmbraVideo` draws the video over the poster and stays transparent until playback starts.",
             "Playback starts once the open lands: with sound when the browser allows it, muted when it does not. The browser's own controls unmute it.",
+            'The active video asks the browser to buffer (`preload="auto"`), a neighbouring video to fetch only its metadata (`metadata`), and one further away nothing (`none`), while neighbouring photos decode in full. On a connection that saves data, only the active slide is asked to load. `preload` is a hint: how much each browser fetches is up to it.',
             "A swipe to another slide pauses the video. A close pauses it too, and the FLIP close dissolves the frame on screen into the poster on the way back to the thumbnail.",
             "A video slide has no `OmbraZoom`, so it does not zoom and the zoom buttons disable themselves.",
             "The page cannot tell where native controls sit inside the video, so a drag that starts on the video seeks rather than swipes or pulls. Swipe or pull from the space around it, or use the arrows, the close button or Escape.",

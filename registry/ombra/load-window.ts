@@ -1,5 +1,6 @@
 // Which full-size photos the viewer loads ahead of a swipe. The active photo always loads,
-// first; its neighbours follow once it has, unless the connection asks to save data.
+// first; its neighbours follow once it has, unless the connection asks to save data. A video
+// loads less: the active one buffers, a neighbour fetches only its metadata, the rest nothing.
 
 /** What the browser says about the connection. Chromium only; other browsers report nothing. */
 export type ConnectionHint = {
@@ -36,6 +37,16 @@ export function loadOrder<T>(items: readonly T[], active: number, reach: number)
   }
 
   return order;
+}
+
+/**
+ * The `preload` of a video `distance` slides from the active one: `auto` on the active slide,
+ * so playback can start as the open lands, `metadata` within `reach`, and `none` beyond it.
+ */
+export function videoPreload(distance: number, reach: number): "auto" | "metadata" | "none" {
+  if (distance === 0) return "auto";
+
+  return Math.abs(distance) <= reach ? "metadata" : "none";
 }
 
 /** The connection hint of this browser, read when a load starts so a change is picked up. */
