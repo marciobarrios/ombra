@@ -44,7 +44,14 @@ export type ApiHook = { name: string; note: string };
 export type ApiPart = {
   name: string;
   /** The registry item that installs it. */
-  item: "ombra" | "ombra-bento" | "ombra-mosaic" | "ombra-morph" | "ombra-zoom";
+  item:
+    | "ombra"
+    | "ombra-gallery"
+    | "ombra-album"
+    | "ombra-bento"
+    | "ombra-mosaic"
+    | "ombra-morph"
+    | "ombra-zoom";
   /** Its file under `components/ombra`. */
   file: string;
   /** What it does. Backticks render as code. */
@@ -112,6 +119,60 @@ const rootProps = [
     name: "onActiveIdChange",
     type: "(itemId: string) => void",
     note: "The viewer asks to show another item. A controlled parent may ignore the request.",
+  },
+] as const satisfies readonly SurfaceNote[];
+
+/** Props of `OmbraRoot`, the `ombra` item page's first table. */
+export const ombraRootProps = [
+  { name: "children", type: "ReactNode", note: "The triggers and the portal." },
+  {
+    name: "itemIds",
+    type: "readonly string[]",
+    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here.",
+  },
+  ...rootProps,
+] as const satisfies readonly SurfaceNote[];
+
+/** Props of `OmbraAlbum`, the item page's first table. */
+export const albumProps = [
+  {
+    name: "title",
+    type: "string",
+    required: true,
+    note: "The album's name: the cover's label and the viewer's visible title.",
+  },
+  {
+    name: "photos",
+    type: "readonly OmbraAlbumPhoto[]",
+    required: true,
+    note: "The first photo is the cover. Each one takes the fields listed under Photo fields.",
+  },
+  { name: "className", type: "string", note: "Class on the cover." },
+  ...rootProps,
+] as const satisfies readonly SurfaceNote[];
+
+/** Fields of each `OmbraAlbumPhoto`. */
+export const albumPhotoFields = [
+  { name: "id", type: "string", required: true, note: "Stable identity." },
+  {
+    name: "alt",
+    type: "string",
+    required: true,
+    note: "Accessible name of the photo, used as its slide's name.",
+  },
+  { name: "caption", type: "string", note: "Text under the photo in the viewer." },
+  { name: "width", type: "number", required: true, note: "Intrinsic width in pixels." },
+  {
+    name: "height",
+    type: "number",
+    required: true,
+    note: "Intrinsic height in pixels.",
+  },
+  { name: "src", type: "string", required: true, note: "The fallback source." },
+  {
+    name: "sources",
+    type: "readonly { srcSet: string; type: string }[]",
+    note: "Sources the browser may prefer, such as a modern format, offered through `<source>`.",
   },
 ] as const satisfies readonly SurfaceNote[];
 
@@ -367,15 +428,7 @@ export const apiGroups: readonly ApiGroup[] = [
             kind: "object",
             title: "Props",
             of: "OmbraRootProps",
-            entries: [
-              { name: "children", type: "ReactNode", note: "The triggers and the portal." },
-              {
-                name: "itemIds",
-                type: "readonly string[]",
-                note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here.",
-              },
-              ...rootProps,
-            ],
+            entries: ombraRootProps,
           },
         ],
       },
@@ -1027,7 +1080,7 @@ export const apiGroups: readonly ApiGroup[] = [
     parts: [
       {
         name: "OmbraGallery",
-        item: "ombra",
+        item: "ombra-gallery",
         file: "ombra-gallery.tsx",
         summary:
           "A grid of thumbnails that opens a viewer with zoom, previous and next, a counter, a caption, a thumbnail strip and chrome.",
@@ -1044,7 +1097,7 @@ export const apiGroups: readonly ApiGroup[] = [
       },
       {
         name: "OmbraGalleryGrid",
-        item: "ombra",
+        item: "ombra-gallery",
         file: "ombra-gallery.tsx",
         summary:
           "The gallery's default layout: columns of equal width, two and three from 768px, each tile in its item's `frame`, stacked without gaps. Each photo goes to the shortest column, so the tiles read in item order from the top, and Tab and the viewer's slides follow that order. Plain CSS grid with no measuring, so it reflows with the page and a close lands on the tile wherever it moved. Set each item's `frame` to its `width / height` for an uncropped masonry.",
@@ -1067,7 +1120,7 @@ export const apiGroups: readonly ApiGroup[] = [
       },
       {
         name: "OmbraGalleryTile",
-        item: "ombra",
+        item: "ombra-gallery",
         file: "ombra-gallery.tsx",
         summary:
           "One gallery trigger: an `OmbraTrigger` button holding the item's cover-cropped thumbnail, named by its `alt`. A video item's tile adds a play badge, shown on hover and focus, or always on touch, and the item's `duration` in a corner when it has one. It is named `Play video:`, its `alt`, and that duration; an `aria-label` you pass replaces the first two, and the duration is still added. Layouts are built from it.",
@@ -1108,7 +1161,7 @@ export const apiGroups: readonly ApiGroup[] = [
       },
       {
         name: "useOmbraGalleryItems",
-        item: "ombra",
+        item: "ombra-gallery",
         file: "ombra-gallery.tsx",
         summary:
           "The items of the enclosing `OmbraGallery`, for a layout of your own. Throws outside one.",
@@ -1152,7 +1205,7 @@ export const apiGroups: readonly ApiGroup[] = [
       },
       {
         name: "OmbraAlbum",
-        item: "ombra",
+        item: "ombra-album",
         file: "ombra-album.tsx",
         summary:
           "One cover that opens the whole album. The header holds the title and every control, the photos render through `<picture>`, and there is no thumbnail strip or zoom.",
@@ -1163,50 +1216,13 @@ export const apiGroups: readonly ApiGroup[] = [
             kind: "object",
             title: "Props",
             of: "OmbraAlbumProps",
-            entries: [
-              {
-                name: "title",
-                type: "string",
-                required: true,
-                note: "The album's name: the cover's label and the viewer's visible title.",
-              },
-              {
-                name: "photos",
-                type: "readonly OmbraAlbumPhoto[]",
-                required: true,
-                note: "The first photo is the cover. Each one takes the fields listed under Photo fields.",
-              },
-              { name: "className", type: "string", note: "Class on the cover." },
-              ...rootProps,
-            ],
+            entries: albumProps,
           },
           {
             kind: "object",
             title: "Photo fields",
             of: "OmbraAlbumPhoto",
-            entries: [
-              { name: "id", type: "string", required: true, note: "Stable identity." },
-              {
-                name: "alt",
-                type: "string",
-                required: true,
-                note: "Accessible name of the photo, used as its slide's name.",
-              },
-              { name: "caption", type: "string", note: "Text under the photo in the viewer." },
-              { name: "width", type: "number", required: true, note: "Intrinsic width in pixels." },
-              {
-                name: "height",
-                type: "number",
-                required: true,
-                note: "Intrinsic height in pixels.",
-              },
-              { name: "src", type: "string", required: true, note: "The fallback source." },
-              {
-                name: "sources",
-                type: "readonly { srcSet: string; type: string }[]",
-                note: "Sources the browser may prefer, such as a modern format, offered through `<source>`.",
-              },
-            ],
+            entries: albumPhotoFields,
           },
         ],
       },

@@ -39,13 +39,13 @@ The budget, how each number is measured, and the iPhone frame-time readout are i
 
 ## Install
 
-Ombra needs a project set up for shadcn with Tailwind CSS 4 (`npx shadcn@latest init`). Then add the core item from the docs site:
+Ombra needs a project set up for shadcn with Tailwind CSS 4 (`npx shadcn@latest init`). Then add the gallery recipe from the docs site:
 
 ```bash
-npx shadcn@latest add https://www.useombra.dev/r/ombra.json
+npx shadcn@latest add https://www.useombra.dev/r/ombra-gallery.json
 ```
 
-That copies every part and both recipes into an `ombra` folder in your `components` alias's folder (`components/ombra/`, `src/components/ombra/` in a `src/` project, `app/components/ombra/` in React Router), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. Import from the copied files through your components alias (`~/components/ombra/...` in React Router):
+That copies the gallery recipe and every part it is composed from (the `ombra` item) into an `ombra` folder in your `components` alias's folder (`components/ombra/`, `src/components/ombra/` in a `src/` project, `app/components/ombra/` in React Router), adds `@base-ui/react` and `cn` to your dependencies, and appends the pull-to-dismiss styles to your global CSS. No animation library is installed. To compose your own lightbox from the parts, with no recipe file, add `ombra.json` instead; the album recipe is `ombra-album.json`. Import from the copied files through your components alias (`~/components/ombra/...` in React Router):
 
 ```tsx
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
@@ -53,7 +53,7 @@ import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 
 The repository is public, so the docs site's URL is the only install path; it needs no token. To install from a branch or a fork instead, build the registry (`pnpm registry:build`) and serve `apps/docs/public/r` over HTTP. Items name the Ombra items they depend on by their `https://www.useombra.dev/r/<name>.json` URL, so replace that prefix in the built files with your server's `/r/` URL first, or `shadcn add` mixes your build with the published items (and fails on an item the site does not have yet). `pnpm test:install` does exactly this against a local server.
 
-Each registry item has a docs page with a Copy prompt button for a coding agent (`/docs/ombra`, and the same path for `ombra-morph` and `ombra-zoom`). The prompt is generated from this file's `title`, `description` and `docs`, the component props, and the usage example in `apps/docs/examples`, which the docs app typechecks. `/llms.txt` lists the pages, and every docs page is also served as Markdown with no site chrome (`/docs/ombra.md`).
+Each registry item has a docs page with a Copy prompt button for a coding agent (`/docs/ombra`, and the same path for every other item, such as `ombra-gallery`). The prompt is generated from this file's `title`, `description` and `docs`, the component props, and the usage example in `apps/docs/examples`, which the docs app typechecks. `/llms.txt` lists the pages, and every docs page is also served as Markdown with no site chrome (`/docs/ombra.md`).
 
 ## Registry
 
@@ -61,13 +61,14 @@ Each registry item has a docs page with a Copy prompt button for a coding agent 
 
 Each file belongs to exactly one item. An item that imports another item's files names it in `registryDependencies` by its URL, so `shadcn add` installs it too:
 
-- `ombra` — the parts, the gallery and album recipes, and the pull internals. It depends on `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
+- `ombra` — the parts and the pull internals. It depends on `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
 - `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
 - `ombra-zoom` — pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size, with the spring and reducer helpers the viewer shares.
-- `ombra-bento` and `ombra-mosaic` — gallery layouts (`registry:block`), each depending on `ombra`.
+- `ombra-gallery` and `ombra-album` — the recipes (`registry:block`), each depending on `ombra`. `ombra-gallery` also carries `gallery-layout.ts`, which only the gallery and its layouts use.
+- `ombra-bento` and `ombra-mosaic` — gallery layouts (`registry:block`), each depending on `ombra-gallery`.
 - `ombra-example-*` — one item per docs example. They share the demo photos through `ombra-example-photos`.
 
-Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them. Moving the recipes into their own items is a follow-up of [MAR-87](https://linear.app/marciobarrios/issue/MAR-87).
+Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them.
 
 ## Deploying the docs app
 
