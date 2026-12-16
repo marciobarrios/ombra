@@ -315,7 +315,8 @@ and a counter formatted `1 of 3`.
 
 ## Recipes (MAR-143)
 
-Two optional recipes ship as editable source, built only from the parts above. Neither
+Two optional recipes ship as editable source, built only from the parts above, each as a
+registry item of its own (`ombra-gallery`, `ombra-album`) that installs the `ombra` parts. Neither
 calls anything the parts do not expose, and each owns its data shape: the root sees
 only IDs.
 

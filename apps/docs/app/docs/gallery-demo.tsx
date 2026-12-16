@@ -5,7 +5,7 @@ import { PhotoCredit } from "../photo-credit";
 import { photos } from "../spike/photos";
 
 const demos = {
-  ombra: { intro: "The gallery recipe, opened from these four photos.", count: 4 },
+  "ombra-gallery": { intro: "The gallery recipe, opened from these four photos.", count: 4 },
   "ombra-bento": {
     intro: "The gallery recipe in the bento layout: eight photos in five tiles.",
     count: 8,
@@ -22,7 +22,7 @@ export function hasGalleryDemo(item: string): item is GalleryDemoItem {
   return item in demos;
 }
 
-export function GalleryDemo({ item = "ombra" }: { item?: GalleryDemoItem }) {
+export function GalleryDemo({ item = "ombra-gallery" }: { item?: GalleryDemoItem }) {
   const { intro, count } = demos[item];
 
   return (

@@ -2,11 +2,14 @@ import { exampleSource } from "./guides";
 import { installCommand, registryItems } from "./install";
 import type { ItemName, RegistryItem } from "./install";
 import {
+  albumPhotoFields,
+  albumProps,
   bentoProps,
   galleryItemFields,
   galleryProps,
   mosaicProps,
   morphParams,
+  rootProps,
   zoomParams,
 } from "./item-surface";
 import type { SurfaceNote } from "./item-surface";
@@ -35,12 +38,28 @@ type PageMeta = {
 
 const pageMeta = {
   ombra: {
-    goal: "Add an Ombra lightbox to my React app.",
+    goal: "Compose an Ombra lightbox from its parts in my React app.",
     exampleFile: "ombra.tsx",
+    usageFile: "lightbox.tsx",
+    propsTitle: "Props",
+    props: rootProps,
+    fields: [],
+  },
+  "ombra-gallery": {
+    goal: "Add an Ombra lightbox to my React app.",
+    exampleFile: "ombra-gallery.tsx",
     usageFile: "gallery.tsx",
     propsTitle: "Props",
     props: galleryProps,
     fields: galleryItemFields,
+  },
+  "ombra-album": {
+    goal: "Add an Ombra album to my React app: one cover that opens every photo.",
+    exampleFile: "ombra-album.tsx",
+    usageFile: "album.tsx",
+    propsTitle: "Props",
+    props: albumProps,
+    fields: albumPhotoFields,
   },
   "ombra-bento": {
     goal: "Show my Ombra gallery as a bento with a +N overflow tile.",
@@ -98,6 +117,10 @@ function metaFor(name: string): PageMeta {
   switch (name) {
     case "ombra":
       return pageMeta.ombra;
+    case "ombra-gallery":
+      return pageMeta["ombra-gallery"];
+    case "ombra-album":
+      return pageMeta["ombra-album"];
     case "ombra-bento":
       return pageMeta["ombra-bento"];
     case "ombra-mosaic":

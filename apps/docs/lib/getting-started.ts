@@ -171,11 +171,21 @@ export const installation: Guide = {
         },
         {
           kind: "text",
-          text: "Most projects want `ombra`, the whole lightbox. It installs `ombra-morph` and `ombra-zoom` with it. Install one of those alone only to use a helper without the lightbox. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-morph` and `ombra-zoom` with it. Install one of those alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },
     ...registryItems().map(itemSection),
+    {
+      id: "upgrading",
+      title: "Upgrading: the recipes are items of their own",
+      blocks: [
+        {
+          kind: "text",
+          text: "`ombra` used to install `OmbraGallery` and `OmbraAlbum` with the parts. It no longer does, so a project that only composes the parts gets no recipe files it never imports. If your project imports a recipe, add its item, `ombra-gallery` or `ombra-album`, when you take a newer `ombra`. The files keep their names and folder, so `shadcn add` with `--overwrite` updates your copies and shows the diff as before. Adding `ombra` again never deletes a recipe file you already have.",
+        },
+      ],
+    },
     {
       id: "next",
       title: "Next",
