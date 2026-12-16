@@ -151,6 +151,22 @@ slides.
 </OmbraSlides>
 ```
 
+For a large collection, pass a function instead, which returns the slide for one item
+from its index in the root's order and its ID. The track calls it only for the slides
+near view and keys each slide itself, so it never maps the whole collection:
+
+```tsx
+<OmbraSlides>
+  {(index) => (
+    <OmbraSlide itemId={photos[index].id}>
+      <OmbraMedia width={photos[index].width} height={photos[index].height}>
+        <img src={photos[index].src} alt="" />
+      </OmbraMedia>
+    </OmbraSlide>
+  )}
+</OmbraSlides>
+```
+
 - **Track.** `OmbraSlides` is the native scroll-snap track, with a spacer at each
   end so the first and last slides can rest centred. The active item follows the
   slide nearest the centre as the track scrolls, so a smooth navigation publishes

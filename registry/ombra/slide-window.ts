@@ -71,6 +71,52 @@ export function slideSpan(
 }
 
 /**
+ * The track in runs, in order, for a track that renders slides from positions (MAR-581): each
+ * `slides` run is the positions from `start` up to `end`, not included, that `slideSpan` gives a
+ * slide element, content or box; each `spacer` run is one spacer for that many far slides. Only
+ * the `slides` runs produce slides, so the work follows the window, not the collection. With no
+ * known anchor, the window opens on the first slide rather than mounting every slide.
+ */
+export type SlideRun =
+  | { kind: "slides"; start: number; end: number }
+  | { kind: "spacer"; start: number; slides: number };
+
+export function slideRuns(anchors: readonly number[], reach: number, count: number): SlideRun[] {
+  const known = anchors.filter((anchor) => anchor >= 0);
+
+  const windows = (known.length > 0 ? known : [0])
+    .map((anchor) => ({
+      start: Math.max(0, Math.ceil(anchor - reach - 1)),
+      end: Math.min(count, Math.floor(anchor + reach + 1) + 1),
+    }))
+    .filter((window) => window.start < window.end)
+    .sort((a, b) => a.start - b.start);
+
+  const runs: SlideRun[] = [];
+  let at = 0;
+
+  for (const window of windows) {
+    const last = runs[runs.length - 1];
+
+    // Overlapping or touching windows are one run of slides.
+    if (last?.kind === "slides" && window.start <= last.end) {
+      last.end = Math.max(last.end, window.end);
+      at = last.end;
+      continue;
+    }
+
+    if (window.start > at) runs.push({ kind: "spacer", start: at, slides: window.start - at });
+
+    runs.push({ kind: "slides", start: window.start, end: window.end });
+    at = window.end;
+  }
+
+  if (at < count) runs.push({ kind: "spacer", start: at, slides: count - at });
+
+  return runs;
+}
+
+/**
  * The position of the slide in the track's centre, from a slide in view at `from` whose centre is
  * `offset` pixels before the track's, in slide order, with `pitch` pixels from one slide's centre
  * to the next. Far slides have no element to measure, so the centre is counted in pitches.

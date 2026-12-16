@@ -357,7 +357,12 @@ function GalleryParts({
                   slideAnnouncement(items, itemId, position, count)
                 }
               >
-                {items.map((item, itemIndex) => {
+                {/* Only the slides near view are rendered, from their index (MAR-581). */}
+                {(itemIndex: number) => {
+                  const item = items[itemIndex];
+
+                  if (!item) return null;
+
                   const sharp = sharpIds.has(item.id);
                   const current = itemIndex === index;
 
@@ -399,16 +404,12 @@ function GalleryParts({
                   );
 
                   return (
-                    <OmbraSlide
-                      key={item.id}
-                      itemId={item.id}
-                      aria-label={`${itemIndex + 1} of ${count}`}
-                    >
+                    <OmbraSlide itemId={item.id} aria-label={`${itemIndex + 1} of ${count}`}>
                       {/* A video slide does not zoom. */}
                       {item.video ? media : <OmbraZoom>{media}</OmbraZoom>}
                     </OmbraSlide>
                   );
-                })}
+                }}
               </OmbraSlides>
               <OmbraChrome className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]">
                 <div data-slot="ombra-nav" className="flex">
