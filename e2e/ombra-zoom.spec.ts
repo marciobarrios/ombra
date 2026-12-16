@@ -194,6 +194,76 @@ test.describe("OmbraZoom", () => {
     await expect(viewer(page)).toHaveAttribute("data-zoomed", "false");
   });
 
+  // MAR-226: a pan let go with speed glides on, and a new press stops it where it is.
+  test("a released pan glides on until a press stops it", async ({ page }) => {
+    await openBench(page, "all");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await doubleTap(activeMedia(page));
+    await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
+
+    // A quick drag 60 px to the left, let go while still moving, then a press a few frames
+    // later. All in the page, so a slow browser cannot let the glide end before the press.
+    const glide = await activeMedia(page).evaluate(async (node) => {
+      const layer = node.closest("[data-slot=ombra-zoom]");
+
+      if (!(layer instanceof HTMLElement)) throw new Error("the media has no zoom layer");
+
+      const rect = node.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const offset = () => new DOMMatrix(getComputedStyle(layer).transform).m41;
+
+      const send = (type: string, pointerId: number, clientX: number) =>
+        node.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: "touch",
+            pointerId,
+            isPrimary: true,
+            clientX,
+            clientY: y,
+          }),
+        );
+
+      send("pointerdown", 71, x);
+      await frame();
+
+      for (let step = 1; step <= 6; step += 1) {
+        send("pointermove", 71, x - 10 * step);
+        await frame();
+      }
+
+      const released = offset();
+
+      send("pointerup", 71, x - 60);
+
+      for (let step = 0; step < 4; step += 1) await frame();
+
+      // Where the glide would come to rest, which its inline transform already holds.
+      const rest = new DOMMatrix(layer.style.transform).m41;
+
+      send("pointerdown", 72, x - 60);
+
+      const caught = offset();
+
+      for (let step = 0; step < 12; step += 1) await frame();
+
+      const later = offset();
+
+      send("pointerup", 72, x - 60);
+
+      return { released, rest, caught, later };
+    });
+
+    // The photo carried on left past where the finger let go, and the press held it there,
+    // short of where the glide would have stopped.
+    expect(glide.caught).toBeLessThan(glide.released - 5);
+    expect(glide.caught - glide.rest).toBeGreaterThan(5);
+    expect(glide.later).toBeCloseTo(glide.caught, 0);
+  });
+
   // MAR-21: without a `maxScale` hint, zoom stops where the photo shows at its natural width.
   test("zoom stops at the photo's natural size and asks for a sharper file", async ({ page }) => {
     await openBench(page, "all");

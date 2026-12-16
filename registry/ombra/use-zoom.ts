@@ -14,6 +14,8 @@ import {
 } from "./zoom-limit";
 import { gestureMode, gestureOwner } from "./gesture-arbitration";
 import type { GestureInput, GestureOwner } from "./gesture-arbitration";
+import { RELEASE_WINDOW_MS, panGlide, releaseVelocity } from "./pan-glide";
+import type { GlidePoint, PanSample } from "./pan-glide";
 import { clampScrollLeft } from "./scroll-range";
 import { SNAP_SPRING, springCurve } from "./spring";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -54,7 +56,6 @@ const HANDOFF_PAGE_SHARE = 0.3;
 const HANDOFF_FLICK = 400;
 const HANDOFF_SETTLE_MS = 300;
 const HANDOFF_WHEEL_IDLE_MS = 140;
-const VELOCITY_WINDOW_MS = 100;
 
 // A pinch let go below fit but above the close threshold eases back this long, or three
 // times as long in slow motion, on the morph easing. The spring experiment uses its own.
@@ -321,7 +322,8 @@ export function useZoom(
   const handoffHome = useRef<number | null>(null);
   const settleFrame = useRef(0);
   const wheelTimer = useRef(0);
-  const panSamples = useRef<{ x: number; t: number }[]>([]);
+  // The pointer's recent positions, for the release velocity of a pan or a hand-off.
+  const panSamples = useRef<PanSample[]>([]);
   const frame = useRef(0);
   const enabledRef = useRef(enabled);
   const onSettledRef = useRef(onSettled);
@@ -329,6 +331,8 @@ export function useZoom(
   const slowRef = useRef(slow);
   const reducedRef = useRef(reduced);
   const zoomAnim = useRef<Animation | null>(null);
+  // Whether `zoomAnim` is a released pan's glide, which a pan by keyboard may stop.
+  const gliding = useRef(false);
   const scaleSample = useRef<{ scale: number; t: number } | null>(null);
   const scaleVelocity = useRef(0);
   // Two fingers down only scale the photo once the behaviour table gives them the zoom.
@@ -553,6 +557,7 @@ export function useZoom(
     const layer = layerRef.current;
 
     zoomAnim.current = null;
+    gliding.current = false;
 
     if (!animation || !layer) return;
 
@@ -606,6 +611,7 @@ export function useZoom(
       );
 
       zoomAnim.current = animation;
+      gliding.current = false;
       pose.current = target;
       // A custom property does not interpolate unregistered, so the settle publishes its end.
       publishZoom(layer, target.scale);
@@ -659,22 +665,76 @@ export function useZoom(
     [apply, layerRef, stopSpring, syncNeighbours, trackRef],
   );
 
+  /**
+   * Lets a released pan carry on at its velocity, slowing to a stop at most at the photo's
+   * edge, on `transform` so the compositor runs it (MAR-226). It never hands off to the next
+   * photo. A press or a zoom stops it where it is; reduced motion has none.
+   */
+  const glide = useCallback(
+    (velocity: GlidePoint) => {
+      const layer = layerRef.current;
+      const rect = rectRef.current;
+      const { scale, x, y } = pose.current;
+
+      if (!layer || !rect || reducedRef.current || zoomAnim.current || scale <= 1.02) return;
+
+      const bounds = {
+        x: Math.max(0, ((scale - 1) * rect.width) / 2),
+        y: Math.max(0, ((scale - 1) * rect.height) / 2),
+      };
+
+      const plan = panGlide({ x, y }, velocity, bounds);
+      const rest = plan?.frames.at(-1);
+
+      if (!plan || !rest) return;
+
+      const pose3d = (point: GlidePoint) =>
+        `translate3d(${point.x}px, ${point.y}px, 0) scale(${scale})`;
+
+      const animation = layer.animate(
+        plan.frames.map((point) => ({ transform: pose3d(point) })),
+        { duration: slowRef.current ? plan.duration * 3 : plan.duration, easing: "linear" },
+      );
+
+      zoomAnim.current = animation;
+      gliding.current = true;
+      // The glide's end is the pose from now on: the animation covers it until it ends.
+      pose.current = { scale, x: rest.x, y: rest.y };
+      layer.style.transform = pose3d(rest);
+
+      void animation.finished.then(
+        () => {
+          if (zoomAnim.current !== animation) return;
+
+          zoomAnim.current = null;
+          gliding.current = false;
+          animation.cancel();
+        },
+        () => undefined,
+      );
+    },
+    [layerRef],
+  );
+
   const animateRef = useRef(animatePose);
   const stopRef = useRef(stopSpring);
   const settleRef = useRef(settleHandoff);
   const panXRef = useRef(panX);
   const ownerRef = useRef(ownerOf);
+  const glideRef = useRef(glide);
 
   animateRef.current = animatePose;
   stopRef.current = stopSpring;
   settleRef.current = settleHandoff;
   panXRef.current = panX;
   ownerRef.current = ownerOf;
+  glideRef.current = glide;
 
   const reset = useCallback(() => {
     endHandoff();
     zoomAnim.current?.cancel();
     zoomAnim.current = null;
+    gliding.current = false;
     pose.current = { scale: 1, x: 0, y: 0 };
     pinching.current = false;
     pinchStart.current = null;
@@ -741,12 +801,15 @@ export function useZoom(
   /**
    * Moves the view over a zoomed photo by this many screen pixels, as a scroll would: a
    * positive `dx` shows more of the right side. It stops at the photo's edges, as a drag
-   * pan does, without handing off to the next photo. Does nothing at the fitted size or
-   * while a zoom animates, which owns the pose and the zoomed state until it ends.
+   * pan does, without handing off to the next photo. It stops a released pan's glide where
+   * it is. Does nothing at the fitted size or while a zoom animates, which owns the pose and
+   * the zoomed state until it ends.
    */
   const panBy = useCallback(
     (dx: number, dy: number) => {
       const layer = layerRef.current;
+
+      if (gliding.current) stopSpring();
 
       if (!layer || !enabledRef.current || handoffHome.current !== null || zoomAnim.current) {
         return;
@@ -757,7 +820,7 @@ export function useZoom(
       measure(layer);
       apply({ scale: pose.current.scale, x: pose.current.x - dx, y: pose.current.y - dy }, false);
     },
-    [apply, layerRef, measure],
+    [apply, layerRef, measure, stopSpring],
   );
 
   useEffect(() => {
@@ -959,7 +1022,7 @@ export function useZoom(
         settleFrame.current = 0;
       }
 
-      panSamples.current = [{ x: event.clientX, t: event.timeStamp }];
+      panSamples.current = [{ x: event.clientX, y: event.clientY, t: event.timeStamp }];
 
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       moved.current = 0;
@@ -996,9 +1059,9 @@ export function useZoom(
 
       const samples = panSamples.current;
 
-      samples.push({ x: event.clientX, t: event.timeStamp });
+      samples.push({ x: event.clientX, y: event.clientY, t: event.timeStamp });
 
-      while (samples.length > 2 && event.timeStamp - (samples[0]?.t ?? 0) > VELOCITY_WINDOW_MS) {
+      while (samples.length > 2 && event.timeStamp - (samples[0]?.t ?? 0) > RELEASE_WINDOW_MS) {
         samples.shift();
       }
 
@@ -1020,6 +1083,8 @@ export function useZoom(
       pinchStart.current = null;
 
       const wasPinching = pinching.current;
+      // One finger or the mouse was panning the zoomed photo until this release.
+      const panned = !wasPinching && panStart.current !== null;
 
       if (pointers.current.size < 2) releasePinch();
 
@@ -1040,6 +1105,8 @@ export function useZoom(
             pointer: remaining,
             pose: { ...pose.current, x: panXRef.current() },
           };
+          // The pinch's samples mix both fingers, so the pan's velocity starts afresh.
+          panSamples.current = [{ ...remaining, t: event.timeStamp }];
         }
       } else {
         panStart.current = null;
@@ -1116,14 +1183,14 @@ export function useZoom(
           );
         }
 
-        if (handoffHome.current !== null) {
-          // The release is a sample too, so a finger that stopped before lifting is not a flick.
-          const samples = [...panSamples.current, { x: event.clientX, t: event.timeStamp }].filter(
-            (sample) => event.timeStamp - sample.t <= VELOCITY_WINDOW_MS,
-          );
+        // The release is a sample too, so a finger that stopped before lifting is not a flick.
+        const velocity = releaseVelocity([
+          ...panSamples.current,
+          { x: event.clientX, y: event.clientY, t: event.timeStamp },
+        ]);
 
-          settleRef.current(horizontalSpeed(samples));
-        }
+        if (handoffHome.current !== null) settleRef.current(velocity.x);
+        else if (panned) glideRef.current(velocity);
       }
     };
 
@@ -1312,13 +1379,4 @@ export function useZoom(
   }, [apply, enabled, endHandoff, gestureRef, layerRef, measure, trackRef, zoomBy]);
 
   return { zoomed, zoomIn, zoomOut, reset, home, panBy };
-}
-
-function horizontalSpeed(samples: readonly { x: number; t: number }[]): number {
-  const oldest = samples[0];
-  const newest = samples[samples.length - 1];
-
-  if (!oldest || !newest || newest.t <= oldest.t) return 0;
-
-  return ((newest.x - oldest.x) / (newest.t - oldest.t)) * 1000;
 }

@@ -8,7 +8,7 @@ const port = serverPort(import.meta.dirname, process.env.E2E_PORT);
 
 // Specs that test plain functions and files. They need no browser, so they run once.
 const unitSpecs =
-  /(gallery-layout|gallery-state|geometry|morph-fallback|gesture-arbitration|history-entry|load-window|media-status|registry-items|scroll-range|server-port|slide-window|spring|video-playback|wheel-momentum|zoom-limit)\.spec\.ts$/;
+  /(gallery-layout|gallery-state|geometry|morph-fallback|gesture-arbitration|history-entry|load-window|media-status|pan-glide|registry-items|scroll-range|server-port|slide-window|spring|video-playback|wheel-momentum|zoom-limit)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
