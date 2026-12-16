@@ -8,6 +8,7 @@ import {
   CHROMIUM_FRAME_CEILING_MS,
   CORE_GZIP_LIMIT_BYTES,
   CORE_GZIP_MEASURED_BYTES,
+  CORE_GZIP_TOTAL_MEASURED_BYTES,
   INP_LIMIT_MS,
   IPHONE_FRAME_LIMIT_MS,
 } from "./limits.ts";
@@ -15,6 +16,8 @@ import {
 const within: Parameters<typeof assertWithinBudget>[0] = {
   gzipBytes: 1,
   minifiedBytes: 1,
+  totalGzipBytes: 1,
+  eagerLazyFiles: [],
   limitBytes: CORE_GZIP_LIMIT_BYTES,
   banned: [],
 };
@@ -30,6 +33,13 @@ test("fails when the core imports an animation library", () => {
   assert.throws(() => assertWithinBudget({ ...within, banned: ["motion"] }), /motion/);
 });
 
+test("fails when a first-use file lands in the up-front chunks", () => {
+  assert.throws(
+    () => assertWithinBudget({ ...within, eagerLazyFiles: ["zoom-engine.ts"] }),
+    /zoom-engine\.ts/,
+  );
+});
+
 test("accepts a bundle on the limit with no animation library", () => {
   assert.doesNotThrow(() => assertWithinBudget({ ...within, gzipBytes: CORE_GZIP_LIMIT_BYTES }));
 });
@@ -43,7 +53,7 @@ test("flags animation libraries and not the morph helpers", () => {
   assert.equal(isBannedSpecifier("./use-reduced-motion.ts"), false);
 });
 
-test("the gallery and album bundle stays inside the gzip budget and includes zoom", async () => {
+test("the gallery and album bundle stays inside the gzip budget and loads zoom and pull on first use", async () => {
   const measurement = await measureCore();
 
   assert.ok(
@@ -51,6 +61,8 @@ test("the gallery and album bundle stays inside the gzip budget and includes zoo
     "the bundle should be larger than the retired 12 KB proposal",
   );
   assert.equal(measurement.gzipBytes, CORE_GZIP_MEASURED_BYTES);
+  assert.equal(measurement.totalGzipBytes, CORE_GZIP_TOTAL_MEASURED_BYTES);
+  assert.deepEqual(measurement.eagerLazyFiles, []);
   assertWithinBudget(measurement);
 });
 
@@ -67,6 +79,7 @@ test("the docs quote the enforced ceilings", () => {
   const phrases = [
     `${CORE_GZIP_LIMIT_BYTES / 1024} KB`,
     `${CORE_GZIP_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
+    `${CORE_GZIP_TOTAL_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
     `${IPHONE_FRAME_LIMIT_MS} ms`,
     `${CHROMIUM_FRAME_CEILING_MS} ms`,
     `${INP_LIMIT_MS} ms`,

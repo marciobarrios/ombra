@@ -279,6 +279,11 @@
           "target": "components/ombra/use-pull.ts"
         },
         {
+          "path": "registry/ombra/pull-engine.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/pull-engine.ts"
+        },
+        {
           "path": "registry/ombra/wheel-momentum.ts",
           "type": "registry:lib",
           "target": "components/ombra/wheel-momentum.ts"
@@ -287,6 +292,11 @@
           "path": "registry/ombra/use-zoom.ts",
           "type": "registry:hook",
           "target": "components/ombra/use-zoom.ts"
+        },
+        {
+          "path": "registry/ombra/zoom-engine.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/zoom-engine.ts"
         }
       ]
     },
@@ -375,6 +385,11 @@
           "path": "registry/ombra/use-zoom.ts",
           "type": "registry:hook",
           "target": "components/ombra/use-zoom.ts"
+        },
+        {
+          "path": "registry/ombra/zoom-engine.ts",
+          "type": "registry:lib",
+          "target": "components/ombra/zoom-engine.ts"
         },
         {
           "path": "registry/ombra/use-reducer-with-bailout.ts",
