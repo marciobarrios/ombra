@@ -4,6 +4,7 @@ import {
   centredPosition,
   glideStart,
   inSlideWindow,
+  slideRuns,
   slideSpan,
 } from "../registry/ombra/slide-window";
 
@@ -95,5 +96,54 @@ test.describe("slide window", () => {
     expect(centredPosition(4995, 330 * 40, 330, 5000)).toBe(4999);
     expect(centredPosition(3, -330 * 40, 330, 5000)).toBe(0);
     expect(centredPosition(3, 900, 0, 5000)).toBe(3);
+  });
+
+  // MAR-581: a track that renders slides from positions asks only for the window's slides, and
+  // its runs agree with each slide's own span, so the spacers it renders are the ones it replaces.
+  test("runs give the window's slides and one spacer per far run, as each slide's span does", () => {
+    expect(slideRuns([100, 100, -1], 3, 5000)).toEqual([
+      { kind: "spacer", start: 0, slides: 96 },
+      { kind: "slides", start: 96, end: 105 },
+      { kind: "spacer", start: 105, slides: 4895 },
+    ]);
+
+    const cases: [number[], number, number][] = [
+      [[100, 100, -1], 3, 5000],
+      [[10, 4000, -1], 3, 5000],
+      [[5, 9, 250], 3, 300],
+      [[0, 2, -1], 3, 12],
+      [[4999, -1, -1], 3, 5000],
+      [[5, 5, -1], 0, 10],
+      [[4, 4, -1], 1.5, 12],
+      [[3, -1, -1], Number.POSITIVE_INFINITY, 40],
+    ];
+
+    for (const [anchors, reach, count] of cases) {
+      const spans = slideRuns(anchors, reach, count).flatMap((run) =>
+        run.kind === "spacer"
+          ? [`spacer:${run.slides}`, ...Array<string>(run.slides - 1).fill("none")]
+          : Array.from({ length: run.end - run.start }, () => "slide"),
+      );
+
+      const expected = Array.from({ length: count }, (_, position) => {
+        const span = slideSpan(position, anchors, reach, count);
+
+        return span.kind === "spacer"
+          ? `spacer:${span.slides}`
+          : span.kind === "none"
+            ? "none"
+            : "slide";
+      });
+
+      expect(spans, `${anchors} at reach ${reach} of ${count}`).toEqual(expected);
+    }
+  });
+
+  test("runs with no known anchor open on the first slide, not the whole collection", () => {
+    expect(slideRuns([-1, -1, -1], 3, 5000)).toEqual([
+      { kind: "slides", start: 0, end: 5 },
+      { kind: "spacer", start: 5, slides: 4995 },
+    ]);
+    expect(slideRuns([0, -1, -1], 3, 0)).toEqual([]);
   });
 });

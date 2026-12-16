@@ -729,8 +729,13 @@ export const apiGroups: readonly ApiGroup[] = [
             kind: "object",
             title: "Props",
             of: "OmbraSlidesProps",
-            base: divBase,
+            base: 'Omit<useRender.ComponentProps<"div">, "children">',
             entries: [
+              {
+                name: "children",
+                type: "ReactNode | ((index: number, itemId: string) => ReactNode)",
+                note: "The slides: one `OmbraSlide` per item, or a function that returns the `OmbraSlide` for the item at `index` in the root's order. The track calls the function only for the slides near view and holds the rest with spacers, so a collection of thousands is never mapped to slide elements. It keys each slide for you. A slide already rendered is reused while its index and the function stay the same, so a function kept stable with `useCallback` re-renders only the slides that enter the window.",
+              },
               {
                 name: "announce",
                 type: "(itemId: string, position: number, count: number) => string",

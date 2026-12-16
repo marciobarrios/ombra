@@ -4,6 +4,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useDeferredValue,
@@ -13,6 +14,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { imageIn, nearestSlide, restsOnSlide } from "./geometry";
@@ -20,7 +22,7 @@ import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./medi
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue, OmbraSlidesHandle } from "./ombra-root";
 import { centredLeft, clampScrollLeft } from "./scroll-range";
-import { centredPosition, glideStart, slideSpan } from "./slide-window";
+import { centredPosition, glideStart, slideRuns, slideSpan } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -32,7 +34,19 @@ const SCROLL_REST_MS = 140;
 // already mounted.
 const GLIDE = 2;
 
-export type OmbraSlidesProps = useRender.ComponentProps<"div"> & {
+/** Renders the slide at `index` in the root's order, for item `itemId`: an `OmbraSlide`. */
+export type OmbraSlideRenderer = (index: number, itemId: string) => ReactNode;
+
+export type OmbraSlidesProps = Omit<useRender.ComponentProps<"div">, "children"> & {
+  /**
+   * The slides: `OmbraSlide` elements, one per item, or a function that renders the slide for
+   * one item from its index and ID. The track calls the function only for the slides near
+   * view, and holds the rest of the track with spacers, so a large collection is never mapped
+   * to slide elements. A slide it already rendered is reused while its index and the function
+   * stay the same, so pass a stable function (`useCallback`) to keep a swipe from re-rendering
+   * the slides that stay in the window.
+   */
+  children?: ReactNode | OmbraSlideRenderer;
   /**
    * Polite text for the slide the track has rested on. `position` is one-based.
    * Without it, the announcement is `Image N of M`.
@@ -97,6 +111,31 @@ const SlideTrackContext = createContext<SlideTrack | null>(null);
 function spacerWidth(slides: number): string {
   return `calc(${slides} * var(--ombra-slide-width, 86cqi) + ${slides - 1} * var(--ombra-slide-gap, 1rem))`;
 }
+
+/**
+ * Far from view, a run of slides is one spacer of the same length, so a large gallery holds
+ * only a few slide elements and the track keeps its scroll extent (MAR-580). The length goes
+ * through CSSOM, which a strict style CSP allows, not a `style` prop (MAR-85).
+ */
+function FarSlides({ slides }: { slides: number }) {
+  return (
+    <div
+      ref={(node) => {
+        node?.style.setProperty("--ombra-spacer-width", spacerWidth(slides));
+      }}
+      aria-hidden="true"
+      data-slot="ombra-slide-spacer"
+      data-slides={slides}
+      className="w-(--ombra-spacer-width) shrink-0"
+    />
+  );
+}
+
+/** A slide the track rendered from its index, kept while its index and renderer stay the same. */
+type RenderedSlide = { index: number; render: OmbraSlideRenderer; node: ReactNode };
+
+/** The window's slides and spacers, and the slides rendered for them, to reuse next render. */
+type WindowedSlides = { slides: ReactNode[]; rendered: Map<string, RenderedSlide> };
 
 /** The item of the `OmbraSlide` a part is rendered in. Throws outside a slide. */
 export function useSlideItem(part: string): string {
@@ -164,6 +203,43 @@ function announcementFor(
   if (index < 0) return "";
 
   return announce(itemId, index + 1, itemIds.length);
+}
+
+/**
+ * The window's slides, from a renderer, and one spacer per run of far slides, in track order and
+ * flat, so a slide keeps its key's place as the runs around it change. Each slide still reads its
+ * own span, so one just outside the content reach keeps only its box. A slide rendered last time
+ * at the same index by the same renderer is the same element, which React skips.
+ */
+function windowedSlides(
+  render: OmbraSlideRenderer,
+  anchors: readonly number[],
+  reach: number,
+  itemIds: readonly string[],
+  kept: ReadonlyMap<string, RenderedSlide>,
+): WindowedSlides {
+  const rendered = new Map<string, RenderedSlide>();
+
+  const slides = slideRuns(anchors, reach, itemIds.length).flatMap((run) => {
+    if (run.kind === "spacer")
+      return [<FarSlides key={`spacer:${run.start}`} slides={run.slides} />];
+
+    return itemIds.slice(run.start, run.end).map((itemId, offset) => {
+      const index = run.start + offset;
+      const last = kept.get(itemId);
+
+      const slide =
+        last?.index === index && last.render === render
+          ? last
+          : { index, render, node: render(index, itemId) };
+
+      rendered.set(itemId, slide);
+
+      return <Fragment key={`slide:${itemId}`}>{slide.node}</Fragment>;
+    });
+  });
+
+  return { slides, rendered };
 }
 
 /**
@@ -614,6 +690,25 @@ export function OmbraSlides({
     for (const listener of listenersRef.current) listener();
   }, [slideWindow]);
 
+  // Rendered from item IDs, the track asks only for the window's slides (MAR-581).
+  const renderedRef = useRef<ReadonlyMap<string, RenderedSlide>>(new Map());
+  let slides: ReactNode = null;
+
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the public children contract is slide elements or a slide renderer, as React's own render props are.
+  if (typeof children === "function") {
+    // The cache only hands back elements the same renderer made for the same slide, so a render
+    // React discards leaves nothing wrong in it, and keeping it in render lets React skip them.
+    // eslint-disable-next-line react-hooks/refs
+    const kept = renderedRef.current;
+    const windowed = windowedSlides(children, slideWindow.anchors, mountReach, itemIds, kept);
+
+    // eslint-disable-next-line react-hooks/refs
+    renderedRef.current = windowed.rendered;
+    slides = windowed.slides;
+  } else {
+    slides = children;
+  }
+
   const named = props["aria-label"] != null || props["aria-labelledby"] != null;
 
   const carousel = {
@@ -637,7 +732,7 @@ export function OmbraSlides({
           {text}
         </p>
         <div aria-hidden="true" className={SPACER} />
-        <SlideTrackContext.Provider value={slideTrack}>{children}</SlideTrackContext.Provider>
+        <SlideTrackContext.Provider value={slideTrack}>{slides}</SlideTrackContext.Provider>
         <div aria-hidden="true" className={SPACER} />
       </>
     ),
@@ -684,24 +779,8 @@ function TrackedSlide({ track, ...props }: OmbraSlideProps & { track: SlideTrack
 
   if (span === "none") return null;
 
-  // Far from view, a run of slides is one spacer of the same length, so a large gallery holds
-  // only a few slide elements and the track keeps its scroll extent (MAR-580).
-  if (span.startsWith("spacer:")) {
-    const slides = Number(span.slice("spacer:".length));
-
-    // The length goes through CSSOM, which a strict style CSP allows, not a `style` prop (MAR-85).
-    return (
-      <div
-        ref={(node) => {
-          node?.style.setProperty("--ombra-spacer-width", spacerWidth(slides));
-        }}
-        aria-hidden="true"
-        data-slot="ombra-slide-spacer"
-        data-slides={slides}
-        className="w-(--ombra-spacer-width) shrink-0"
-      />
-    );
-  }
+  if (span.startsWith("spacer:"))
+    return <FarSlides slides={Number(span.slice("spacer:".length))} />;
 
   // Just outside the window, the slide keeps its box and drops its content, so a swipe always
   // has a snap point to land on.
