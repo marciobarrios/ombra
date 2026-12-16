@@ -27,6 +27,9 @@ function itemUrl(name: string): string {
   return `${DOCS_ORIGIN}/r/${name}.json`;
 }
 
+/** The `registries` entry in `components.json` that lets shadcn resolve `@ombra/<item>` (MAR-89). */
+export const ombraRegistry = { "@ombra": `${DOCS_ORIGIN}/r/{name}.json` } as const;
+
 /** The command the prompt and the Markdown use. */
 export function installCommand(name: string): string {
   return `npx shadcn add ${itemUrl(name)}`;

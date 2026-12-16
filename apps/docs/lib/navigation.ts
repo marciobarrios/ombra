@@ -15,6 +15,7 @@ import type { Guide } from "./guides";
 import { registryItems } from "./install";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
+import { changelog, upgrading } from "./upgrading";
 
 /**
  * The docs pages in reading order, grouped as the sidebar, the docs index, `docs.md` and
@@ -45,7 +46,7 @@ const groups: readonly NavGroup[] = [
   {
     id: "getting-started",
     title: "Getting started",
-    entries: [introduction, installation, quickStart].map(guideEntry),
+    entries: [introduction, installation, quickStart, upgrading, changelog].map(guideEntry),
   },
   {
     id: "composition",
