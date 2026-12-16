@@ -133,7 +133,7 @@ export const ombraRootProps = [
   {
     name: "itemIds",
     type: "readonly string[] | ((payload: string | null) => readonly string[])",
-    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here. A function builds it from the payload of the trigger pressed, so one root holds a gallery per message or post. Item IDs stay unique across every gallery.",
+    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here. A function builds it from the payload of the trigger pressed, so one root holds a gallery per message or post. Item IDs stay unique across every gallery. It can change while the viewer is open: items added at either end, mid-swipe or at rest, never move the photo on screen, so an endless feed can load its next page from the viewer.",
   },
   ...rootProps,
   {
@@ -756,7 +756,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-slides.tsx",
         summary:
-          'The scroll-snap track. The active item follows the slide nearest the centre as it scrolls. It is named "Photos" unless you pass `aria-label` or `aria-labelledby`, and it holds a polite live region that announces each slide it rests on.',
+          'The scroll-snap track. The active item follows the slide nearest the centre as it scrolls. It is named "Photos" unless you pass `aria-label` or `aria-labelledby`, and it holds a polite live region that announces each slide it rests on. When `itemIds` changes, the slide on screen stays where it is, even mid-swipe: items added or removed before it shift the track by whole slides in the same frame.',
         renders: 'A `<div role="region" aria-roledescription="carousel">`.',
         slot: "ombra-track",
         tables: [

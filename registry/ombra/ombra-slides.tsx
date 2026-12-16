@@ -22,7 +22,7 @@ import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./medi
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue, OmbraSlidesHandle } from "./ombra-root";
 import { centredLeft, clampScrollLeft } from "./scroll-range";
-import { centredPosition, glideStart, slideRuns, slideSpan } from "./slide-window";
+import { centredPosition, glideStart, slideRuns, slideSpan, slidesMoved } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
@@ -264,6 +264,7 @@ export function OmbraSlides({
   const reachRef = useRef(mountReach);
   const handleRef = useRef<OmbraSlidesHandle | null>(null);
   const snapRef = useRef<((behavior: ScrollBehavior, relaid?: boolean) => void) | null>(null);
+  const holdPlaceRef = useRef<(() => void) | null>(null);
   const announceRef = useRef(announce ?? defaultAnnouncement);
 
   const [{ text }, sendLive] = useReducerWithBailout(liveReducer, {
@@ -305,6 +306,12 @@ export function OmbraSlides({
     // whole viewer before its other parts have written, and the open's frame would lay it out
     // twice (MAR-599).
     let reported: number | null = null;
+    // The slide nearest the centre at the last scroll event, and its centre's offset before the
+    // track's, on screen. Unknown until the first scroll.
+    let anchor: { itemId: string; offset: number } | null = null;
+    // Fingers on the track, and whether snapping waits for them to lift (see `holdPlace`).
+    let touches = 0;
+    let unsnapped = false;
     const hold = () => rootRef.current.trackHoldRef.current?.() ?? "free";
 
     const announceSettled = (itemId: string | null) => {
@@ -346,19 +353,17 @@ export function OmbraSlides({
       const itemId = slide ? rootRef.current.slideItem(slide) : null;
       const position = itemId === null ? undefined : positionsRef.current.get(itemId);
 
-      if (!slide || position === undefined) return null;
+      if (!slide || itemId === null || position === undefined) return null;
 
       const laid = Number.parseFloat(getComputedStyle(slide).width);
       const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
       const pitch = laid > 0 ? width * (1 + gap / laid) : 0;
 
-      return { slide, offset, position, pitch };
+      return { slide, itemId, offset, position, pitch, laidPitch: laid + gap };
     };
 
     // The centre can fall on a spacer, so it is counted in slides from the nearest one in view.
-    const centred = () => {
-      const near = nearest();
-
+    const centred = (near = nearest()) => {
       if (!near) return null;
 
       const { itemIds } = rootRef.current.state;
@@ -477,6 +482,8 @@ export function OmbraSlides({
       // end. Carry on to the destination rather than rest on a slide the track only passed.
       if (target !== null && centred() !== target && scrollTo(target, behavior())) return;
 
+      if (touches === 0) resnap();
+
       settled = true;
       target = null;
       gliding = false;
@@ -500,6 +507,56 @@ export function OmbraSlides({
       });
     };
 
+    /**
+     * Puts the slide the track showed back where it was on screen once the collection changed
+     * around it (MAR-582). Items added or removed before it move it by whole slides, which the
+     * track scrolls back at once, before the frame paints. What is left, under half a slide,
+     * is the swipe still on its way, so it stays, and a finger keeps the photo it holds.
+     */
+    const holdPlace = () => {
+      const slide = anchor ? rootRef.current.slideFor(anchor.itemId) : null;
+
+      if (!anchor || !slide) return;
+
+      const box = node.getBoundingClientRect();
+      const rect = slide.getBoundingClientRect();
+      const offset = box.left + box.width / 2 - (rect.left + rect.width / 2);
+      const laid = Number.parseFloat(getComputedStyle(slide).width);
+      const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
+      // On screen, a pull's scale shrinks the slides; `scrollLeft` counts them unscaled.
+      const scale = laid > 0 ? rect.width / laid : 0;
+      const moved = slidesMoved(anchor.offset, offset, (laid + gap) * scale);
+
+      if (moved === 0) return;
+
+      // A scroll snaps where it ends, which would undo the part of a swipe already made. Mid-swipe,
+      // snapping waits until the finger lifts or the scroll rests.
+      if (touches > 0 || !settled) {
+        node.style.setProperty("scroll-snap-type", "none");
+        unsnapped = true;
+      }
+
+      // An absolute scroll: Chromium adds a relative one to a smooth scroll's destination.
+      node.scrollTo({ left: node.scrollLeft + moved * (laid + gap), behavior: "instant" });
+      reported = node.scrollLeft;
+
+      // A smooth navigation's scroll stops at the jump. It carries on to its destination.
+      if (target !== null) scrollTo(target, behavior());
+    };
+
+    const resnap = () => {
+      if (!unsnapped) return;
+
+      unsnapped = false;
+      node.style.removeProperty("scroll-snap-type");
+    };
+
+    const onTouch = (event: TouchEvent) => {
+      touches = event.touches.length;
+
+      if (touches === 0) resnap();
+    };
+
     const onScroll = () => {
       settled = false;
       reported = node.scrollLeft;
@@ -512,7 +569,10 @@ export function OmbraSlides({
       // this event, before the frame paints: a render left to a later task can miss frames
       // on a busy main thread, and a fast fling then shows a slide before its media mounts
       // (MAR-395). The window moves only when the centred slide changes, once per slide.
-      const itemId = centred();
+      const near = nearest();
+      const itemId = centred(near);
+
+      anchor = near && { itemId: near.itemId, offset: near.offset };
 
       flushSync(() => {
         sendTrackRef.current({ type: "track-scrolled", itemId });
@@ -521,6 +581,9 @@ export function OmbraSlides({
     };
 
     const onScrollEnd = () => {
+      // A finger still on the track has not let go: the scroll that ended is the track's own.
+      if (touches > 0) return;
+
       window.clearTimeout(timer);
       settle();
     };
@@ -568,8 +631,12 @@ export function OmbraSlides({
     node.addEventListener("scrollend", onScrollEnd);
     node.addEventListener("wheel", onTrackInput, { passive: true });
     node.addEventListener("pointerdown", onTrackInput, { passive: true });
+    node.addEventListener("touchstart", onTouch, { passive: true });
+    node.addEventListener("touchend", onTouch, { passive: true });
+    node.addEventListener("touchcancel", onTouch, { passive: true });
     handleRef.current = handle;
     snapRef.current = snapToActive;
+    holdPlaceRef.current = holdPlace;
 
     // A browser snaps a new track to the nearest slide it has, which can be far from the
     // active one when far slides are spacers. Start on the active slide instead, before any
@@ -589,20 +656,27 @@ export function OmbraSlides({
       resized.disconnect();
       handleRef.current = null;
       snapRef.current = null;
+      holdPlaceRef.current = null;
       node.removeEventListener("scroll", onScroll);
       node.removeEventListener("scrollend", onScrollEnd);
       node.removeEventListener("wheel", onTrackInput);
       node.removeEventListener("pointerdown", onTrackInput);
+      node.removeEventListener("touchstart", onTouch);
+      node.removeEventListener("touchend", onTouch);
+      node.removeEventListener("touchcancel", onTouch);
       window.clearTimeout(timer);
       window.clearTimeout(answerTimer);
     };
   }, []);
 
-  // A reorder or a removal moves the active slide under the track. Put it back at once.
-  // Keyed on the order, not the array: a new array with the same IDs moves nothing.
+  // A change to the collection moves the slides under the track: the slide on screen stays
+  // where it is, even mid-swipe, and at rest the track goes back to the active slide, as after a
+  // reorder or a removal. Keyed on the order, not the array: a new array with the same IDs
+  // moves nothing.
   const order = root.state.itemIds.join("\n");
 
   useLayoutEffect(() => {
+    holdPlaceRef.current?.();
     snapRef.current?.("auto", true);
   }, [order]);
 

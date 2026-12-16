@@ -6,6 +6,7 @@ import {
   inSlideWindow,
   slideRuns,
   slideSpan,
+  slidesMoved,
 } from "../registry/ombra/slide-window";
 
 // MAR-57: only slides near the active one, or near the one the track is centred on, mount.
@@ -145,5 +146,16 @@ test.describe("slide window", () => {
       { kind: "spacer", start: 5, slides: 4995 },
     ]);
     expect(slideRuns([0, -1, -1], 3, 0)).toEqual([]);
+  });
+
+  // MAR-582: items added before the slide on screen move it by whole slides, which the track
+  // scrolls back; the swipe's own movement, under half a slide, stays.
+  test("counts the whole slides a change to the collection moved the slide on screen", () => {
+    expect(slidesMoved(0, 0, 300)).toBe(0);
+    expect(slidesMoved(0, -600, 300)).toBe(2);
+    expect(slidesMoved(0, 300, 300)).toBe(-1);
+    expect(slidesMoved(40, 40 - 600 - 25, 300)).toBe(2);
+    expect(slidesMoved(40, 40 + 120, 300)).toBe(0);
+    expect(slidesMoved(0, -600, 0)).toBe(0);
   });
 });
