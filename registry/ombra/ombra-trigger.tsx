@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { useRender } from "@base-ui/react/use-render";
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import type { ComponentPropsWithRef, RefObject } from "react";
 
 import { useOmbraRootActions } from "./ombra-root";
@@ -36,9 +36,6 @@ export type OmbraTriggerProps = Omit<
 export function OmbraTrigger({ itemId, mediaRef, payload, ref, ...props }: OmbraTriggerProps) {
   // Only the root's actions: the trigger renders again with its props, never with the viewer.
   const { registerTrigger } = useOmbraRootActions();
-  const payloadRef = useRef(payload);
-
-  payloadRef.current = payload;
 
   const register = useCallback(
     (element: HTMLElement | null) => {
@@ -48,10 +45,10 @@ export function OmbraTrigger({ itemId, mediaRef, payload, ref, ...props }: Ombra
         itemId,
         element,
         media: () => mediaRef?.current ?? null,
-        payload: () => payloadRef.current,
+        payload: () => payload,
       });
     },
-    [itemId, mediaRef, registerTrigger],
+    [itemId, mediaRef, payload, registerTrigger],
   );
 
   // useRender merges the local and caller refs, including React 19 ref cleanups.
