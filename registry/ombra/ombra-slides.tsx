@@ -696,14 +696,13 @@ export function OmbraSlides({
 
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the public children contract is slide elements or a slide renderer, as React's own render props are.
   if (typeof children === "function") {
-    const windowed = windowedSlides(
-      children,
-      slideWindow.anchors,
-      mountReach,
-      itemIds,
-      renderedRef.current,
-    );
+    // The cache only hands back elements the same renderer made for the same slide, so a render
+    // React discards leaves nothing wrong in it, and keeping it in render lets React skip them.
+    // eslint-disable-next-line react-hooks/refs
+    const kept = renderedRef.current;
+    const windowed = windowedSlides(children, slideWindow.anchors, mountReach, itemIds, kept);
 
+    // eslint-disable-next-line react-hooks/refs
     renderedRef.current = windowed.rendered;
     slides = windowed.slides;
   } else {
