@@ -15,6 +15,8 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/zoom-limit.ts                  create
 │ + src/components/ombra/pan-glide.ts                   create
 │ + src/components/ombra/spring.ts                      create
+│ + src/components/ombra/examples/photos.ts             create
+│ + src/components/ombra/examples/landscapes.ts         create
 │ + src/components/ombra/ombra-root.tsx                 create
 │ + src/components/ombra/ombra-dialog.tsx               create
 │ + src/components/ombra/ombra-trigger.tsx              create
@@ -41,8 +43,6 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/pull-engine.ts                 create
 │ + src/components/ombra/wheel-momentum.ts              create
 │ + src/components/ombra/examples/virtualized-feed.tsx  create
-│ + src/components/ombra/examples/landscapes.ts         create
-│ + src/components/ombra/examples/photos.ts             create
 │
 ├ Dependencies (4)
 │ + cn

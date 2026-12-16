@@ -417,7 +417,13 @@ export function OmbraRoot({
   // The latest render's values, for callbacks and effects. An insertion effect runs before
   // every layout effect in the tree, so the viewer's effects never read the previous commit.
   useInsertionEffect(() => {
-    props.current = { controlledOpen, controlledActive, onOpenChange, onActiveIdChange, revealProp };
+    props.current = {
+      controlledOpen,
+      controlledActive,
+      onOpenChange,
+      onActiveIdChange,
+      revealProp,
+    };
     phaseRef.current = state.phase;
     activeRef.current = activeId;
     requestedRef.current = requested;
