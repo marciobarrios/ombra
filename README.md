@@ -51,6 +51,8 @@ That copies the gallery recipe and every part it is composed from (the `ombra` i
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 ```
 
+To name items as `@ombra/<item>` (`npx shadcn add @ombra/ombra-gallery`, `npx shadcn search @ombra`), add `"registries": { "@ombra": "https://www.useombra.dev/r/{name}.json" }` to the project's `components.json`. `shadcn build` publishes the index, `/r/registry.json`, next to the items, which `shadcn search`, `shadcn list` and the shadcn MCP server read.
+
 The repository is public, so the docs site's URL is the only install path; it needs no token. To install from a branch or a fork instead, build the registry (`pnpm registry:build`) and serve `apps/docs/public/r` over HTTP. Items name the Ombra items they depend on by their `https://www.useombra.dev/r/<name>.json` URL, so replace that prefix in the built files with your server's `/r/` URL first, or `shadcn add` mixes your build with the published items (and fails on an item the site does not have yet). `pnpm test:install` does exactly this against a local server.
 
 Each registry item has a docs page with a Copy prompt button for a coding agent (`/docs/ombra`, and the same path for every other item, such as `ombra-gallery`). The prompt is generated from this file's `title`, `description` and `docs`, the component props, and the usage example in `apps/docs/examples`, which the docs app typechecks. `/llms.txt` lists the pages, and every docs page is also served as Markdown with no site chrome (`/docs/ombra.md`).
@@ -69,6 +71,16 @@ Each file belongs to exactly one item. An item that imports another item's files
 - `ombra-example-*` — one item per docs example. They share the demo photos through `ombra-example-photos`.
 
 Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them.
+
+### Releases
+
+Copied source has no package version, so every library file (not the examples) ends with one line naming the Ombra release and its item. It is the last line because `shadcn add` drops any comment above a file's first statement. The root `package.json` `version` is the release. To cut one:
+
+1. Bump `version` in the root `package.json`.
+2. Run `pnpm registry:stamp`, which rewrites every file's version line from it.
+3. Add the release to the top of `releases` in `apps/docs/lib/upgrading.ts`: the date, the breaking changes in the public parts, and the changed files per item. The docs site renders it at `/docs/changelog`.
+
+The `unit` project fails while a version line or the changelog's newest release names another version.
 
 ## Deploying the docs app
 

@@ -1,6 +1,6 @@
 import { examplePrompt, setupPrompt } from "./agent-prompts";
 import type { Guide, GuideBlock, GuideSection } from "./guides";
-import { itemContents, registryItems } from "./install";
+import { itemContents, ombraRegistry, registryItems } from "./install";
 import type { RegistryItem } from "./install";
 
 /** Shared by the introduction and the behaviour notes. */
@@ -57,7 +57,7 @@ export const introduction: Guide = {
         {
           kind: "list",
           items: [
-            "There is no package to update and no version to pin. To take a newer Ombra, run the add command again with `--overwrite` and review the diff in version control.",
+            "There is no package to update and no version to pin. Each file's last line names the Ombra release it came from, and the [upgrade guide](/docs/upgrading) shows how to review and take a newer one.",
             "The files import each other by relative path, so keep them together in one directory.",
             "The styles are Tailwind CSS classes, merged through `cn()`, so a `className` you pass wins over the default.",
           ],
@@ -175,14 +175,49 @@ export const installation: Guide = {
         },
       ],
     },
-    ...registryItems().map(itemSection),
     {
-      id: "upgrading",
-      title: "Upgrading: the recipes are items of their own",
+      id: "registry",
+      title: "Install by name: the @ombra registry",
       blocks: [
         {
           kind: "text",
-          text: "`ombra` used to install `OmbraGallery` and `OmbraAlbum` with the parts. It no longer does, so a project that only composes the parts gets no recipe files it never imports. If your project imports a recipe, add its item, `ombra-gallery` or `ombra-album`, when you take a newer `ombra`. The files keep their names and folder, so `shadcn add` with `--overwrite` updates your copies and shows the diff as before. Adding `ombra` again never deletes a recipe file you already have.",
+          text: "The commands on this page name each item by its URL, which works in any project. To name items as `@ombra/<item>` instead, add the `@ombra` registry to your `components.json`:",
+        },
+        {
+          kind: "code",
+          lang: "json",
+          title: "components.json",
+          text: JSON.stringify({ registries: ombraRegistry }, null, 2),
+        },
+        {
+          kind: "text",
+          text: "Then every shadcn command takes the short name, and the shadcn MCP server can list, show and install Ombra items for your coding agent:",
+        },
+        {
+          kind: "code",
+          lang: "bash",
+          title: "Terminal",
+          text: [
+            "npx shadcn add @ombra/ombra",
+            "npx shadcn add @ombra/ombra-gallery",
+            "npx shadcn search @ombra",
+            "npx shadcn view @ombra/ombra-zoom",
+          ].join("\n"),
+        },
+        {
+          kind: "text",
+          text: "`registries` merges with any other registries your project names. The items depend on each other by URL, so mixing the two forms in one project is fine.",
+        },
+      ],
+    },
+    ...registryItems().map(itemSection),
+    {
+      id: "upgrading",
+      title: "Upgrading",
+      blocks: [
+        {
+          kind: "text",
+          text: "Every library file ends with a line naming the Ombra release and the item it came from. The [changelog](/docs/changelog) lists what each release changed, and the [upgrade guide](/docs/upgrading) shows how to review a newer release with `--diff` and take it into files you have edited.",
         },
       ],
     },

@@ -126,3 +126,5 @@ export function centredPosition(from: number, offset: number, pitch: number, cou
 
   return Math.min(count - 1, Math.max(0, from + Math.round(offset / pitch)));
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

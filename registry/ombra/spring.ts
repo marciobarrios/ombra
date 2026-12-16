@@ -180,3 +180,5 @@ function finiteOr(value: number, fallback: number): number {
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading

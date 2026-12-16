@@ -444,3 +444,5 @@ export function restsOnSlide(track: HTMLElement, tolerance = 2): boolean {
 
   return !Number.isFinite(distance) || distance <= tolerance;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading

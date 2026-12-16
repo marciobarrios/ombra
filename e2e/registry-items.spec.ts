@@ -8,7 +8,14 @@ import { expect, test } from "@playwright/test";
 import { installation } from "../apps/docs/lib/getting-started.ts";
 import { exampleGuide } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
+import { releases, versionLineExample } from "../apps/docs/lib/upgrading.ts";
 import { MORPH_EASING, MORPHING_ATTRIBUTE, VIEW_TRANSITION_NAME } from "../registry/ombra/morph.ts";
+import {
+  lastLine,
+  ombraVersion,
+  stampedFiles,
+  versionLine,
+} from "../tools/registry/version-line.ts";
 
 type RegistryFile = { path: string; type: string; target?: string };
 
@@ -187,6 +194,21 @@ test.describe("registry items", () => {
     }
   });
 
+  // A release bumps the root package.json version and runs `pnpm registry:stamp` (MAR-89).
+  test("every library file ends with its item and the current Ombra version", () => {
+    const version = ombraVersion();
+
+    for (const { item, file } of stampedFiles()) {
+      expect(lastLine(readFileSync(join(root, file), "utf8")), file).toBe(
+        versionLine(item, version),
+      );
+    }
+
+    // The changelog's newest release is the one the files name, and the upgrade guide shows it.
+    expect(releases[0]?.version).toBe(version);
+    expect(versionLineExample).toBe(versionLine("ombra", version));
+  });
+
   test("the core item ships the docs app's pull styles", () => {
     const globals = readFileSync(join(root, "apps/docs/app/globals.css"), "utf8").replace(
       /\s+/g,
@@ -266,6 +288,18 @@ test.describe("install docs", () => {
         cwd: root,
         stdio: "pipe",
       });
+
+      // `shadcn search @ombra` and `shadcn list @ombra` read the index next to the items.
+      // SAFETY: `shadcn build` writes the index with the item schema's fields.
+      const index = JSON.parse(readFileSync(join(out, "registry.json"), "utf8")) as {
+        items: RegistryItem[];
+      };
+
+      expect(
+        index.items.map(({ name, title, description }) => ({ name, title, description })),
+      ).toEqual(
+        registry.items.map(({ name, title, description }) => ({ name, title, description })),
+      );
 
       for (const { name } of registry.items) {
         // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.

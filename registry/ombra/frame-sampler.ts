@@ -110,3 +110,5 @@ export function startFrameSampler(): FrameSampler {
     },
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading

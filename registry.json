@@ -8,7 +8,7 @@
       "type": "registry:component",
       "title": "Ombra",
       "description": "Composable lightbox parts: root, trigger, dialog shell, slides, media, video, zoom, controls, captions and deep links. Compose them in JSX, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Compose a lightbox from the parts: OmbraRoot with itemIds, an OmbraTrigger per photo, then OmbraPortal with OmbraBackdrop and OmbraContent holding OmbraClose and OmbraSlides, one OmbraSlide per item with OmbraMedia inside. Wrap OmbraMedia in OmbraZoom to zoom, and add OmbraPrevious, OmbraNext, OmbraCounter, OmbraThumbnails or OmbraCaption for controls. For a ready grid gallery install @ombra/ombra-gallery; for one cover that opens an album, @ombra/ombra-album. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["lightbox", "gallery", "media"],
       "dependencies": ["@base-ui/react", "cn"],
       "registryDependencies": [
@@ -235,7 +235,7 @@
       "type": "registry:block",
       "title": "Ombra gallery",
       "description": "The gallery recipe: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Use OmbraGallery for a grid of photos and videos that opens into a full viewer with zoom, controls and a thumbnail strip, from one items array. Render OmbraBento or OmbraMosaic as its children for another layout. To change what the viewer shows, edit the recipe file or compose the parts from @ombra/ombra instead. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["lightbox", "gallery", "media"],
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
@@ -260,7 +260,7 @@
       "type": "registry:block",
       "title": "Ombra album",
       "description": "The album recipe: one cover that opens the whole album, with the title and every control in the header. Editable, composed from the ombra parts.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Use OmbraAlbum for one cover, such as a post or a listing, that opens the whole album with its title. To change what the viewer shows, edit the recipe file or compose the parts from @ombra/ombra instead. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["lightbox", "gallery", "media"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
@@ -276,7 +276,7 @@
       "type": "registry:block",
       "title": "Ombra bento",
       "description": "A bento layout for the gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Render OmbraBento as the children of OmbraGallery for a bento grid: one large photo and up to four around it, with a +N tile for the rest. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["gallery", "layout"],
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
@@ -295,7 +295,7 @@
       "type": "registry:block",
       "title": "Ombra mosaic",
       "description": "A justified mosaic layout for the gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Render OmbraMosaic as the children of OmbraGallery for a justified mosaic: rows of equal height that fill the width, in reading order. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["gallery", "layout"],
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
@@ -314,7 +314,7 @@
       "type": "registry:lib",
       "title": "Ombra morph",
       "description": "View Transition, WAAPI FLIP, and fade helpers for the open and close morph.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Install on its own only to reuse the open and close morph helpers, such as resolveMorphEngine, without the lightbox; @ombra/ombra already includes it. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["animation", "lightbox"],
       "files": [
         {
@@ -344,7 +344,7 @@
       "type": "registry:hook",
       "title": "Ombra zoom",
       "description": "Pinch, double-tap, and ctrl+wheel zoom up to the photo's natural size, with scroll-snap hand-off.",
-      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "docs": "Install on its own only to reuse useZoom, the pinch, double-tap and ctrl+wheel zoom, without the lightbox; @ombra/ombra already includes it. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["gesture", "lightbox"],
       "files": [
         {

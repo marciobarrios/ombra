@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { AgentPrompt } from "./agent-prompts";
+import type { CodeLanguage } from "./highlight";
 import { images, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
@@ -11,6 +12,7 @@ import { DOCS_ORIGIN } from "./origin";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { partMarkdown } from "./surface-markdown";
+import { changelog, upgrading } from "./upgrading";
 
 /**
  * Docs pages that are not one registry item: getting started, the anatomy, the composition
@@ -34,7 +36,7 @@ export type GuideBlock =
   /** One public part's API section, from `item-surface.ts`. */
   | { kind: "api"; part: ApiPart }
   /** A snippet that is not an example file, such as the registry's global CSS. */
-  | { kind: "code"; lang: "css"; title: string; text: string };
+  | { kind: "code"; lang: CodeLanguage; title: string; text: string };
 
 export type GuideSection = { id: string; title: string; blocks: readonly GuideBlock[] };
 
@@ -826,7 +828,6 @@ export const plannedExamples: Guide = {
             "**Content Security Policy**: running under a policy that forbids inline styles. Blocked by [MAR-85: work under a strict style CSP](https://linear.app/marciobarrios/issue/MAR-85).",
             "**Low-end devices and Low Power Mode**: a lighter open and close where a device cannot hold the frame rate. Blocked by [MAR-34: low-end device and Low Power Mode fallback](https://linear.app/marciobarrios/issue/MAR-34).",
             "**Large galleries**: windowing for galleries of hundreds of photos. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
-            "**Upgrading copied source**: finding out that a newer Ombra exists, and taking it into files you have edited. Blocked by [MAR-89: namespaced registry and upgrade path](https://linear.app/marciobarrios/issue/MAR-89). Until then, [run the add command again with `--overwrite`](/docs/troubleshooting#install).",
           ],
         },
       ],
@@ -1032,6 +1033,8 @@ const guides: readonly Guide[] = [
   introduction,
   installation,
   quickStart,
+  upgrading,
+  changelog,
   anatomy,
   apiReference,
   ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),

@@ -547,3 +547,5 @@ function swallowWheelMomentum(lastDelta: number, viewer: Element) {
   window.addEventListener("wheel", swallow, { capture: true, passive: false });
   timer = window.setTimeout(stop, MOMENTUM_IDLE_MS);
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

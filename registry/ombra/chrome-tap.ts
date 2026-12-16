@@ -139,3 +139,5 @@ export function attachChromeTap(
     window.removeEventListener("pointercancel", onPointerCancel);
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

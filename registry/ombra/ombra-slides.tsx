@@ -987,3 +987,5 @@ export function OmbraMedia({ width, height, ref, className, render, ...props }: 
     },
   });
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

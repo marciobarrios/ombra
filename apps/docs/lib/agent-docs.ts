@@ -236,7 +236,8 @@ Machine-readable index: ${DOCS_ORIGIN}/llms.txt
 }
 
 export function llmsTxt(): string {
-  const first = listItemDocs()[0];
+  // Each item's `docs` says which parts to compose for it, then the constraints every item shares.
+  const items = listItemDocs().map((doc) => `- \`${doc.name}\`: ${doc.constraints}`);
 
   const lines = [
     "# Ombra",
@@ -245,7 +246,9 @@ export function llmsTxt(): string {
     "",
     AFTER_INSTALL,
     "",
-    first ? first.constraints : "",
+    "## Items",
+    "",
+    ...items,
     "",
     "## Docs",
     "",

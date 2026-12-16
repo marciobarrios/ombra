@@ -88,3 +88,5 @@ export function OmbraMosaic({ max, overflowLabel = morePhotos, className }: Ombr
     </div>
   );
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-mosaic. Upgrade guide: https://www.useombra.dev/docs/upgrading

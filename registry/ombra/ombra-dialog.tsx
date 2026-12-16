@@ -353,3 +353,5 @@ export function OmbraClose({ className, ...props }: OmbraCloseProps) {
 export function OmbraTitle(props: OmbraTitleProps) {
   return <Dialog.Title data-slot="ombra-title" {...props} />;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

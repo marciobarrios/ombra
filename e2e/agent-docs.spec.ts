@@ -221,6 +221,8 @@ const guidePaths = [
   "/docs/introduction",
   "/docs/installation",
   "/docs/quick-start",
+  "/docs/upgrading",
+  "/docs/changelog",
   "/docs/anatomy",
   "/docs/api",
   "/docs/recipes",

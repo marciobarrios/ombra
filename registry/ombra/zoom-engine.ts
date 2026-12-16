@@ -1307,3 +1307,5 @@ export function createZoomEngine(context: ZoomContext): ZoomEngine {
 
   return { attach, reset, zoomIn, zoomOut, home, panBy };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading

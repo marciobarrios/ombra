@@ -102,3 +102,5 @@ export function motionDuration(baseMs: number, slow: boolean, reduced: boolean):
 
   return baseMs;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading

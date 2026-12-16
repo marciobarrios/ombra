@@ -80,3 +80,5 @@ export function usePageZoomGuard(active: boolean, popupRef: RefObject<HTMLElemen
     };
   }, [active, popupRef]);
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

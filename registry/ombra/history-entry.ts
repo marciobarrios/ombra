@@ -59,3 +59,5 @@ export function linkTo(href: string, param: string | undefined, itemId: string |
 
   return url.href;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
