@@ -1,6 +1,7 @@
 /**
  * The consumer projects the install matrix adds every Ombra item to. Each mirrors a pinned
- * scaffold (create-next-app, create-vite, React Router's default template) after
+ * scaffold (create-next-app, create-vite, React Router's default template, shadcn's `--monorepo`
+ * template) after
  * `shadcn init`, with exact versions so a run never floats to a new release. Bump them on
  * purpose, together with the template version named beside each fixture.
  *
@@ -22,6 +23,10 @@ export type JsonValue =
 
 export type Fixture = {
   label: string;
+  /** The folder `shadcn add` and the commands run in: the app, in a monorepo. */
+  app: string;
+  /** Installs the template's packages, from the project's root. */
+  install: readonly string[];
   /**
    * The folder the project's `@/` or `~/` alias points at. Ombra's files land in its
    * `components` folder, through the `components` alias, and Next.js pages under it.
@@ -35,7 +40,10 @@ export type Fixture = {
   /** Where the generated page that renders every installed example goes. */
   entry: string;
   write: (dir: string) => void;
-  /** Typecheck, production build and lint (where the template has one), in this order. */
+  /**
+   * Any setup the template needs after `shadcn add`, then typecheck, production build and lint
+   * (where the template has one), in this order.
+   */
   commands: readonly (readonly string[])[];
   /** Serves the production build on `127.0.0.1:<port>`, for the browser smoke test. */
   serve: (port: number) => readonly string[];
@@ -50,6 +58,8 @@ const strict = {
 
 const react = { react: "19.3.1", "react-dom": "19.3.1" } as const;
 const reactTypes = { "@types/react": "19.3.3", "@types/react-dom": "19.3.0" } as const;
+
+const npmInstall = ["npm", "install", "--no-audit", "--no-fund"] as const;
 
 function writer(dir: string) {
   const text = (file: string, value: string) => {
@@ -187,6 +197,8 @@ function nextApp(src: "" | "src"): Fixture {
 
   return {
     label: src ? "Next.js 16 App Router with src/" : "Next.js 16 App Router",
+    app: "",
+    install: npmInstall,
     src,
     next: true,
     entry: path.join(src, "ombra-examples.tsx"),
@@ -315,6 +327,8 @@ function viteApp(options: {
 
   return {
     label: options.label,
+    app: "",
+    install: npmInstall,
     src: "src",
     next: false,
     entry: "src/ombra-examples.tsx",
@@ -472,6 +486,8 @@ createRoot(document.getElementById("root")!).render(
 function reactRouterApp(): Fixture {
   return {
     label: "React Router 8 framework mode",
+    app: "",
+    install: npmInstall,
     src: "app",
     next: false,
     entry: "app/ombra-examples.tsx",
@@ -613,6 +629,233 @@ export default function Home() {
   };
 }
 
+/**
+ * shadcn 4.24.1's `pnpm dlx shadcn init -t next -b base -p nova --monorepo`: a pnpm workspace with
+ * a Next.js app in `apps/web` and the shared `@workspace/ui` package in `packages/ui`. `shadcn add`
+ * runs in the app: items land in `apps/web/components/ombra` and their CSS in `packages/ui`'s
+ * globals.css, but their packages go to `packages/ui`, where pnpm keeps them from the app. So the
+ * first command adds them to the app, as the troubleshooting guide tells users to: Base UI and `cn`,
+ * and the virtualized feed example's `@tanstack/react-virtual`. The app already has `lucide-react`
+ * and `next`.
+ *
+ * Its shared TypeScript config types against ES2022, so Ombra cannot use newer library APIs. The
+ * template's lint is left out: its ESLint config matches no `.ts` or `.tsx` file, so it checks
+ * nothing, and its React Compiler rules are MAR-590's. Turbo and Prettier are left out too.
+ */
+function monorepo(): Fixture {
+  const web = "apps/web";
+
+  return {
+    label: "shadcn monorepo (Next.js 16 app, shared ui package)",
+    app: web,
+    install: ["pnpm", "install", "--no-frozen-lockfile"],
+    src: web,
+    next: true,
+    entry: `${web}/ombra-examples.tsx`,
+    write(dir) {
+      const { text, json } = writer(dir);
+      const config = "packages/typescript-config";
+      const ui = "packages/ui";
+
+      json("package.json", {
+        name: "ombra-monorepo",
+        private: true,
+        devDependencies: { typescript: "5.9.3" },
+      });
+      text("pnpm-workspace.yaml", 'packages:\n  - "apps/*"\n  - "packages/*"\n');
+      json("tsconfig.json", { extends: "@workspace/typescript-config/base.json" });
+
+      json(`${config}/package.json`, { name: "@workspace/typescript-config", private: true });
+      json(`${config}/base.json`, {
+        compilerOptions: {
+          declaration: true,
+          declarationMap: true,
+          esModuleInterop: true,
+          incremental: false,
+          isolatedModules: true,
+          lib: ["es2022", "DOM", "DOM.Iterable"],
+          module: "NodeNext",
+          moduleDetection: "force",
+          moduleResolution: "NodeNext",
+          noUncheckedIndexedAccess: true,
+          resolveJsonModule: true,
+          skipLibCheck: true,
+          strict: true,
+          target: "ES2022",
+        },
+      });
+      json(`${config}/nextjs.json`, {
+        extends: "./base.json",
+        compilerOptions: {
+          plugins: [{ name: "next" }],
+          module: "ESNext",
+          moduleResolution: "Bundler",
+          allowJs: true,
+          jsx: "preserve",
+          noEmit: true,
+        },
+      });
+      json(`${config}/react-library.json`, {
+        extends: "./base.json",
+        compilerOptions: { jsx: "react-jsx" },
+      });
+
+      json(`${ui}/package.json`, {
+        name: "@workspace/ui",
+        version: "0.0.0",
+        type: "module",
+        private: true,
+        dependencies: { "@base-ui/react": "1.9.0", cn: "0.5.2", ...react },
+        devDependencies: {
+          "@tailwindcss/postcss": "4.3.5",
+          ...reactTypes,
+          "@workspace/typescript-config": "workspace:*",
+          tailwindcss: "4.3.5",
+          typescript: "5.9.3",
+        },
+        exports: {
+          "./globals.css": "./src/styles/globals.css",
+          "./postcss.config": "./postcss.config.mjs",
+          "./lib/*": "./src/lib/*.ts",
+          "./components/*": "./src/components/*.tsx",
+          "./hooks/*": "./src/hooks/*.ts",
+        },
+      });
+      json(
+        `${ui}/components.json`,
+        componentsJson({
+          style: "base-nova",
+          rsc: true,
+          css: "src/styles/globals.css",
+          aliases: {
+            components: "@workspace/ui/components",
+            utils: "@workspace/ui/lib/utils",
+            ui: "@workspace/ui/components",
+            lib: "@workspace/ui/lib",
+            hooks: "@workspace/ui/hooks",
+          },
+        }),
+      );
+      // shadcn reads each workspace's tsconfig to resolve its aliases.
+      json(`${ui}/tsconfig.json`, {
+        extends: "@workspace/typescript-config/react-library.json",
+        compilerOptions: { paths: { "@workspace/ui/*": ["./src/*"] } },
+        include: ["."],
+        exclude: ["node_modules", "dist"],
+      });
+      text(
+        `${ui}/postcss.config.mjs`,
+        'export default { plugins: { "@tailwindcss/postcss": {} } };\n',
+      );
+      text(`${ui}/src/lib/utils.ts`, 'export { cn } from "cn";\n');
+      // The template's sources, without its theme: Tailwind must scan the app, where Ombra lands.
+      text(
+        `${ui}/src/styles/globals.css`,
+        shadcnTheme.replace(
+          '@import "tailwindcss";\n',
+          '@import "tailwindcss";\n@source "../../../apps/**/*.{ts,tsx}";\n@source "../**/*.{ts,tsx}";\n',
+        ),
+      );
+
+      json(`${web}/package.json`, {
+        name: "web",
+        version: "0.0.1",
+        type: "module",
+        private: true,
+        scripts: { build: "next build" },
+        dependencies: {
+          "@workspace/ui": "workspace:*",
+          "lucide-react": "1.92.0",
+          next: "16.4.6",
+          ...react,
+        },
+        devDependencies: {
+          "@tailwindcss/postcss": "4.3.5",
+          "@types/node": "20.19.43",
+          ...reactTypes,
+          "@workspace/typescript-config": "workspace:*",
+          typescript: "5.9.3",
+        },
+      });
+      json(
+        `${web}/components.json`,
+        componentsJson({
+          style: "base-nova",
+          rsc: true,
+          css: "../../packages/ui/src/styles/globals.css",
+          aliases: {
+            components: "@/components",
+            utils: "@workspace/ui/lib/utils",
+            ui: "@workspace/ui/components",
+            lib: "@/lib",
+            hooks: "@/hooks",
+          },
+        }),
+      );
+      json(`${web}/tsconfig.json`, {
+        extends: "@workspace/typescript-config/nextjs.json",
+        compilerOptions: {
+          paths: { "@/*": ["./*"], "@workspace/ui/*": ["../../packages/ui/src/*"] },
+          plugins: [{ name: "next" }],
+          ...strict,
+        },
+        include: [
+          "next-env.d.ts",
+          "next.config.ts",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.mts",
+          ".next/types/**/*.ts",
+          ".next/dev/types/**/*.ts",
+        ],
+        exclude: ["node_modules"],
+      });
+      text(
+        `${web}/next.config.ts`,
+        `import type { NextConfig } from "next";
+
+export default { transpilePackages: ["@workspace/ui"] } satisfies NextConfig;
+`,
+      );
+      text(
+        `${web}/postcss.config.mjs`,
+        'export { default } from "@workspace/ui/postcss.config";\n',
+      );
+      // The template's layout loads Geist from Google Fonts and wraps a theme provider; neither
+      // matters here, and the fonts would make the build fetch them.
+      text(
+        `${web}/app/layout.tsx`,
+        `import "@workspace/ui/globals.css";
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+`,
+      );
+      text(
+        `${web}/app/page.tsx`,
+        `import { OmbraExamples } from "../ombra-examples";
+
+export default function Home() {
+  return <OmbraExamples />;
+}
+`,
+      );
+    },
+    commands: [
+      ["pnpm", "add", "@base-ui/react@1.9.0", "cn@0.5.2", "@tanstack/react-virtual@3.15.0"],
+      ["npx", "next", "typegen"],
+      ["npx", "tsc", "--noEmit"],
+      ["npx", "next", "build"],
+    ],
+    serve: (port) => ["npx", "next", "start", "-H", "127.0.0.1", "-p", String(port)],
+  };
+}
+
 export const fixtures = {
   next: nextApp(""),
   "next-src": nextApp("src"),
@@ -636,6 +879,7 @@ export const fixtures = {
     dependencies: { "radix-ui": "1.8.4" },
   }),
   "react-router": reactRouterApp(),
+  monorepo: monorepo(),
 } as const satisfies Record<string, Fixture>;
 
 export type FixtureName = keyof typeof fixtures;
