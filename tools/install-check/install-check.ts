@@ -15,10 +15,10 @@
  * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
  *
  * The install matrix then adds every item at once to each project setup in `fixtures.ts`
- * (Next.js with and without `src/`, Vite, custom aliases, the Radix base, React Router), renders a
- * gallery and every installed example on one page (a Server Component in Next.js), runs the
- * project's typecheck, production build and lint, then serves the build and runs `smoke.ts` on
- * Chromium and WebKit, which Playwright must have installed.
+ * (Next.js with and without `src/`, Vite, custom aliases, the Radix base, React Router, shadcn's
+ * monorepo template), renders a gallery and every installed example on one page (a Server Component
+ * in Next.js), runs the project's typecheck, production build and lint, then serves the build and
+ * runs `smoke.ts` on Chromium and WebKit, which Playwright must have installed.
  *
  * On the Base UI base, the items check also compares what `shadcn add --dry-run` reports before the
  * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (shadcn
@@ -422,22 +422,25 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
     (item) => fixture.next || !item.dependencies?.includes("next"),
   );
 
-  const step = async (args: readonly string[]) => {
+  // The app a monorepo adds items to; the project itself everywhere else.
+  const app = path.join(dir, fixture.app);
+
+  const step = async (args: readonly string[], cwd = app) => {
     console.log(`  ${name}: ${args.join(" ")}`);
 
     const [command = "", ...rest] = args;
 
-    await run(command, rest, dir);
+    await run(command, rest, cwd);
   };
 
   try {
     fixture.write(dir);
-    await step(["npm", "install", "--no-audit", "--no-fund"]);
+    await step(fixture.install, dir);
     console.log(`  ${name}: shadcn add (${items.length} items)`);
     await run(
       shadcn,
       ["add", ...items.map((item) => `${origin}/r/${item.name}.json`), "--yes", "--overwrite"],
-      dir,
+      app,
     );
 
     const installed = new Set<string>();
@@ -461,14 +464,14 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
     // The examples' media are files on the docs site, at the same paths.
     for (const media of ["photos", "videos"]) {
-      cpSync(path.join(root, "apps/docs/public", media), path.join(dir, "public", media), {
+      cpSync(path.join(root, "apps/docs/public", media), path.join(app, "public", media), {
         recursive: true,
       });
     }
 
     for (const command of fixture.commands) await step(command);
 
-    await smokeTest(dir, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
+    await smokeTest(app, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
 
     rmSync(dir, { recursive: true, force: true });
     console.log(

@@ -271,6 +271,7 @@ export const troubleshooting: Guide = {
           items: [
             "**`shadcn add` asks for `components.json`.** Run `npx shadcn init` once in the project, then add the item again.",
             "**`@/components/ombra/…` cannot be found.** The examples import through shadcn's default `@/` alias. If your project names its alias differently, change the imports in your own files. The Ombra files import each other by relative path, so keep them together in one directory.",
+            "**`cn` or `@base-ui/react` cannot be found in a monorepo.** In shadcn's monorepo setup, `shadcn add` writes Ombra's files into your app but adds their packages to the shared `ui` package, and pnpm keeps them out of the app's reach. Add them to the app: `pnpm add --filter web @base-ui/react cn`, with your app's name in place of `web`. Do the same for an example's own package, such as `@tanstack/react-virtual` for the virtualized feed.",
             "**A type error in a copied file.** The registry typechecks with TypeScript 5, 6 and 7, without `@types/node`. Check that your project uses React 19 types, and [open an issue](https://github.com/marciobarrios/ombra/issues) with the error if it persists.",
             "**Taking a newer version.** Each file's last line names the release it came from. Review a newer one with `--diff`, then run the add command with `--overwrite` and review the diff in version control, where your own edits show up too. The [upgrade guide](/docs/upgrading) has the steps.",
           ],

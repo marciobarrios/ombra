@@ -26,8 +26,8 @@ export function summarizeFrames(deltas: readonly number[], baselineMs?: number):
     };
   }
 
-  // A copy sorted in place, not `toSorted`: that is ES2023, and React Router's template compiles
-  // against ES2022's lib.
+  // A copy sorted in place, not `toSorted`: that is ES2023, and React Router's template and
+  // shadcn's monorepo template compile against ES2022's lib.
   const sorted = [...deltas].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
 
