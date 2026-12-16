@@ -792,6 +792,26 @@
       ]
     },
     {
+      "name": "ombra-example-endless-feed",
+      "type": "registry:example",
+      "title": "Endless feed example",
+      "description": "A feed that never ends: the open viewer fetches the next page a few photos before the last, and newer photos join before the one on screen without moving it.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
+      "files": [
+        {
+          "path": "apps/docs/examples/endless-feed.tsx",
+          "type": "registry:example",
+          "target": "@components/ombra/examples/endless-feed.tsx"
+        }
+      ]
+    },
+    {
       "name": "ombra-example-reduced-motion",
       "type": "registry:example",
       "title": "Reduced motion example",

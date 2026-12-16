@@ -133,6 +133,13 @@ const compositions = [
     slides: 3,
   },
   {
+    path: "/docs/examples/endless-feed",
+    title: "Endless feed",
+    file: "endless-feed",
+    next: "button",
+    whileOpen: "endless-feed",
+  },
+  {
     path: "/docs/examples/reduced-motion",
     title: "Reduced motion",
     file: "reduced-motion",
@@ -207,7 +214,7 @@ const compositions = [
   /** The slide that opening starts on. */
   start?: number;
   /** The items change while the viewer is open, after it moved to the next photo. */
-  whileOpen?: "load-more" | "live-feed";
+  whileOpen?: "load-more" | "live-feed" | "endless-feed";
   /** The region whose first trigger opens the viewer, when the page has more than one. */
   region?: string;
   /** The engine the opened viewer runs. */
@@ -705,6 +712,23 @@ test.describe("agent docs", () => {
         await expect.poll(items).toEqual({ count: 8, active: 3 });
         await page.getByRole("button", { name: "Next photo" }).click();
         await expect.poll(async () => (await items()).active).toBe(4);
+      } else if ("whileOpen" in example && example.whileOpen === "endless-feed") {
+        const image = activeSlide.getByRole("img");
+
+        // Three photos before the last, the viewer fetches the next page. The page may have
+        // loaded more of its own as its end scrolled into view, so the counts are relative.
+        await page.keyboard.press("End");
+        const atEnd = await items();
+        await expect
+          .poll(async () => (await items()).count)
+          .toBeGreaterThanOrEqual(atEnd.count + 8);
+
+        // Newer photos join before the one on screen, which stays.
+        const alt = await image.getAttribute("alt");
+        const before = await items();
+        await page.getByRole("button", { name: "Load newer photos" }).click();
+        await expect.poll(items).toEqual({ count: before.count + 2, active: before.active + 2 });
+        await expect(image).toHaveAttribute("alt", alt ?? "");
       } else if ("whileOpen" in example && example.whileOpen === "live-feed") {
         const counter = content.locator("[data-slot=ombra-counter]");
         const second = landscapes[1]!;

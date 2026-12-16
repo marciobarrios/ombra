@@ -150,7 +150,7 @@ export const anatomy: Guide = {
             "[Recipes](/docs/recipes): `OmbraGallery` and `OmbraAlbum` as editable starting points.",
             "[Single image](/docs/examples/single-image), [cropped thumbnails](/docs/examples/cropped-thumbnails), [bento and mosaic](/docs/examples/bento-and-mosaic), [custom chrome](/docs/examples/custom-chrome) and [thumbnails and captions](/docs/examples/thumbnails-and-captions): common layouts, each ready to install.",
             "[Open from another element](/docs/examples/view-all-photos), [outside controls](/docs/examples/outside-controls) and [Next.js modal routes](/docs/examples/modal-routes): the viewer opened, moved and closed from outside it.",
-            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed), [virtualized feed](/docs/examples/virtualized-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, a feed that only mounts the rows in view, and the `fade` engine beside `flip`. [Planned pages](/docs/planned-examples) wait on features that have not shipped.",
+            "[Load more](/docs/examples/load-more), [live feed](/docs/examples/live-feed), [virtualized feed](/docs/examples/virtualized-feed), [endless feed](/docs/examples/endless-feed) and [reduced motion](/docs/examples/reduced-motion): photos that change while the viewer is open, a feed that only mounts the rows in view, one that never ends, and the `fade` engine beside `flip`. [Planned pages](/docs/planned-examples) wait on features that have not shipped.",
           ],
         },
       ],
@@ -812,6 +812,35 @@ const messageGalleries: Guide = {
   ],
 };
 
+const endlessFeed: Guide = {
+  slug: "examples/endless-feed",
+  title: "Endless feed",
+  description:
+    "A feed that never ends. The page loads the next photos as you scroll, the open viewer fetches them a few photos before the last, and newer photos join before the one on screen without moving it.",
+  sections: [
+    {
+      id: "source",
+      title: "Source",
+      blocks: [sourceNote, { kind: "file", file: "endless-feed.tsx" }, ...landscapeFiles],
+    },
+    {
+      id: "what-this-shows",
+      title: "What this shows",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            "Fetch ahead: the viewer reads `useOmbraState()` and asks for the next page once the photo on screen is three from the last, so the page has usually arrived before a swipe reaches the end. A timer stands in for the request to your API, and the reducer ignores a request while one is on its way.",
+            "`itemIds` grows while the viewer is open, at either end. The photo on screen never moves, at rest or mid-swipe: photos added after it extend the track, and photos added before it shift the track by whole slides in the same frame.",
+            "`OmbraSlides` takes a renderer, `(index, itemId) => <OmbraSlide>`, so the viewer renders only the slides near the one on screen and never maps the whole feed. Each slide finds its photo from its item ID.",
+            "The page loads more as its end scrolls into view, with an `IntersectionObserver` on a sentinel after the grid. The sentinel is new for each page, so one still in view asks again once the page lands.",
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const reducedMotion: Guide = {
   slug: "examples/reduced-motion",
   title: "Reduced motion",
@@ -855,6 +884,7 @@ export const scenarioExamples: readonly Guide[] = [
   liveFeed,
   virtualizedFeed,
   messageGalleries,
+  endlessFeed,
   reducedMotion,
 ].map(withInstall);
 
