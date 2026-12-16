@@ -3,6 +3,20 @@ $ shadcn add --dry-run (before the install)
 │
 ├ Files (43) +43 new
 │ + src/lib/utils.ts                                  create
+│ + src/components/ombra/types.ts                     create
+│ + src/components/ombra/geometry.ts                  create
+│ + src/components/ombra/morph.ts                     create
+│ + src/components/ombra/frame-sampler.ts             create
+│ + src/components/ombra/use-zoom.ts                  create
+│ + src/components/ombra/zoom-engine.ts               create
+│ + src/components/ombra/use-reducer-with-bailout.ts  create
+│ + src/components/ombra/gesture-arbitration.ts       create
+│ + src/components/ombra/scroll-range.ts              create
+│ + src/components/ombra/zoom-limit.ts                create
+│ + src/components/ombra/pan-glide.ts                 create
+│ + src/components/ombra/spring.ts                    create
+│ + src/components/ombra/examples/photos.ts           create
+│ + src/components/ombra/examples/landscapes.ts       create
 │ + src/components/ombra/ombra-gallery.tsx            create
 │ + src/components/ombra/ombra-album.tsx              create
 │ + src/components/ombra/ombra-root.tsx               create
@@ -19,32 +33,18 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/video-playback.ts            create
 │ + src/components/ombra/close-input.ts               create
 │ + src/components/ombra/chrome-tap.ts                create
-│ + src/components/ombra/types.ts                     create
-│ + src/components/ombra/scroll-range.ts              create
-│ + src/components/ombra/geometry.ts                  create
-│ + src/components/ombra/morph.ts                     create
 │ + src/components/ombra/morph-fallback.ts            create
-│ + src/components/ombra/spring.ts                    create
-│ + src/components/ombra/frame-sampler.ts             create
-│ + src/components/ombra/gesture-arbitration.ts       create
-│ + src/components/ombra/zoom-limit.ts                create
-│ + src/components/ombra/pan-glide.ts                 create
 │ + src/components/ombra/load-window.ts               create
 │ + src/components/ombra/slide-window.ts              create
 │ + src/components/ombra/media-status.ts              create
 │ + src/components/ombra/gallery-layout.ts            create
 │ + src/components/ombra/gallery-state.ts             create
-│ + src/components/ombra/use-reducer-with-bailout.ts  create
 │ + src/components/ombra/use-reduced-motion.ts        create
 │ + src/components/ombra/use-page-zoom-guard.ts       create
 │ + src/components/ombra/use-pull.ts                  create
 │ + src/components/ombra/pull-engine.ts               create
 │ + src/components/ombra/wheel-momentum.ts            create
-│ + src/components/ombra/use-zoom.ts                  create
-│ + src/components/ombra/zoom-engine.ts               create
 │ + src/components/ombra/examples/custom-chrome.tsx   create
-│ + src/components/ombra/examples/landscapes.ts       create
-│ + src/components/ombra/examples/photos.ts           create
 │
 ├ Dependencies (3)
 │ + cn
@@ -66,16 +66,16 @@ $ shadcn add --diff (after the install)
 ├ src/lib/utils.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/ombra-gallery.tsx (skip)
+├ src/components/ombra/types.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/ombra-album.tsx (skip)
+├ src/components/ombra/geometry.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/ombra-root.tsx (skip)
+├ src/components/ombra/morph.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/ombra-dialog.tsx (skip)
+├ src/components/ombra/frame-sampler.ts (skip)
 │ No changes.
 │
 │

@@ -15,15 +15,16 @@
  * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
  *
  * The install matrix then adds every item at once to each project setup in `fixtures.ts`
- * (Next.js with and without `src/`, Vite, custom aliases, the Radix base), renders a gallery and
- * every installed example on one page (a Server Component in Next.js), runs the project's
- * typecheck, production build and lint, then serves the build and runs `smoke.ts` on Chromium
- * and WebKit, which Playwright must have installed.
+ * (Next.js with and without `src/`, Vite, custom aliases, the Radix base, React Router), renders a
+ * gallery and every installed example on one page (a Server Component in Next.js), runs the
+ * project's typecheck, production build and lint, then serves the build and runs `smoke.ts` on
+ * Chromium and WebKit, which Playwright must have installed.
  *
  * On the Base UI base, the items check also compares what `shadcn add --dry-run` reports before the
  * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (shadcn
  * shows the first 5 files, which should be unchanged) with the item's snapshot in `snapshots/`. A change to an item's layout fails
- * until the snapshot is updated on purpose with `--update-snapshots`.
+ * until the snapshot is updated on purpose with `--update-snapshots`. It also adds each item a
+ * second time and fails if that changes a file.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--update-snapshots]`. With no
  * target it runs the items check and every fixture. `--item` limits the items check to one item.
@@ -237,6 +238,55 @@ function writeConsumer(dir: string, base: Base): void {
   writeFileSync(path.join(dir, "src/index.css"), '@import "tailwindcss";\n');
 }
 
+/**
+ * Where a file lands, from the folder the project's `@/` or `~/` alias points at. A target such
+ * as `@components/ombra/ombra.tsx` goes in the folder the `components` alias resolves to.
+ */
+function installedPath(dir: string, src: string, target: string): string {
+  return path.join(dir, src, target.replace(/^@components\//, "components/"));
+}
+
+/** Every file under the consumer's `src` and its package.json, by path, with its contents. */
+function snapshot(dir: string): Map<string, string> {
+  const files = readdirSync(path.join(dir, "src"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
+
+  return new Map(
+    [...files, "package.json"].map((file) => {
+      const contents = readFileSync(path.join(dir, file), "utf8");
+
+      return [file, file.endsWith(".css") ? withoutRepeatedProperties(contents) : contents];
+    }),
+  );
+}
+
+/**
+ * The CSS with each `@property` rule kept once. shadcn 4.23 does not recognise an `@property`
+ * rule it wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
+ * still counts as a change.
+ */
+function withoutRepeatedProperties(css: string): string {
+  const seen = new Set<string>();
+
+  return css.replace(/\n[ \t]*@property [^{]+\{[^}]*\}/g, (rule) => {
+    const key = rule.replace(/\s+/g, " ");
+
+    if (seen.has(key)) return "";
+
+    seen.add(key);
+
+    return rule;
+  });
+}
+
+/** The files a second `shadcn add` of the same item created, removed or changed. */
+function changedFiles(before: Map<string, string>, after: Map<string, string>): string[] {
+  const paths = new Set([...before.keys(), ...after.keys()]);
+
+  return [...paths].filter((file) => before.get(file) !== after.get(file)).toSorted();
+}
+
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
@@ -254,8 +304,20 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
     if (base === "base")
       checkSnapshot(item.name, snapshotText(origin, dryRun, await report("--diff")));
 
+    // Adding an installed item again, as an upgrade does, must leave an unedited project as it
+    // was: no file written twice by two items, and no CSS rule appended a second time.
+    if (base === "base") {
+      const installed = snapshot(dir);
+      await run(shadcn, ["add", `${origin}/r/${item.name}.json`, "--yes", "--overwrite"], dir);
+      const changed = changedFiles(installed, snapshot(dir));
+
+      if (changed.length > 0) {
+        throw new Error(`Adding ${item.name} again changed ${changed.join(", ")}`);
+      }
+    }
+
     for (const file of item.files) {
-      const installed = path.join(dir, "src", file.target);
+      const installed = installedPath(dir, "src", file.target);
 
       // shadcn writes a page only into a Next.js project. Copy it in, so it typechecks
       // against the files the item did install.
@@ -385,7 +447,7 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
       const routed = item.files.some((file) => file.type === "registry:page");
 
       for (const file of item.files) {
-        const where = path.join(dir, fixture.src, file.target);
+        const where = installedPath(dir, fixture.src, file.target);
 
         if (!existsSync(where)) throw new Error(`${item.name}: ${file.target} was not installed`);
 

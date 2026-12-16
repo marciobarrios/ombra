@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [items, next, next-src, vite, custom-aliases, radix]
+        target: [items, next, next-src, vite, custom-aliases, radix, react-router]
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5

@@ -1,0 +1,23 @@
+$ shadcn add --dry-run (before the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-example-photos.json (dry run)
+│
+├ Files (2) +2 new
+│ + src/components/ombra/examples/photos.ts      create
+│ + src/components/ombra/examples/landscapes.ts  create
+│
+│ 2 files
+│
+│ Run with --diff to view changes.
+│ Run with --view to view file contents.
+└ Run without --dry-run to apply.
+
+$ shadcn add --diff (after the install)
+┌ shadcn add https://www.useombra.dev/r/ombra-example-photos.json (dry run)
+│
+├ src/components/ombra/examples/photos.ts (skip)
+│ No changes.
+│
+├ src/components/ombra/examples/landscapes.ts (skip)
+│ No changes.
+│
+└ Run without --dry-run to apply.

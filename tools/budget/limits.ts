@@ -27,7 +27,8 @@
  * tile, a play mark in the strip and preloading by slide type (MAR-78) added 335. The glide after a
  * released pan of a zoomed photo (MAR-226) added 559, past the 36 KB ceiling, which moved to 37 KB.
  * Loading the zoom and pull gestures on first use (MAR-600) took 5,346 bytes out of the up-front
- * chunks, and the ceiling, which now applies to them, came down to 33 KB.
+ * chunks, and the ceiling, which now applies to them, came down to 33 KB. Updating the hooks'
+ * latest values after render, for the React Compiler lint rules (MAR-590), added 102 up front.
  */
 export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
 
@@ -35,10 +36,10 @@ export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 32_063;
+export const CORE_GZIP_MEASURED_BYTES = 32_165;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 38_666;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 38_785;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

@@ -45,7 +45,7 @@ export function installCommands(name: string): readonly InstallCommand[] {
 
 /** What `shadcn add` writes for an item: its files, the packages it installs, and its CSS. */
 export type ItemContents = {
-  /** The directory every file lands in, such as `components/ombra`. */
+  /** The directory every file lands in, such as `components/ombra`, under the components alias. */
   directory: string;
   files: readonly string[];
   dependencies: readonly string[];
@@ -54,7 +54,8 @@ export type ItemContents = {
 };
 
 export function itemContents(item: RegistryItem): ItemContents {
-  const targets = item.files.map((file) => file.target);
+  // `@components/` is shadcn's prefix for the folder the `components` alias points at.
+  const targets = item.files.map((file) => file.target.replace(/^@components\//, "components/"));
   const directory = targets[0]?.slice(0, targets[0].lastIndexOf("/")) ?? "";
 
   return {
