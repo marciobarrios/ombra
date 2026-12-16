@@ -359,7 +359,7 @@ export function OmbraSlides({
       const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
       const pitch = laid > 0 ? width * (1 + gap / laid) : 0;
 
-      return { slide, itemId, offset, position, pitch, laidPitch: laid + gap };
+      return { slide, itemId, offset, position, pitch };
     };
 
     // The centre can fall on a spacer, so it is counted in slides from the nearest one in view.
