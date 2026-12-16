@@ -36,7 +36,7 @@ ${installLines}
 5. Add this note to AGENTS.md, creating the file if there is none, with the path where the files landed in place of components/ombra:
 
    ## Ombra
-   Ombra is the lightbox in components/ombra, copied from ${DOCS_ORIGIN}. The files are ours to edit. Before changing or using it, read the docs for agents at ${DOCS_ORIGIN}/llms.txt. To take a newer version, run the shadcn add command again with --overwrite and review the diff.
+   Ombra is the lightbox in components/ombra, copied from ${DOCS_ORIGIN}. The files are ours to edit. Before changing or using it, read the docs for agents at ${DOCS_ORIGIN}/llms.txt. Each file ends with a line naming the Ombra release it came from; keep it. To take a newer version, follow ${DOCS_ORIGIN}/docs/upgrading.md.
 
 Do not build a lightbox yet. Tell me what you installed and changed.`;
 

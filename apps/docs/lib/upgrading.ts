@@ -38,7 +38,13 @@ export const releases: readonly Release[] = [
 ];
 
 /** `.tsx` files that hold behaviour rather than markup: keep them unchanged too. */
-const BEHAVIOUR_TSX = new Set(["ombra-root.tsx", "ombra-viewer.tsx", "ombra-history.tsx"]);
+const BEHAVIOUR_TSX = new Set([
+  "ombra-root.tsx",
+  "ombra-viewer.tsx",
+  "ombra-history.tsx",
+  "ombra-slides.tsx",
+  "ombra-video.tsx",
+]);
 
 function fileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
@@ -106,9 +112,9 @@ export const upgrading: Guide = {
         {
           kind: "list",
           items: [
-            "`--diff` prints the changes file by file. Add a path, such as `--diff components/ombra/ombra-dialog.tsx`, to see one file in full.",
-            "Every file's version line changes with each release, so a file whose only change is its last line has nothing else waiting.",
-            "Run it for each Ombra item your project has. An item's dependencies come with it, so `@ombra/ombra-gallery` also shows the changes to `ombra`, `ombra-morph` and `ombra-zoom`.",
+            "`--diff` alone prints the first five files the item installs, its dependencies first, and says how many more there are. To see any other file, name it: `--diff ombra-viewer.tsx`.",
+            "The [changelog](/docs/changelog) names the files each release changed, so run `--diff` on each of those. A file whose only change is its version line has nothing else waiting.",
+            "Use the item your project started from. An item's dependencies come with it, so `@ombra/ombra-gallery` also covers the files of `ombra`, `ombra-morph` and `ombra-zoom`.",
           ],
         },
       ],
