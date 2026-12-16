@@ -5,7 +5,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { useCallback } from "react";
 import type { ComponentPropsWithRef, RefObject } from "react";
 
-import { useOmbraRoot } from "./ombra-root";
+import { useOmbraRootActions } from "./ombra-root";
 
 export type OmbraTriggerProps = Omit<
   ComponentPropsWithRef<typeof Dialog.Trigger>,
@@ -19,6 +19,12 @@ export type OmbraTriggerProps = Omit<
    * background-image element.
    */
   mediaRef?: RefObject<HTMLElement | null> | undefined;
+  /**
+   * The key the press carries to the viewer, such as the ID of the message the photo belongs
+   * to. The root builds its collection from it, and the viewer reads it with
+   * `useOmbraPayload()`. A trigger without one opens on the collection already chosen.
+   */
+  payload?: string | undefined;
 };
 
 /**
@@ -27,16 +33,22 @@ export type OmbraTriggerProps = Omit<
  * the press opens, so a controlled parent can refuse it. A handler that calls
  * `event.preventBaseUIHandler()` cancels the open.
  */
-export function OmbraTrigger({ itemId, mediaRef, ref, ...props }: OmbraTriggerProps) {
-  const { registerTrigger } = useOmbraRoot();
+export function OmbraTrigger({ itemId, mediaRef, payload, ref, ...props }: OmbraTriggerProps) {
+  // Only the root's actions: the trigger renders again with its props, never with the viewer.
+  const { registerTrigger } = useOmbraRootActions();
 
   const register = useCallback(
     (element: HTMLElement | null) => {
       if (!element) return;
 
-      return registerTrigger({ itemId, element, media: () => mediaRef?.current ?? null });
+      return registerTrigger({
+        itemId,
+        element,
+        media: () => mediaRef?.current ?? null,
+        payload: () => payload,
+      });
     },
-    [itemId, mediaRef, registerTrigger],
+    [itemId, mediaRef, payload, registerTrigger],
   );
 
   // useRender merges the local and caller refs, including React 19 ref cleanups.

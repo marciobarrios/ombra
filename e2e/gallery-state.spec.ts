@@ -8,6 +8,7 @@ import {
   initialGalleryState,
   isOpen,
   neighbourAfterRemoval,
+  payloadAnswer,
 } from "../registry/ombra/gallery-state";
 import type { GalleryState } from "../registry/ombra/gallery-state";
 
@@ -18,6 +19,7 @@ const opened: GalleryState = {
   activeId: "c",
   itemIds: ids,
   epoch: 1,
+  payload: null,
 };
 
 const registered: GalleryState = { ...initialGalleryState, activeId: "a", itemIds: ids };
@@ -29,9 +31,30 @@ test.describe("gallery state", () => {
       activeId: null,
       itemIds: [],
       epoch: 0,
+      payload: null,
     });
     expect(isOpen(initialGalleryState)).toBe(false);
     expect(createGalleryState("c").activeId).toBe("c");
+    expect(createGalleryState(null, "m1").payload).toBe("m1");
+  });
+
+  test("an open waits for its payload's collection, and another payload refuses it", () => {
+    const wait = { payload: "m2", before: "m1" };
+
+    expect(payloadAnswer(wait, "m2", ["c", "d"], "d")).toBe("open");
+    // The payload landed, but its collection has not committed yet.
+    expect(payloadAnswer(wait, "m2", ["a", "b"], "d")).toBe("waiting");
+    // A controlled parent that has not answered yet.
+    expect(payloadAnswer(wait, "m1", ["a", "b"], "d")).toBe("waiting");
+    expect(payloadAnswer(wait, "m3", ["e"], "d")).toBe("refused");
+    expect(payloadAnswer({ payload: "m2", before: null }, null, [], "d")).toBe("waiting");
+  });
+
+  test("a new payload replaces the old one, and the same payload changes nothing", () => {
+    const next = galleryReducer(registered, { type: "payload-changed", payload: "m2" });
+
+    expect(next).toEqual({ ...registered, payload: "m2" });
+    expect(galleryReducer(next, { type: "payload-changed", payload: "m2" })).toBe(next);
   });
 
   test("a FLIP or fade open selects the item and restarts the morph", () => {

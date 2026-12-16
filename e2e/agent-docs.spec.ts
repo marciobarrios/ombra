@@ -124,6 +124,14 @@ const compositions = [
     next: "button",
     whileOpen: "live-feed",
   },
+  // The first message's viewer holds its three photos and none of the other messages'.
+  {
+    path: "/docs/examples/message-galleries",
+    title: "Message galleries",
+    file: "message-galleries",
+    next: "button",
+    slides: 3,
+  },
   {
     path: "/docs/examples/reduced-motion",
     title: "Reduced motion",

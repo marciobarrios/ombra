@@ -31,7 +31,7 @@ export default function PerformancePage() {
         <tbody>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Core JavaScript, gzip</td>
-            <td className="py-3 pr-4">33 KB</td>
+            <td className="py-3 pr-4">34 KB</td>
             <td className="py-3">
               <code className="font-mono">pnpm budget</code>
             </td>
@@ -68,10 +68,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 33,366 bytes up front, so
-        the enforced ceiling is 33 KB (33 × 1024 bytes). 426 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 33,852 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 964 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        39,982 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        40,470 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -115,7 +115,9 @@ export default function PerformancePage() {
         values after render rather than during it, so a Next.js app&apos;s React Compiler lint rules
         pass, added 102 up front. Rendering slides from item IDs, so the gallery calls its slide
         renderer only for the slides near view, added 416. A close that waits for a virtualized list
-        to bring its trigger back added 785 up front.
+        to bring its trigger back added 785 up front. A gallery per payload in one root, with
+        triggers that read only the root&apos;s actions, added 486 up front, past the 33 KB ceiling,
+        which moved to 34 KB.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
@@ -131,7 +133,7 @@ export default function PerformancePage() {
         Motion, GSAP, anime.js, Popmotion, and React Spring, and exits non-zero if it finds one, if{" "}
         <code className="font-mono">zoom-engine.ts</code> or{" "}
         <code className="font-mono">pull-engine.ts</code> lands in the up-front chunks, or if the
-        gzipped up-front size is over 33 KB. The unit test feeds the same check a size one byte over
+        gzipped up-front size is over 34 KB. The unit test feeds the same check a size one byte over
         the limit and expects that failure.
       </p>
 

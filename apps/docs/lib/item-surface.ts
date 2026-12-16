@@ -132,10 +132,25 @@ export const ombraRootProps = [
   { name: "children", type: "ReactNode", note: "The triggers and the portal." },
   {
     name: "itemIds",
-    type: "readonly string[]",
-    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here.",
+    type: "readonly string[] | ((payload: string | null) => readonly string[])",
+    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here. A function builds it from the payload of the trigger pressed, so one root holds a gallery per message or post. Item IDs stay unique across every gallery.",
   },
   ...rootProps,
+  {
+    name: "payload",
+    type: "string | null",
+    note: "Controlled payload: the gallery the viewer shows. Null when none is chosen.",
+  },
+  {
+    name: "defaultPayload",
+    type: "string | null",
+    note: "Initial payload when payload is left uncontrolled, so a deep-linked or server-rendered viewer opens on its gallery with no trigger pressed.",
+  },
+  {
+    name: "onPayloadChange",
+    type: "(payload: string) => void",
+    note: "A trigger with another payload asks to open. The open waits for the payload, so a controlled parent that keeps its own refuses it.",
+  },
 ] as const satisfies readonly SurfaceNote[];
 
 /** Props of `OmbraAlbum`, the item page's first table. */
@@ -478,11 +493,21 @@ export const apiGroups: readonly ApiGroup[] = [
                 name: "itemIds",
                 type: "readonly string[]",
                 required: true,
-                note: "The collection the root was given.",
+                note: "The collection the root was given, or built from the payload.",
               },
             ],
           },
         ],
+      },
+      {
+        name: "useOmbraPayload",
+        item: "ombra",
+        file: "ombra-root.tsx",
+        summary:
+          "The payload of the trigger that opened the viewer, or the root's `defaultPayload`, such as the ID of the message whose photos it shows. Render that gallery's slides from it. It stays after a close, so the closing morph and Forward keep their gallery. Throws outside an `OmbraRoot`.",
+        renders: "A hook. It takes no arguments.",
+        tables: [],
+        returns: "string | null",
       },
       {
         name: "OmbraHistory",
@@ -519,7 +544,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-trigger.tsx",
         summary:
-          "Opens its item. Base UI supplies the button semantics, `aria-haspopup`, `aria-expanded` and `aria-controls`; the root decides whether the press opens, so a controlled parent can refuse it. A handler that calls `event.preventBaseUIHandler()` cancels the open. The thumbnail needs a laid-out size, and must not be clipped or skewed. A rotated thumbnail is fine.",
+          "Opens its item. Base UI supplies the button semantics, `aria-haspopup`, `aria-expanded` and `aria-controls`; the root decides whether the press opens, so a controlled parent can refuse it. A handler that calls `event.preventBaseUIHandler()` cancels the open. The thumbnail needs a laid-out size, and must not be clipped or skewed. A rotated thumbnail is fine. A trigger reads none of the viewer's state, so opening, swiping and closing render again only the triggers whose `aria-expanded` changes.",
         renders: "A `<button>`, through Base UI's `Dialog.Trigger`.",
         slot: "ombra-trigger",
         tables: [
@@ -539,6 +564,11 @@ export const apiGroups: readonly ApiGroup[] = [
                 name: "mediaRef",
                 type: "RefObject<HTMLElement | null>",
                 note: "The thumbnail the morphs fly from and land on. Defaults to the first `<img>` inside the trigger; pass a ref for a picture or a background-image element.",
+              },
+              {
+                name: "payload",
+                type: "string",
+                note: "The key the press carries to the root, such as the ID of the message the photo belongs to. The root builds its collection from it, and the viewer reads it with `useOmbraPayload()`. A trigger without one opens on the gallery already chosen.",
               },
             ],
           },
