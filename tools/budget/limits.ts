@@ -36,10 +36,10 @@ export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 32_577;
+export const CORE_GZIP_MEASURED_BYTES = 32_581;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 39_196;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 39_201;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
