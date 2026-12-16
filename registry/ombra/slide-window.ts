@@ -127,4 +127,17 @@ export function centredPosition(from: number, offset: number, pitch: number, cou
   return Math.min(count - 1, Math.max(0, from + Math.round(offset / pitch)));
 }
 
+/**
+ * How many whole slides a slide moved on screen, from a centre `before` pixels before the track's
+ * to one `after` pixels before it, with `pitch` pixels from one slide's centre to the next:
+ * positive when it moved right. A collection that
+ * grows or shrinks before the slide moves it by whole slides; anything under half a slide is
+ * the scroll itself (MAR-582).
+ */
+export function slidesMoved(before: number, after: number, pitch: number): number {
+  if (!(pitch > 0)) return 0;
+
+  return Math.round((before - after) / pitch) || 0;
+}
+
 // From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

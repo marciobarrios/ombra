@@ -19,6 +19,7 @@ const [first, second, third, fourth, fifth] = [0, 1, 2, 3, 4].map(photo);
 declare global {
   interface Window {
     vtProbe?: { transitions: number; running: boolean; phases: string[] };
+    slideSteps?: { lefts: (number | null)[]; sampling: boolean };
   }
 }
 
@@ -52,6 +53,48 @@ async function expectActive(page: Page, alt: string, position: string) {
         }),
     )
     .toBeLessThan(2);
+}
+
+/**
+ * The largest move a photo's slide makes on screen from one frame to the next while `act` runs,
+ * in slides. A glide moves it a fraction of a slide per frame; a jump, a slide or more.
+ */
+async function largestStep(page: Page, alt: string, act: () => Promise<void>) {
+  await page.evaluate((photoAlt) => {
+    const steps: NonNullable<Window["slideSteps"]> = { lefts: [], sampling: true };
+
+    const sample = () => {
+      const image = document.querySelector(`[data-slot=ombra-slide] img[alt="${photoAlt}"]`);
+
+      steps.lefts.push(
+        image?.closest("[data-slot=ombra-slide]")?.getBoundingClientRect().left ?? null,
+      );
+
+      if (steps.sampling) requestAnimationFrame(sample);
+    };
+
+    window.slideSteps = steps;
+    sample();
+  }, alt);
+
+  await act();
+  await page.waitForTimeout(800);
+
+  return page.evaluate(() => {
+    const steps = window.slideSteps!;
+    const [from, to] = document.querySelectorAll("[data-slot=ombra-slide]");
+    const pitch = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
+    let largest = 0;
+
+    steps.sampling = false;
+    steps.lefts.reduce((last, left) => {
+      if (last !== null && left !== null) largest = Math.max(largest, Math.abs(left - last));
+
+      return left;
+    });
+
+    return largest / pitch;
+  });
 }
 
 async function asks(page: Page, readout: string, kind: "open" | "active") {
@@ -97,6 +140,31 @@ test.describe("OmbraRoot", () => {
 
     await harness(page, { type: "items-cleared", section: "free" });
     await expect(viewer(page)).toHaveCount(0);
+  });
+
+  test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
+    page,
+  }) => {
+    await openFrom(page, "free", third.alt);
+    await expectActive(page, third.alt, "3 / 5");
+
+    const atRest = await largestStep(page, third.alt, async () => {
+      await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
+      await harness(page, { type: "items-added", section: "free", at: "end", count: 2 });
+    });
+
+    expect(atRest).toBeLessThan(0.01);
+    await expectActive(page, third.alt, "5 / 9");
+
+    // Mid-swipe: photos arrive while the track still glides to the next one (MAR-582).
+    const midGlide = await largestStep(page, third.alt, async () => {
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(60);
+      await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
+    });
+
+    expect(midGlide).toBeLessThan(0.5);
+    await expectActive(page, fourth.alt, "8 / 11");
   });
 
   test("controlled: a refused open leaves the viewer closed", async ({ page }) => {

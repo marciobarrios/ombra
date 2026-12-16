@@ -9,6 +9,7 @@ import { ChatAttachments } from "../../../../examples/chat-attachments";
 import { ControlledLightbox } from "../../../../examples/controlled";
 import { CroppedThumbnails } from "../../../../examples/cropped-thumbnails";
 import { CustomChrome } from "../../../../examples/custom-chrome";
+import { EndlessFeed } from "../../../../examples/endless-feed";
 import { FullGallery } from "../../../../examples/full-gallery";
 import { JsxChanges } from "../../../../examples/jsx-changes";
 import { Listing } from "../../../../examples/listing";
@@ -71,6 +72,7 @@ const demos = new Map<string, ComponentType>([
   ["live-feed", LiveFeed],
   ["virtualized-feed", VirtualizedFeed],
   ["message-galleries", MessageGalleries],
+  ["endless-feed", EndlessFeed],
   ["reduced-motion", ReducedMotion],
   ["product-gallery", ProductGallery],
   ["chat-attachments", ChatAttachments],

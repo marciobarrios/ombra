@@ -141,6 +141,17 @@ function harnessReducer(state: Harness, action: HarnessAction): Harness {
     case "items-reversed":
       return withItems(state, action.section, [...state[action.section].items].reverse());
 
+    case "items-added": {
+      const current = state[action.section].items;
+      const added = photos.filter((photo) => !current.includes(photo)).slice(0, action.count);
+
+      return withItems(
+        state,
+        action.section,
+        action.at === "start" ? [...added, ...current] : [...current, ...added],
+      );
+    }
+
     case "item-removed":
       return withItems(
         state,

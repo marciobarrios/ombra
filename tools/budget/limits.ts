@@ -31,7 +31,8 @@
  * latest values after render, for the React Compiler lint rules (MAR-590), added 102 up front.
  * A close that waits for a virtualized list to bring its trigger back (MAR-465) added 785 up front.
  * A gallery per payload in one root, with triggers that read only the root's actions (MAR-466),
- * added 486 up front, past the 33 KB ceiling, which moved to 34 KB.
+ * added 486 up front, past the 33 KB ceiling, which moved to 34 KB. Keeping the photo on screen in
+ * place while the collection changes around it (MAR-582) added 327.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -39,10 +40,10 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 33_852;
+export const CORE_GZIP_MEASURED_BYTES = 34_179;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_470;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_753;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
