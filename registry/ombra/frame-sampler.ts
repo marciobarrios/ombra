@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading
 import type { FrameSample } from "./types";
 
 /** A frame counts as dropped when it takes this many refresh intervals or more. */

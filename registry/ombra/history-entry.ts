@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // The browser history an open viewer keeps (MAR-33): one entry while it is open, so Back
 // closes it, and optionally the active item in a search parameter. Plain functions, so the
 // unit project covers every case without a browser.

@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-album. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 // A second recipe from the same public parts as the gallery: one cover opens the whole album,

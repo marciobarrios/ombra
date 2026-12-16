@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-bento. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 // A bento layout for `OmbraGallery`: one large photo and smaller ones around it, with a "+N"

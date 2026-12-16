@@ -15,6 +15,7 @@
     "e2e/**/*.ts",
     "tools/budget/**/*.ts",
     "tools/api-types/**/*.ts",
-    "tools/install-check/**/*.ts"
+    "tools/install-check/**/*.ts",
+    "tools/registry/**/*.ts"
   ]
 }

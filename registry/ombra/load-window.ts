@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // Which full-size photos the viewer loads ahead of a swipe. The active photo always loads,
 // first; its neighbours follow once it has, unless the connection asks to save data. A video
 // loads less: the active one buffers, a neighbour fetches only its metadata, the rest nothing.

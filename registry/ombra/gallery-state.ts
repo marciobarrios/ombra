@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // The viewer's open and close state machine and its item collection. No framework import, so
 // other variants can drive it.
 

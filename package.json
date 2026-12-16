@@ -1,6 +1,6 @@
 {
   "name": "ombra",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "test:install": "node tools/install-check/install-check.ts",
     "registry:build": "shadcn build registry.json -o apps/docs/public/r",
+    "registry:stamp": "node tools/registry/version-header.ts",
     "registry:validate": "shadcn registry validate registry.json"
   },
   "devDependencies": {

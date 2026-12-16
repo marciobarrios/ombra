@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // Which slides exist in the track. Slides near view keep their content; one more slide on each
 // side keeps only its box, so a swipe always has a snap point to land on. Every run of slides
 // further away is one spacer of the same length, so the track's scroll extent never changes and a

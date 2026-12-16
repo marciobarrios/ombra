@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-mosaic. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 // A justified mosaic layout for `OmbraGallery`: rows of equal height that fill the width, each

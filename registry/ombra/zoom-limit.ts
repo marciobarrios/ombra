@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /** The zoom ceiling when the media's natural or fitted width is unknown. */
 export const FALLBACK_ZOOM_CEILING = 4;
 

@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading
 import type { Box, Crop, FlipPose, ObjectPosition, PositionAxis } from "./types";
 
 export function boxFromRect(rect: Pick<DOMRect, "x" | "y" | "width" | "height">): Box {

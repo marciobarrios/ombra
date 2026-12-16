@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /** Slightly under-damped (ζ ≈ 0.82). Critical damping is 2 * sqrt(stiffness). */
 export const MORPH_SPRING = { stiffness: 230, damping: 25 };
 

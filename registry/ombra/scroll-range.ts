@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /**
  * The `scrollLeft` range of a horizontal scroller. Left to right it runs from 0 up; right to
  * left it starts at 0 on the right edge and runs negative, so a clamp to `[0, max]` would pin

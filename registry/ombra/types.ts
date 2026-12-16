@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading
 export const MORPH_ENGINES = ["vt", "flip", "fade"] as const;
 
 export type MorphEngine = (typeof MORPH_ENGINES)[number];

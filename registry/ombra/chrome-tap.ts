@@ -1,3 +1,4 @@
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 import { DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS, TAP_SLOP } from "./use-zoom";
