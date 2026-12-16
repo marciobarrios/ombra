@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -46,3 +45,5 @@ export function OmbraTrigger({ itemId, mediaRef, ref, ...props }: OmbraTriggerPr
     render: <Dialog.Trigger data-slot="ombra-trigger" {...props} />,
   });
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // What `OmbraMedia` knows about the image inside it: whether it has painted or failed, and
 // the natural size it reported, which stands in for a `width` and `height` the caller left out.
 // Until the image reports one, the trigger's loaded thumbnail lends its size (MAR-390).
@@ -120,3 +119,5 @@ export function mediaSize(
 
   return natural ?? thumbnail;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

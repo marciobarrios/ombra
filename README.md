@@ -74,13 +74,13 @@ Each file exports its own parts; there is no barrel file, so an optional item ne
 
 ### Releases
 
-Copied source has no package version, so every library file (not the examples) starts with one line naming the Ombra release and its item. The root `package.json` `version` is the release. To cut one:
+Copied source has no package version, so every library file (not the examples) ends with one line naming the Ombra release and its item. It is the last line because `shadcn add` drops any comment above a file's first statement. The root `package.json` `version` is the release. To cut one:
 
 1. Bump `version` in the root `package.json`.
-2. Run `pnpm registry:stamp`, which rewrites every file's header from it.
+2. Run `pnpm registry:stamp`, which rewrites every file's version line from it.
 3. Add the release to the top of `releases` in `apps/docs/lib/upgrading.ts`: the date, the breaking changes in the public parts, and the changed files per item. The docs site renders it at `/docs/changelog`.
 
-The `unit` project fails while a header or the changelog's newest release names another version.
+The `unit` project fails while a version line or the changelog's newest release names another version.
 
 ## Deploying the docs app
 

@@ -2,14 +2,16 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Every library file starts with one line that names the Ombra release and the item it came from
+// Every library file ends with one line that names the Ombra release and the item it came from
 // (MAR-89). Copied source has no package version, so this line is how a reader, and the diff of
-// `shadcn add --diff`, can tell which release a file is. `pnpm registry:stamp` rewrites it from
-// the root `package.json` version; the unit project fails while any file is out of date.
+// `shadcn add --diff`, can tell which release a file is. It is the last line, not the first,
+// because `shadcn add` drops every comment above a file's first statement. `pnpm registry:stamp`
+// rewrites it from the root `package.json` version; the unit project fails while any file is out
+// of date.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const HEADER_PREFIX = "// From Ombra ";
+const PREFIX = "// From Ombra ";
 
 type RegistryItem = { name: string; type: string; files: { path: string }[] };
 
@@ -22,12 +24,12 @@ export function ombraVersion(): string {
   return pkg.version;
 }
 
-export function versionHeader(item: string, version: string): string {
-  return `${HEADER_PREFIX}${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
+export function versionLine(item: string, version: string): string {
+  return `${PREFIX}${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
 }
 
 /**
- * The files that carry a header, by item. The docs examples are starting points to edit, not
+ * The files that carry the line, by item. The docs examples are starting points to edit, not
  * files to upgrade, so they carry none.
  */
 export function stampedFiles(): { item: string; file: string }[] {
@@ -41,11 +43,18 @@ export function stampedFiles(): { item: string; file: string }[] {
     .flatMap((item) => item.files.map((file) => ({ item: item.name, file: file.path })));
 }
 
-/** The source with its header set to `header`, replacing an older one. */
-export function withHeader(source: string, header: string): string {
-  const body = source.startsWith(HEADER_PREFIX) ? source.slice(source.indexOf("\n") + 1) : source;
+/** The source with its last line set to `line`, replacing an older version line. */
+export function withVersionLine(source: string, line: string): string {
+  const lines = source.trimEnd().split("\n");
 
-  return `${header}\n${body}`;
+  if (lines.at(-1)?.startsWith(PREFIX)) lines.pop();
+
+  return `${lines.join("\n").trimEnd()}\n\n${line}\n`;
+}
+
+/** The last line of a file. */
+export function lastLine(source: string): string | undefined {
+  return source.trimEnd().split("\n").at(-1);
 }
 
 function stamp(): void {
@@ -55,7 +64,7 @@ function stamp(): void {
   for (const { item, file } of stampedFiles()) {
     const absolute = path.join(root, file);
     const source = readFileSync(absolute, "utf8");
-    const next = withHeader(source, versionHeader(item, version));
+    const next = withVersionLine(source, versionLine(item, version));
 
     if (next !== source) {
       writeFileSync(absolute, next);

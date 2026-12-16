@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-gallery. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 // The default gallery: an optional recipe built only from Ombra's public parts. Copy it and
@@ -546,3 +545,5 @@ function CloseIcon() {
     </svg>
   );
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-gallery. Upgrade guide: https://www.useombra.dev/docs/upgrading

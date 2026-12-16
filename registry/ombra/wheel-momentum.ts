@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /**
  * Momentum only ever slows down. A wheel event this much bigger than the quietest
  * one since the viewer went away (times the ratio, plus the pixels) is the fingers
@@ -101,3 +100,5 @@ export function judgeMomentum(
     verdict: turned || rose || steady >= MOMENTUM_STEADY_EVENTS ? "release" : "swallow",
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

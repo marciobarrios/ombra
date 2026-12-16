@@ -8,9 +8,14 @@ import { expect, test } from "@playwright/test";
 import { installation } from "../apps/docs/lib/getting-started.ts";
 import { exampleGuide } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
-import { headerExample, releases } from "../apps/docs/lib/upgrading.ts";
+import { releases, versionLineExample } from "../apps/docs/lib/upgrading.ts";
 import { MORPH_EASING, MORPHING_ATTRIBUTE, VIEW_TRANSITION_NAME } from "../registry/ombra/morph.ts";
-import { ombraVersion, stampedFiles, versionHeader } from "../tools/registry/version-header.ts";
+import {
+  lastLine,
+  ombraVersion,
+  stampedFiles,
+  versionLine,
+} from "../tools/registry/version-line.ts";
 
 type RegistryFile = { path: string; type: string; target?: string };
 
@@ -190,18 +195,18 @@ test.describe("registry items", () => {
   });
 
   // A release bumps the root package.json version and runs `pnpm registry:stamp` (MAR-89).
-  test("every library file starts with its item and the current Ombra version", () => {
+  test("every library file ends with its item and the current Ombra version", () => {
     const version = ombraVersion();
 
     for (const { item, file } of stampedFiles()) {
-      const firstLine = readFileSync(join(root, file), "utf8").split("\n", 1)[0];
-
-      expect(firstLine, file).toBe(versionHeader(item, version));
+      expect(lastLine(readFileSync(join(root, file), "utf8")), file).toBe(
+        versionLine(item, version),
+      );
     }
 
     // The changelog's newest release is the one the files name, and the upgrade guide shows it.
     expect(releases[0]?.version).toBe(version);
-    expect(headerExample).toBe(versionHeader("ombra", version));
+    expect(versionLineExample).toBe(versionLine("ombra", version));
   });
 
   test("the core item ships the docs app's pull styles", () => {

@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 import { cn } from "cn";
@@ -2042,3 +2041,5 @@ export function useOmbraViewer() {
     },
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading
 import { clipInset, cropShift, matrixAngle, placement } from "./geometry";
 import type { Box, Crop, FlipPose, MorphEngine } from "./types";
 
@@ -771,3 +770,5 @@ export function runViewTransition(
 
   return transition;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-morph. Upgrade guide: https://www.useombra.dev/docs/upgrading

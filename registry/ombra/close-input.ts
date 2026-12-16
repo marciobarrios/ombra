@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 const TAP_SLOP_PX = 10;
 const REVERSE_PX = 12;
 const VELOCITY_WINDOW_MS = 130;
@@ -139,3 +138,5 @@ function swallowNextClick() {
     window.removeEventListener("click", swallow, true);
   }, CLICK_SWALLOW_MS);
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

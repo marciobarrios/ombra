@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 import type { Phase } from "./gallery-state";
 
 export type VideoPlayback = "play" | "pause";
@@ -67,3 +66,5 @@ export function formatDuration(seconds: number): string | null {
 
   return `${minutes}:${rest}`;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

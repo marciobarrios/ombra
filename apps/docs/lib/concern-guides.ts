@@ -272,7 +272,7 @@ export const troubleshooting: Guide = {
             "**`shadcn add` asks for `components.json`.** Run `npx shadcn init` once in the project, then add the item again.",
             "**`@/components/ombra/…` cannot be found.** The examples import through shadcn's default `@/` alias. If your project names its alias differently, change the imports in your own files. The Ombra files import each other by relative path, so keep them together in one directory.",
             "**A type error in a copied file.** The registry typechecks with TypeScript 5, 6 and 7, without `@types/node`. Check that your project uses React 19 types, and [open an issue](https://github.com/marciobarrios/ombra/issues) with the error if it persists.",
-            "**Taking a newer version.** Each file's first line names the release it came from. Review a newer one with `--diff`, then run the add command with `--overwrite` and review the diff in version control, where your own edits show up too. The [upgrade guide](/docs/upgrading) has the steps.",
+            "**Taking a newer version.** Each file's last line names the release it came from. Review a newer one with `--diff`, then run the add command with `--overwrite` and review the diff in version control, where your own edits show up too. The [upgrade guide](/docs/upgrading) has the steps.",
           ],
         },
       ],

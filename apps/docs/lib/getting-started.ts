@@ -57,7 +57,7 @@ export const introduction: Guide = {
         {
           kind: "list",
           items: [
-            "There is no package to update and no version to pin. Each file's first line names the Ombra release it came from, and the [upgrade guide](/docs/upgrading) shows how to review and take a newer one.",
+            "There is no package to update and no version to pin. Each file's last line names the Ombra release it came from, and the [upgrade guide](/docs/upgrading) shows how to review and take a newer one.",
             "The files import each other by relative path, so keep them together in one directory.",
             "The styles are Tailwind CSS classes, merged through `cn()`, so a `className` you pass wins over the default.",
           ],
@@ -217,7 +217,7 @@ export const installation: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Every library file starts with a line naming the Ombra release and the item it came from. The [changelog](/docs/changelog) lists what each release changed, and the [upgrade guide](/docs/upgrading) shows how to review a newer release with `--diff` and take it into files you have edited.",
+          text: "Every library file ends with a line naming the Ombra release and the item it came from. The [changelog](/docs/changelog) lists what each release changed, and the [upgrade guide](/docs/upgrading) shows how to review a newer release with `--diff` and take it into files you have edited.",
         },
       ],
     },

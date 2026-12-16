@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 import type { FrameSample, MorphEngine } from "./types";
 
 /**
@@ -135,3 +134,5 @@ export function subscribeMorphFallback(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

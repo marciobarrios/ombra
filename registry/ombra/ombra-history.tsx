@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
 "use client";
 
 import { useCallback, useEffect, useId, useInsertionEffect, useRef } from "react";
@@ -192,3 +191,5 @@ export function OmbraHistory({ param }: OmbraHistoryProps) {
 
   return null;
 }
+
+// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading

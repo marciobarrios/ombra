@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /**
  * Which part of the viewer owns a gesture: the native scroll-snap track, the zoom
  * surface, or the pull to dismiss. The hooks that run each part ask here before they
@@ -188,3 +187,5 @@ export function viewerKeyAxis(key: ViewerKey): "x" | "y" | "xy" | null {
       return null;
   }
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading

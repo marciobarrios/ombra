@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /**
  * The glide after a pan of a zoomed photo is let go (MAR-226): the photo carries on at the
  * release velocity, slows down and stops, never past its edge. Pure maths, so `useZoom` only
@@ -107,3 +106,5 @@ export function panGlide(from: GlidePoint, velocity: GlidePoint, bounds: GlidePo
 
   return { duration, frames };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading

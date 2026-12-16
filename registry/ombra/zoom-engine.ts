@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading
 /**
  * The zoom gestures, loaded on first use (MAR-600): pinch, double tap, pan, the pan's glide and
  * its hand-off to the next photo, trackpad and keyboard zoom. `useZoom` keeps the state React
@@ -1308,3 +1307,5 @@ export function createZoomEngine(context: ZoomContext): ZoomEngine {
 
   return { attach, reset, zoomIn, zoomOut, home, panBy };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-zoom. Upgrade guide: https://www.useombra.dev/docs/upgrading

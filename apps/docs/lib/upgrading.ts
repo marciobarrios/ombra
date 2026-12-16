@@ -4,7 +4,7 @@ import { DOCS_ORIGIN } from "./origin";
 
 /**
  * The upgrade guide and the changelog (MAR-89). Copied source has no package version, so each
- * library file starts with a header naming its release and item, and this changelog says what
+ * library file ends with a line naming its release and item, and this changelog says what
  * each release changed, item by item.
  */
 
@@ -25,14 +25,14 @@ export const releases: readonly Release[] = [
     version: "0.1.0",
     date: "2026-12-16",
     summary:
-      "The first versioned release. Every library file now starts with a one-line header naming the release and the item it came from, and the registry resolves by name as `@ombra/<item>`.",
+      "The first versioned release. Every library file now ends with one line naming the release and the item it came from, and the registry resolves by name as `@ombra/<item>`.",
     breaking: [
       "`ombra` no longer installs the recipes. If your project imports `OmbraGallery` or `OmbraAlbum`, add `ombra-gallery` or `ombra-album` when you take this release. The files keep their names and folder, and adding `ombra` again never deletes a recipe file you already have.",
     ],
     items: registryItems().map((item) => ({
       item: item.name,
       files: "every file",
-      change: "Gains the version header.",
+      change: "Gains the version line.",
     })),
   },
 ];
@@ -56,8 +56,8 @@ function code(names: readonly string[]): string {
   return names.map((name) => `\`${name}\``).join(", ");
 }
 
-/** The first line of a file from the newest release, as `pnpm registry:stamp` writes it. */
-export const headerExample = `// From Ombra ${releases[0]?.version}, item @ombra/ombra. Upgrade guide: ${DOCS_ORIGIN}/docs/upgrading`;
+/** The last line of a file from the newest release, as `pnpm registry:stamp` writes it. */
+export const versionLineExample = `// From Ombra ${releases[0]?.version}, item @ombra/ombra. Upgrade guide: ${DOCS_ORIGIN}/docs/upgrading`;
 
 export const upgrading: Guide = {
   slug: "upgrading",
@@ -66,22 +66,22 @@ export const upgrading: Guide = {
     "Find out which Ombra release your copied files came from, review what a newer one changes, and take it into files you have edited.",
   sections: [
     {
-      id: "version-header",
+      id: "version",
       title: "Which release you have",
       blocks: [
         {
           kind: "text",
-          text: "Ombra is copied source, so there is no package version to read. Instead, every library file starts with one line that names the release and the item it came from:",
+          text: "Ombra is copied source, so there is no package version to read. Instead, every library file ends with one line that names the release and the item it came from:",
         },
         {
           kind: "code",
           lang: "tsx",
-          title: "components/ombra/ombra-dialog.tsx",
-          text: headerExample,
+          title: "components/ombra/ombra-dialog.tsx, last line",
+          text: versionLineExample,
         },
         {
           kind: "text",
-          text: "Keep that line when you edit a file. The [changelog](/docs/changelog) lists what each release changed, item by item. A file whose header names an older release has changes waiting for it; the docs examples carry no header, because they are starting points to edit, not files to upgrade.",
+          text: "Keep that line when you edit a file. The [changelog](/docs/changelog) lists what each release changed, item by item. A file whose version line names an older release has changes waiting for it; the docs examples carry none, because they are starting points to edit, not files to upgrade.",
         },
       ],
     },
@@ -107,7 +107,7 @@ export const upgrading: Guide = {
           kind: "list",
           items: [
             "`--diff` prints the changes file by file. Add a path, such as `--diff components/ombra/ombra-dialog.tsx`, to see one file in full.",
-            "Every file's header changes with each release, so a file whose only change is its first line has nothing else waiting.",
+            "Every file's version line changes with each release, so a file whose only change is its last line has nothing else waiting.",
             "Run it for each Ombra item your project has. An item's dependencies come with it, so `@ombra/ombra-gallery` also shows the changes to `ombra`, `ombra-morph` and `ombra-zoom`.",
           ],
         },

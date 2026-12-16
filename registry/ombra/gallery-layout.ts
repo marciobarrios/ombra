@@ -1,4 +1,3 @@
-// From Ombra 0.1.0, item @ombra/ombra-gallery. Upgrade guide: https://www.useombra.dev/docs/upgrading
 // Layout decisions for the gallery's default masonry grid and its bento and mosaic layouts,
 // kept free of React and the DOM so a unit spec covers every case.
 
@@ -272,3 +271,5 @@ export function masonryStyles(ratios: readonly number[]): MasonryStyles {
     })),
   };
 }
+
+// From Ombra 0.1.0, item @ombra/ombra-gallery. Upgrade guide: https://www.useombra.dev/docs/upgrading
