@@ -120,6 +120,11 @@ const rootProps = [
     type: "(itemId: string) => void",
     note: "The viewer asks to show another item. A controlled parent may ignore the request.",
   },
+  {
+    name: "revealItem",
+    type: "(itemId: string) => void | Promise<void> | false",
+    note: "Brings back an item whose trigger is not mounted, such as a row a virtualized list left out: scroll the list to it. Called while the viewer is open when the active item has no trigger, and on close. The close waits a few frames for the trigger to mount and hold still, or for a returned Promise first, then morphs onto it. Return false when the item cannot be shown: the close fades at once. A trigger that has not arrived within a second fades too.",
+  },
 ] as const satisfies readonly SurfaceNote[];
 
 /** Props of `OmbraRoot`, the `ombra` item page's first table. */

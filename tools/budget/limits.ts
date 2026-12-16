@@ -29,6 +29,7 @@
  * Loading the zoom and pull gestures on first use (MAR-600) took 5,346 bytes out of the up-front
  * chunks, and the ceiling, which now applies to them, came down to 33 KB. Updating the hooks'
  * latest values after render, for the React Compiler lint rules (MAR-590), added 102 up front.
+ * A close that waits for a virtualized list to bring its trigger back (MAR-465) added 785 up front.
  */
 export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
 
@@ -36,10 +37,10 @@ export const CORE_GZIP_LIMIT_BYTES = 33 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 32_581;
+export const CORE_GZIP_MEASURED_BYTES = 33_366;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 39_201;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 39_982;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
