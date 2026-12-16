@@ -68,12 +68,12 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 32,581 bytes up front, so
-        the enforced ceiling is 33 KB (33 × 1024 bytes). 1,211 bytes of headroom remain. With the
-        zoom and pull gestures, which load once the page is idle or as the viewer first opens, they
-        total 39,201 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a
-        part of their own outside the recipes, so they cost the recipes nothing. Each change to the
-        core still records its growth here. The first ceiling was 27 KB, set when the core measured
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 33,366 bytes up front, so
+        the enforced ceiling is 33 KB (33 × 1024 bytes). 426 bytes of headroom remain. With the zoom
+        and pull gestures, which load once the page is idle or as the viewer first opens, they total
+        39,982 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        their own outside the recipes, so they cost the recipes nothing. Each change to the core
+        still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
         and to turned thumbnails added 401, to 34 KB to leave room for the rest of v1, and to 35 KB
         when the morph from a thumbnail&apos;s <code className="font-mono">object-position</code>{" "}
@@ -114,7 +114,8 @@ export default function PerformancePage() {
         of the up-front code, and the ceiling came down to 33 KB. Updating the hooks&apos; latest
         values after render rather than during it, so a Next.js app&apos;s React Compiler lint rules
         pass, added 102 up front. Rendering slides from item IDs, so the gallery calls its slide
-        renderer only for the slides near view, added 416.
+        renderer only for the slides near view, added 416. A close that waits for a virtualized list
+        to bring its trigger back added 785 up front.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
