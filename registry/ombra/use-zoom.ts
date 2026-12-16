@@ -105,6 +105,8 @@ export function useZoom(
   const reducedRef = useRef(reduced);
   const pinchOutRef = useRef(pinchOut);
   const engineRef = useRef<ZoomEngine | null>(null);
+  // Counts resets. A zoom press that waits on the load runs only if no reset came after it.
+  const resets = useRef(0);
   // Pan and pinch frames that stay on one side of the line are dropped before they render.
   const [zoomed, dispatchZoom] = useReducerWithBailout(zoomReducer, false);
 
@@ -139,7 +141,10 @@ export function useZoom(
     [dispatchZoom, gestureRef, layerRef, limitRef, pullingRef, restedRef, trackRef],
   );
 
-  /** Runs a zoom action now, or once the engine has loaded. */
+  /**
+   * Runs a zoom action now, or once the engine has loaded, unless a reset, a return home or an
+   * unmount came first: a press from before a close or a slide change must not zoom the next one.
+   */
   const withEngine = useCallback(
     (action: (engine: ZoomEngine) => void) => {
       if (zoomModule) {
@@ -148,17 +153,30 @@ export function useZoom(
         return;
       }
 
+      const pressed = resets.current;
+
       void loadZoomEngine().then(
-        (loaded) => action(engineFrom(loaded)),
+        (loaded) => {
+          if (resets.current === pressed) action(engineFrom(loaded));
+        },
         () => undefined,
       );
     },
     [engineFrom],
   );
 
-  // Before any engine exists the photo sits at its fitted size, so there is nothing to undo.
-  const reset = useCallback(() => engineRef.current?.reset(), []);
-  const home = useCallback(() => engineRef.current?.home(), []);
+  // Before any engine exists the photo sits at its fitted size, so there is nothing to undo
+  // beyond a zoom press still waiting on the load.
+  const reset = useCallback(() => {
+    resets.current += 1;
+    engineRef.current?.reset();
+  }, []);
+
+  const home = useCallback(() => {
+    resets.current += 1;
+    engineRef.current?.home();
+  }, []);
+
   const panBy = useCallback((dx: number, dy: number) => engineRef.current?.panBy(dx, dy), []);
   const zoomIn = useCallback(() => withEngine((engine) => engine.zoomIn()), [withEngine]);
   const zoomOut = useCallback(() => withEngine((engine) => engine.zoomOut()), [withEngine]);
@@ -177,6 +195,13 @@ export function useZoom(
 
     return () => cancelIdleCallback(idle);
   }, []);
+
+  useEffect(
+    () => () => {
+      resets.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (enabled) return;
