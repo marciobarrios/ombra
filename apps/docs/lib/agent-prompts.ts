@@ -32,7 +32,7 @@ Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or
 ${installLines}
 
    It copies the files into an ombra folder in the components directory (components/ombra, or src/components/ombra in a src layout), installs @base-ui/react and cn, and adds a few rules to the global CSS file.
-4. Read ombra-root.tsx and ombra-gallery.tsx in the installed ombra folder. Read the other files there only when you need them.
+4. Read ombra-root.tsx and ombra-dialog.tsx in the installed ombra folder. Read the other files there only when you need them. A finished grid gallery and a single-cover album install as their own items, ombra-gallery and ombra-album; add one only when I ask for it.
 5. Add this note to AGENTS.md, creating the file if there is none, with the path where the files landed in place of components/ombra:
 
    ## Ombra

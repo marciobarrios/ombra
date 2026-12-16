@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useInsertionEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -110,12 +110,14 @@ export function useZoom(
   // Pan and pinch frames that stay on one side of the line are dropped before they render.
   const [zoomed, dispatchZoom] = useReducerWithBailout(zoomReducer, false);
 
-  enabledRef.current = enabled;
-  onSettledRef.current = onSettled;
-  springRef.current = spring;
-  slowRef.current = slow;
-  reducedRef.current = reduced;
-  pinchOutRef.current = pinchOut;
+  useInsertionEffect(() => {
+    enabledRef.current = enabled;
+    onSettledRef.current = onSettled;
+    springRef.current = spring;
+    slowRef.current = slow;
+    reducedRef.current = reduced;
+    pinchOutRef.current = pinchOut;
+  });
 
   /** The engine, made the first time it is needed once its module has loaded. */
   const engineFrom = useCallback(

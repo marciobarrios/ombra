@@ -229,9 +229,9 @@ export function masonryClasses(ratios: readonly number[]): string[] {
   );
 }
 
-// The inline-style placement an `ombra-gallery.tsx` from before MAR-593 imports. `ombra-bento`
-// and `ombra-mosaic` ship their own copy of this file, so adding either to a project whose
-// gallery is older replaces this file under it. Keep these until such galleries are rare.
+// The inline-style placement an `ombra-gallery.tsx` from before MAR-593 imports. Adding
+// `ombra-gallery` again (or `ombra-bento` or `ombra-mosaic`, which install it) to a project
+// whose gallery is older replaces this file under it. Keep these until such galleries are rare.
 
 /**
  * @deprecated Use `masonryClasses`. Classes of a masonry tile, placed by the custom properties

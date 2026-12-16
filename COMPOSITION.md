@@ -315,7 +315,8 @@ and a counter formatted `1 of 3`.
 
 ## Recipes (MAR-143)
 
-Two optional recipes ship as editable source, built only from the parts above. Neither
+Two optional recipes ship as editable source, built only from the parts above, each as a
+registry item of its own (`ombra-gallery`, `ombra-album`) that installs the `ombra` parts. Neither
 calls anything the parts do not expose, and each owns its data shape: the root sees
 only IDs.
 
@@ -338,9 +339,9 @@ only IDs.
   photo in the shortest column, so Tab and the slides follow reading order, not
   column order; its tiles are positioned by CSS alone (a grid row with a percentage top
   margin), so a reflow moves them before a close measures its target. The tile, count
-  and column decisions live in `gallery-layout.ts`, with a unit spec. The core `ombra`
-  item ships that file, since the default grid uses it; the layout items list it too, so
-  they install against an `ombra` published before it moved.
+  and column decisions live in `gallery-layout.ts`, with a unit spec. The `ombra-gallery`
+  item ships that file, since the default grid uses it; the layout items get it by
+  depending on `ombra-gallery`.
 - **`OmbraAlbum`** (`ombra-album.tsx`) takes a `title` and `photos`
   (`OmbraAlbumPhoto`). One cover opens the whole album. Its header holds the visible
   title, the counter, previous, next and close; photos render through `<picture>`

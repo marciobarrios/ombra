@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useDeferredValue,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -203,12 +204,14 @@ export function OmbraSlides({
   const sendTrackRef = useRef(sendTrack);
   const positionsRef = useRef<ReadonlyMap<string, number>>(new Map());
 
-  rootRef.current = root;
-  reducedRef.current = reduced;
-  reachRef.current = mountReach;
-  announceRef.current = announce ?? defaultAnnouncement;
-  sendLiveRef.current = sendLive;
-  sendTrackRef.current = sendTrack;
+  useInsertionEffect(() => {
+    rootRef.current = root;
+    reducedRef.current = reduced;
+    reachRef.current = mountReach;
+    announceRef.current = announce ?? defaultAnnouncement;
+    sendLiveRef.current = sendLive;
+    sendTrackRef.current = sendTrack;
+  });
 
   const bind = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -552,7 +555,9 @@ export function OmbraSlides({
     [itemIds],
   );
 
-  positionsRef.current = positions;
+  useInsertionEffect(() => {
+    positionsRef.current = positions;
+  });
 
   // The open's first frame mounts only the slide the morph lands on. Its neighbours mount in
   // a render of their own right after, while the morph flies on the compositor, so the tap's
@@ -577,6 +582,9 @@ export function OmbraSlides({
   const windowRef = useRef(slideWindow);
   const listenersRef = useRef(new Set<() => void>());
 
+  // Slides rendered in this same pass read the window through `span` while they render, so it
+  // has to be current before they do; an effect would hand them the last render's window.
+  // eslint-disable-next-line react-hooks/refs
   windowRef.current = slideWindow;
 
   const { registerSlide } = root;

@@ -7,10 +7,15 @@
       "name": "ombra",
       "type": "registry:component",
       "title": "Ombra",
-      "description": "Composable lightbox parts (root, trigger, dialog shell, slides, media, video, zoom, controls) with two editable recipes: a grid gallery and a single-cover album.",
+      "description": "Composable lightbox parts: root, trigger, dialog shell, slides, media, video, zoom, controls, captions and deep links. Compose them in JSX, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["lightbox", "gallery", "media"],
       "dependencies": ["@base-ui/react", "cn"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": [
+        "utils",
+        "https://www.useombra.dev/r/ombra-morph.json",
+        "https://www.useombra.dev/r/ombra-zoom.json"
+      ],
       "cssVars": {
         "theme": {
           "--animate-ombra-edge-fade": "ombra-edge-fade linear both"
@@ -104,239 +109,203 @@
       },
       "files": [
         {
-          "path": "registry/ombra/ombra-gallery.tsx",
-          "type": "registry:component",
-          "target": "components/ombra/ombra-gallery.tsx"
-        },
-        {
-          "path": "registry/ombra/ombra-album.tsx",
-          "type": "registry:component",
-          "target": "components/ombra/ombra-album.tsx"
-        },
-        {
           "path": "registry/ombra/ombra-root.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-root.tsx"
+          "target": "@components/ombra/ombra-root.tsx"
         },
         {
           "path": "registry/ombra/ombra-dialog.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-dialog.tsx"
+          "target": "@components/ombra/ombra-dialog.tsx"
         },
         {
           "path": "registry/ombra/ombra-trigger.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-trigger.tsx"
+          "target": "@components/ombra/ombra-trigger.tsx"
         },
         {
           "path": "registry/ombra/ombra-slides.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-slides.tsx"
+          "target": "@components/ombra/ombra-slides.tsx"
         },
         {
           "path": "registry/ombra/ombra-zoom.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-zoom.tsx"
+          "target": "@components/ombra/ombra-zoom.tsx"
         },
         {
           "path": "registry/ombra/ombra-controls.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-controls.tsx"
+          "target": "@components/ombra/ombra-controls.tsx"
         },
         {
           "path": "registry/ombra/ombra-history.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-history.tsx"
+          "target": "@components/ombra/ombra-history.tsx"
         },
         {
           "path": "registry/ombra/history-entry.ts",
           "type": "registry:lib",
-          "target": "components/ombra/history-entry.ts"
+          "target": "@components/ombra/history-entry.ts"
         },
         {
           "path": "registry/ombra/ombra-caption.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-caption.tsx"
+          "target": "@components/ombra/ombra-caption.tsx"
         },
         {
           "path": "registry/ombra/ombra-viewer.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-viewer.tsx"
+          "target": "@components/ombra/ombra-viewer.tsx"
         },
         {
           "path": "registry/ombra/ombra-video.tsx",
           "type": "registry:component",
-          "target": "components/ombra/ombra-video.tsx"
+          "target": "@components/ombra/ombra-video.tsx"
         },
         {
           "path": "registry/ombra/video-playback.ts",
           "type": "registry:lib",
-          "target": "components/ombra/video-playback.ts"
+          "target": "@components/ombra/video-playback.ts"
         },
         {
           "path": "registry/ombra/close-input.ts",
           "type": "registry:lib",
-          "target": "components/ombra/close-input.ts"
+          "target": "@components/ombra/close-input.ts"
         },
         {
           "path": "registry/ombra/chrome-tap.ts",
           "type": "registry:lib",
-          "target": "components/ombra/chrome-tap.ts"
-        },
-        {
-          "path": "registry/ombra/types.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/types.ts"
-        },
-        {
-          "path": "registry/ombra/scroll-range.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/scroll-range.ts"
-        },
-        {
-          "path": "registry/ombra/geometry.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/geometry.ts"
-        },
-        {
-          "path": "registry/ombra/morph.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/morph.ts"
+          "target": "@components/ombra/chrome-tap.ts"
         },
         {
           "path": "registry/ombra/morph-fallback.ts",
           "type": "registry:lib",
-          "target": "components/ombra/morph-fallback.ts"
-        },
-        {
-          "path": "registry/ombra/spring.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/spring.ts"
-        },
-        {
-          "path": "registry/ombra/frame-sampler.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/frame-sampler.ts"
-        },
-        {
-          "path": "registry/ombra/gesture-arbitration.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/gesture-arbitration.ts"
-        },
-        {
-          "path": "registry/ombra/zoom-limit.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/zoom-limit.ts"
-        },
-        {
-          "path": "registry/ombra/pan-glide.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/pan-glide.ts"
+          "target": "@components/ombra/morph-fallback.ts"
         },
         {
           "path": "registry/ombra/load-window.ts",
           "type": "registry:lib",
-          "target": "components/ombra/load-window.ts"
+          "target": "@components/ombra/load-window.ts"
         },
         {
           "path": "registry/ombra/slide-window.ts",
           "type": "registry:lib",
-          "target": "components/ombra/slide-window.ts"
+          "target": "@components/ombra/slide-window.ts"
         },
         {
           "path": "registry/ombra/media-status.ts",
           "type": "registry:lib",
-          "target": "components/ombra/media-status.ts"
-        },
-        {
-          "path": "registry/ombra/gallery-layout.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/gallery-layout.ts"
+          "target": "@components/ombra/media-status.ts"
         },
         {
           "path": "registry/ombra/gallery-state.ts",
           "type": "registry:lib",
-          "target": "components/ombra/gallery-state.ts"
-        },
-        {
-          "path": "registry/ombra/use-reducer-with-bailout.ts",
-          "type": "registry:hook",
-          "target": "components/ombra/use-reducer-with-bailout.ts"
+          "target": "@components/ombra/gallery-state.ts"
         },
         {
           "path": "registry/ombra/use-reduced-motion.ts",
           "type": "registry:hook",
-          "target": "components/ombra/use-reduced-motion.ts"
+          "target": "@components/ombra/use-reduced-motion.ts"
         },
         {
           "path": "registry/ombra/use-page-zoom-guard.ts",
           "type": "registry:hook",
-          "target": "components/ombra/use-page-zoom-guard.ts"
+          "target": "@components/ombra/use-page-zoom-guard.ts"
         },
         {
           "path": "registry/ombra/use-pull.ts",
           "type": "registry:hook",
-          "target": "components/ombra/use-pull.ts"
+          "target": "@components/ombra/use-pull.ts"
         },
         {
           "path": "registry/ombra/pull-engine.ts",
           "type": "registry:lib",
-          "target": "components/ombra/pull-engine.ts"
+          "target": "@components/ombra/pull-engine.ts"
         },
         {
           "path": "registry/ombra/wheel-momentum.ts",
           "type": "registry:lib",
-          "target": "components/ombra/wheel-momentum.ts"
+          "target": "@components/ombra/wheel-momentum.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-gallery",
+      "type": "registry:block",
+      "title": "Ombra gallery",
+      "description": "The gallery recipe: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["lightbox", "gallery", "media"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-morph.json",
+        "https://www.useombra.dev/r/ombra-zoom.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ombra/ombra-gallery.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-gallery.tsx"
         },
         {
-          "path": "registry/ombra/use-zoom.ts",
-          "type": "registry:hook",
-          "target": "components/ombra/use-zoom.ts"
-        },
-        {
-          "path": "registry/ombra/zoom-engine.ts",
+          "path": "registry/ombra/gallery-layout.ts",
           "type": "registry:lib",
-          "target": "components/ombra/zoom-engine.ts"
+          "target": "@components/ombra/gallery-layout.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-album",
+      "type": "registry:block",
+      "title": "Ombra album",
+      "description": "The album recipe: one cover that opens the whole album, with the title and every control in the header. Editable, composed from the ombra parts.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["lightbox", "gallery", "media"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "files": [
+        {
+          "path": "registry/ombra/ombra-album.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-album.tsx"
         }
       ]
     },
     {
       "name": "ombra-bento",
-      "type": "registry:component",
+      "type": "registry:block",
       "title": "Ombra bento",
       "description": "A bento layout for the gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["gallery", "layout"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-gallery.json"
+      ],
       "files": [
         {
           "path": "registry/ombra/ombra-bento.tsx",
-          "type": "registry:component",
-          "target": "components/ombra/ombra-bento.tsx"
-        },
-        {
-          "path": "registry/ombra/gallery-layout.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/gallery-layout.ts"
+          "type": "registry:block",
+          "target": "@components/ombra/ombra-bento.tsx"
         }
       ]
     },
     {
       "name": "ombra-mosaic",
-      "type": "registry:component",
+      "type": "registry:block",
       "title": "Ombra mosaic",
       "description": "A justified mosaic layout for the gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["gallery", "layout"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-gallery.json"
+      ],
       "files": [
         {
           "path": "registry/ombra/ombra-mosaic.tsx",
-          "type": "registry:component",
-          "target": "components/ombra/ombra-mosaic.tsx"
-        },
-        {
-          "path": "registry/ombra/gallery-layout.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/gallery-layout.ts"
+          "type": "registry:block",
+          "target": "@components/ombra/ombra-mosaic.tsx"
         }
       ]
     },
@@ -346,31 +315,27 @@
       "title": "Ombra morph",
       "description": "View Transition, WAAPI FLIP, and fade helpers for the open and close morph.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["animation", "lightbox"],
       "files": [
         {
           "path": "registry/ombra/types.ts",
           "type": "registry:lib",
-          "target": "components/ombra/types.ts"
+          "target": "@components/ombra/types.ts"
         },
         {
           "path": "registry/ombra/geometry.ts",
           "type": "registry:lib",
-          "target": "components/ombra/geometry.ts"
+          "target": "@components/ombra/geometry.ts"
         },
         {
           "path": "registry/ombra/morph.ts",
           "type": "registry:lib",
-          "target": "components/ombra/morph.ts"
-        },
-        {
-          "path": "registry/ombra/spring.ts",
-          "type": "registry:lib",
-          "target": "components/ombra/spring.ts"
+          "target": "@components/ombra/morph.ts"
         },
         {
           "path": "registry/ombra/frame-sampler.ts",
           "type": "registry:lib",
-          "target": "components/ombra/frame-sampler.ts"
+          "target": "@components/ombra/frame-sampler.ts"
         }
       ]
     },
@@ -380,46 +345,67 @@
       "title": "Ombra zoom",
       "description": "Pinch, double-tap, and ctrl+wheel zoom up to the photo's natural size, with scroll-snap hand-off.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["gesture", "lightbox"],
       "files": [
         {
           "path": "registry/ombra/use-zoom.ts",
           "type": "registry:hook",
-          "target": "components/ombra/use-zoom.ts"
+          "target": "@components/ombra/use-zoom.ts"
         },
         {
           "path": "registry/ombra/zoom-engine.ts",
           "type": "registry:lib",
-          "target": "components/ombra/zoom-engine.ts"
+          "target": "@components/ombra/zoom-engine.ts"
         },
         {
           "path": "registry/ombra/use-reducer-with-bailout.ts",
           "type": "registry:hook",
-          "target": "components/ombra/use-reducer-with-bailout.ts"
+          "target": "@components/ombra/use-reducer-with-bailout.ts"
         },
         {
           "path": "registry/ombra/gesture-arbitration.ts",
           "type": "registry:lib",
-          "target": "components/ombra/gesture-arbitration.ts"
+          "target": "@components/ombra/gesture-arbitration.ts"
         },
         {
           "path": "registry/ombra/scroll-range.ts",
           "type": "registry:lib",
-          "target": "components/ombra/scroll-range.ts"
+          "target": "@components/ombra/scroll-range.ts"
         },
         {
           "path": "registry/ombra/zoom-limit.ts",
           "type": "registry:lib",
-          "target": "components/ombra/zoom-limit.ts"
+          "target": "@components/ombra/zoom-limit.ts"
         },
         {
           "path": "registry/ombra/pan-glide.ts",
           "type": "registry:lib",
-          "target": "components/ombra/pan-glide.ts"
+          "target": "@components/ombra/pan-glide.ts"
         },
         {
           "path": "registry/ombra/spring.ts",
           "type": "registry:lib",
-          "target": "components/ombra/spring.ts"
+          "target": "@components/ombra/spring.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-example-photos",
+      "type": "registry:example",
+      "title": "Ombra example photos",
+      "description": "The photos the docs examples show, as typed data. Its image paths are files on the Ombra docs site, so swap them for your own.",
+      "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "categories": ["example"],
+      "files": [
+        {
+          "path": "apps/docs/examples/photos.ts",
+          "type": "registry:example",
+          "target": "@components/ombra/examples/photos.ts"
+        },
+        {
+          "path": "apps/docs/examples/landscapes.ts",
+          "type": "registry:example",
+          "target": "@components/ombra/examples/landscapes.ts"
         }
       ]
     },
@@ -429,17 +415,16 @@
       "title": "Minimal lightbox example",
       "description": "The smallest lightbox built from the parts: triggers, the dialog shell, slides, media and a close button.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/minimal-lightbox.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/minimal-lightbox.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/minimal-lightbox.tsx"
         }
       ]
     },
@@ -449,18 +434,17 @@
       "title": "Full gallery example",
       "description": "OmbraGallery written out from the parts: zoom, previous and next, a counter, a caption, a thumbnail strip and chrome.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/full-gallery.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/full-gallery.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/full-gallery.tsx"
         }
       ]
     },
@@ -470,18 +454,17 @@
       "title": "Album example",
       "description": "OmbraAlbum written out from the parts: one cover opens the collection, with every control in a custom header and no zoom or thumbnail strip.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/album.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/album.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/album.tsx"
         }
       ]
     },
@@ -491,18 +474,17 @@
       "title": "Changes in JSX example",
       "description": "The full gallery with the controls moved under the photo, Next.js Image as the renderer, and no zoom or thumbnail strip.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and renders Next.js Image, so it installs next and belongs in a Next.js app.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react", "next"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/jsx-changes.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/jsx-changes.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/jsx-changes.tsx"
         }
       ]
     },
@@ -512,18 +494,17 @@
       "title": "Controlled state example",
       "description": "A lightbox whose open state and active photo live in the page, with buttons outside it that open it on any photo.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/controlled.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/controlled.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/controlled.tsx"
         }
       ]
     },
@@ -533,12 +514,13 @@
       "title": "Video example",
       "description": "Photos and videos in one OmbraGallery, with a play badge and autoplay once the viewer opens.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra-gallery.json"],
       "files": [
         {
           "path": "apps/docs/examples/video-gallery.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/video-gallery.tsx"
+          "target": "@components/ombra/examples/video-gallery.tsx"
         }
       ]
     },
@@ -548,13 +530,14 @@
       "title": "Single image example",
       "description": "One photo, such as an article hero, that opens into a viewer with zoom and a caption and no previous, next or thumbnail strip.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
       "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
       "files": [
         {
           "path": "apps/docs/examples/single-image.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/single-image.tsx"
+          "target": "@components/ombra/examples/single-image.tsx"
         }
       ]
     },
@@ -564,22 +547,16 @@
       "title": "Cropped thumbnails example",
       "description": "A grid of square tiles that open landscape and portrait photos at their full shape.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/cropped-thumbnails.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/cropped-thumbnails.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/cropped-thumbnails.tsx"
         }
       ]
     },
@@ -589,26 +566,18 @@
       "title": "Bento and mosaic example",
       "description": "The same photos as a bento with a \"+N\" overflow tile and as a justified mosaic.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "categories": ["example", "lightbox"],
       "registryDependencies": [
-        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-gallery.json",
         "https://www.useombra.dev/r/ombra-bento.json",
-        "https://www.useombra.dev/r/ombra-mosaic.json"
+        "https://www.useombra.dev/r/ombra-mosaic.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
       ],
       "files": [
         {
           "path": "apps/docs/examples/bento-and-mosaic.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/bento-and-mosaic.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/bento-and-mosaic.tsx"
         }
       ]
     },
@@ -618,23 +587,17 @@
       "title": "Custom chrome example",
       "description": "A viewer with the title and counter in its header, every control in one bar at the bottom, and no thumbnail strip.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/custom-chrome.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/custom-chrome.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/custom-chrome.tsx"
         }
       ]
     },
@@ -644,23 +607,17 @@
       "title": "Thumbnails and captions example",
       "description": "Captioned tiles that open a viewer with the caption, a counter and a thumbnail strip under the photo.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/thumbnails-and-captions.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/thumbnails-and-captions.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/thumbnails-and-captions.tsx"
         }
       ]
     },
@@ -670,23 +627,17 @@
       "title": "Open from another element example",
       "description": "A listing with three photo tiles and a \"View all photos\" button that opens the viewer on the first of twelve photos.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/view-all-photos.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/view-all-photos.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/view-all-photos.tsx"
         }
       ]
     },
@@ -696,18 +647,17 @@
       "title": "Outside controls example",
       "description": "A radio list that selects the active photo and a keyboard shortcut that opens and closes the viewer, both driving a controlled root.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/outside-controls.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/outside-controls.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/outside-controls.tsx"
         }
       ]
     },
@@ -717,18 +667,17 @@
       "title": "Next.js modal routes example",
       "description": "A photo grid whose photos open as intercepted Next.js routes in the viewer, with a full page for each photo's URL opened directly.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons and uses the Next.js App Router, so it installs next and belongs in a Next.js app. In a Next.js app it also writes the gallery's routes under app/gallery.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react", "next"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/modal-routes.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/modal-routes.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/modal-routes.tsx"
         },
         {
           "path": "apps/docs/app/examples/modal-routes/layout.tsx",
@@ -763,23 +712,17 @@
       "title": "Load more example",
       "description": "A gallery that loads its photos a page at a time, and adds each page to the viewer while it is open.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/load-more.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/load-more.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/load-more.tsx"
         }
       ]
     },
@@ -789,23 +732,17 @@
       "title": "Live feed example",
       "description": "A feed that reorders and removes photos under an open viewer, which keeps its place by item ID.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/live-feed.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/live-feed.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/live-feed.tsx"
         }
       ]
     },
@@ -815,18 +752,17 @@
       "title": "Reduced motion example",
       "description": "Two lightboxes side by side, one with the flip morph and one with fade.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site. The example also installs lucide-react for its icons.",
+      "categories": ["example", "lightbox"],
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/reduced-motion.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/reduced-motion.tsx"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/reduced-motion.tsx"
         }
       ]
     },
@@ -836,22 +772,16 @@
       "title": "Product gallery example",
       "description": "A product page whose variant switch swaps the gallery's photos, and whose viewer zooms to show the detail.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/product-gallery.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/product-gallery.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/product-gallery.tsx"
         }
       ]
     },
@@ -861,22 +791,16 @@
       "title": "Chat attachments example",
       "description": "Photos in chat message bubbles, inside a scrolling conversation, that open into one viewer for the whole thread.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/chat-attachments.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/chat-attachments.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/chat-attachments.tsx"
         }
       ]
     },
@@ -886,22 +810,16 @@
       "title": "Article example",
       "description": "Inline images in an article's text that open into one shared viewer, in reading order.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/article.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/article.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/article.tsx"
         }
       ]
     },
@@ -911,22 +829,16 @@
       "title": "Listing example",
       "description": "A listing with a large hero photo and a \"Show all photos\" button that reveals the rest in a grid.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
-      "registryDependencies": ["https://www.useombra.dev/r/ombra.json"],
+      "categories": ["example", "lightbox"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
+      ],
       "files": [
         {
           "path": "apps/docs/examples/listing.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/listing.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/listing.tsx"
         }
       ]
     },
@@ -936,25 +848,17 @@
       "title": "Social feed example",
       "description": "A feed of posts, each with its own gallery, so every post's viewer moves through its own photos only.",
       "docs": "The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library. Replace the example's media with your own: its paths are files on the Ombra docs site.",
+      "categories": ["example", "lightbox"],
       "registryDependencies": [
-        "https://www.useombra.dev/r/ombra.json",
-        "https://www.useombra.dev/r/ombra-bento.json"
+        "https://www.useombra.dev/r/ombra-gallery.json",
+        "https://www.useombra.dev/r/ombra-bento.json",
+        "https://www.useombra.dev/r/ombra-example-photos.json"
       ],
       "files": [
         {
           "path": "apps/docs/examples/social-feed.tsx",
           "type": "registry:example",
-          "target": "components/ombra/examples/social-feed.tsx"
-        },
-        {
-          "path": "apps/docs/examples/landscapes.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/landscapes.ts"
-        },
-        {
-          "path": "apps/docs/examples/photos.ts",
-          "type": "registry:example",
-          "target": "components/ombra/examples/photos.ts"
+          "target": "@components/ombra/examples/social-feed.tsx"
         }
       ]
     }

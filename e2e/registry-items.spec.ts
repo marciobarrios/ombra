@@ -59,7 +59,8 @@ function importedPath(file: string, specifier: string): string | undefined {
 }
 
 // shadcn places files by type (components/, lib/, hooks/) unless they have a target, and the
-// registry files import each other relatively. These checks keep `shadcn add` compiling.
+// registry files import each other relatively. These checks keep `shadcn add` compiling. A
+// target under `@components/` lands where the project's `components` alias points (MAR-591).
 test.describe("registry items", () => {
   // A docs example imports the lightbox through the `@/` alias, so it can sit in a folder of its own.
   // Its Next.js routes are pages, which shadcn writes under `app` in a Next.js project only.
@@ -73,7 +74,7 @@ test.describe("registry items", () => {
           continue;
         }
 
-        expect(file.target, `${item.name}: ${file.path}`).toBe(`${folder}/${basename(file.path)}`);
+        expect(file.target, `${item.name}: ${file.path}`).toBe(`@${folder}/${basename(file.path)}`);
       }
     }
   });
@@ -101,6 +102,19 @@ test.describe("registry items", () => {
           const found = [".ts", ".tsx"].some((ext) => shipped.has(resolved + ext));
           expect(found, `${item.name}: ${file.path} imports ${specifier}`).toBe(true);
         }
+      }
+    }
+  });
+
+  // Two items shipping one file would make `shadcn add` of the second offer to overwrite the
+  // first's copy. A file another item needs stays in its owner, which the other depends on.
+  test("every file belongs to one item", () => {
+    const owners = new Map<string, string>();
+
+    for (const item of registry.items) {
+      for (const file of item.files) {
+        expect(owners.get(file.path), `${item.name}: ${file.path}`).toBeUndefined();
+        owners.set(file.path, item.name);
       }
     }
   });
@@ -256,10 +270,19 @@ test.describe("install docs", () => {
       for (const { name } of registry.items) {
         // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.
         const built = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8")) as RegistryItem;
-        const targets = built.files.map((file) => file.target ?? "");
+
+        // `@components/` lands under the project's components alias; the docs name that folder
+        // `components`, as in a default project.
+        const targets = built.files.map((file) =>
+          (file.target ?? "").replace(/^@components\//, "components/"),
+        );
+
         const dependencies = quoted(built.dependencies);
 
         if (isExample(built)) {
+          // The photos are data the examples install with them; they have no page of their own.
+          if (name === "ombra-example-photos") continue;
+
           const guide = exampleGuide(name.slice("ombra-example-".length));
           const install = guide?.sections.find((section) => section.id === "install");
           const text = install?.blocks.find((block) => block.kind === "text")?.text;
@@ -285,6 +308,8 @@ test.describe("install docs", () => {
         const directory = dirname(targets[0] ?? "");
         const files = targets.map((target) => target.slice(directory.length + 1));
         const shared = adds.find((line) => line.startsWith("shadcn's"));
+        const ombraItems = adds.find((line) => /^The `ombra[\w-]*`/.test(line));
+        const dependsOn = (built.registryDependencies ?? []).map((url) => basename(url, ".json"));
 
         expect(section?.blocks, name).toContainEqual({ kind: "install", item: name });
         expect(new Set(targets.map((target) => dirname(target))), name).toEqual(
@@ -296,20 +321,26 @@ test.describe("install docs", () => {
             ...files.map((file, i) => `${i === files.length - 1 ? "└──" : "├──"} ${file}`),
           ].join("\n"),
         );
-        expect(adds[0], name).toBe(`${files.length} files in \`${directory}\`.`);
+        expect(adds[0], name).toBe(
+          `${files.length} ${files.length === 1 ? "file" : "files"} in \`${directory}\`.`,
+        );
         expect(
           adds.find((line) => line.startsWith("The npm packages")),
           name,
         ).toBe(dependencies.length > 0 ? `The npm packages ${listed(dependencies)}.` : undefined);
-        expect(shared === undefined, name).toBe(!built.registryDependencies?.length);
+        expect(shared === undefined, name).toBe(!dependsOn.includes("utils"));
         expect(
           adds.some((line) => line.includes("global CSS")),
           name,
         ).toBe(built.css !== undefined);
 
-        for (const dependency of quoted(built.registryDependencies)) {
-          expect(shared, name).toContain(dependency);
-        }
+        const ombraDependencies = quoted(dependsOn.filter((item) => item !== "utils"));
+
+        expect(ombraItems, name).toBe(
+          ombraDependencies.length > 0
+            ? `The ${listed(ombraDependencies)} item${ombraDependencies.length > 1 ? "s" : ""}.`
+            : undefined,
+        );
       }
     } finally {
       rmSync(out, { recursive: true, force: true });

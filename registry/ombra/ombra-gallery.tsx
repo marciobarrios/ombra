@@ -4,7 +4,7 @@
 // edit the JSX to move, replace or leave out any part.
 
 import { cn } from "cn";
-import { createContext, useContext, useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { MASONRY_GRID, frameRatio, masonryClasses } from "./gallery-layout";
@@ -269,7 +269,9 @@ function GalleryParts({
   const sharpRef = useRef(sharpIds);
   const active = items[index];
 
-  sharpRef.current = sharpIds;
+  useInsertionEffect(() => {
+    sharpRef.current = sharpIds;
+  });
 
   useLayoutEffect(() => {
     if (!open) return;

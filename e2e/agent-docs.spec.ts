@@ -18,14 +18,23 @@ const afterInstall =
 // SAFETY: registry.json is validated against shadcn's schema by `pnpm registry:validate` in CI;
 // these fields are a subset of that schema.
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) as {
-  items: { name: string; type: string; title: string; description: string; docs: string }[];
+  items: {
+    name: string;
+    type: string;
+    title: string;
+    description: string;
+    docs: string;
+    files: { path: string }[];
+  }[];
 };
 
 /** The lightbox and its helpers, each with an API page. The docs examples install from theirs. */
 const items = registry.items.filter((item) => item.type !== "registry:example");
 
 const goals = {
-  ombra: "Add an Ombra lightbox to my React app.",
+  ombra: "Compose an Ombra lightbox from its parts in my React app.",
+  "ombra-gallery": "Add an Ombra lightbox to my React app.",
+  "ombra-album": "Add an Ombra album to my React app: one cover that opens every photo.",
   "ombra-bento": "Show my Ombra gallery as a bento with a +N overflow tile.",
   "ombra-mosaic": "Show my Ombra gallery as a justified mosaic.",
   "ombra-morph": "Use Ombra's morph helpers in my React app.",
@@ -241,6 +250,8 @@ async function waitForHydratedTrigger(page: Page) {
 function goalFor(name: string): string {
   switch (name) {
     case "ombra":
+    case "ombra-gallery":
+    case "ombra-album":
     case "ombra-bento":
     case "ombra-mosaic":
     case "ombra-morph":
@@ -314,8 +325,14 @@ test.describe("agent docs", () => {
 
     for (const path of guidePaths) expect(body).toContain(`${origin}${path}.md`);
 
-    // Every example item has its docs page, which shows the command that installs it.
-    for (const item of registry.items.filter((entry) => entry.type === "registry:example")) {
+    // Every example item has its docs page, which shows the command that installs it. An item
+    // with no component, such as `ombra-example-photos`, is data the examples share.
+    const examples = registry.items.filter(
+      (entry) =>
+        entry.type === "registry:example" && entry.files.some((file) => file.path.endsWith(".tsx")),
+    );
+
+    for (const item of examples) {
       const example = item.name.slice("ombra-example-".length);
 
       expect(body).toContain(`${origin}/docs/examples/${example}.md`);
@@ -552,7 +569,7 @@ test.describe("agent docs", () => {
 
     if (!first) throw new Error("The docs demo needs a photo.");
 
-    await page.goto("/docs/ombra");
+    await page.goto("/docs/ombra-gallery");
     await waitForHydratedTrigger(page);
 
     await page.locator("[data-slot=ombra-trigger]").first().click();

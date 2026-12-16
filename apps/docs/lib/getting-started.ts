@@ -52,7 +52,7 @@ export const introduction: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Ombra is a shadcn registry, not an npm package. The shadcn CLI copies its files into `components/ombra` in your project, and from then on they are your code: change the markup, the classes or the behaviour as you would any other component.",
+          text: "Ombra is a shadcn registry, not an npm package. The shadcn CLI copies its files into an `ombra` folder inside your `components` folder (the one your `components` alias points at), and from then on they are your code: change the markup, the classes or the behaviour as you would any other component.",
         },
         {
           kind: "list",
@@ -117,15 +117,21 @@ function code(names: readonly string[]): string {
 function itemSection(item: RegistryItem): Guide["sections"][number] {
   const contents = itemContents(item);
 
+  // Ombra items name each other by URL; the docs call them by name.
+  const ombraDependencies = contents.registryDependencies
+    .filter((dependency) => dependency !== "utils")
+    .map((dependency) => dependency.slice(dependency.lastIndexOf("/") + 1, -".json".length));
+
   const adds = [
-    `${contents.files.length} files in \`${contents.directory}\`.`,
+    `${contents.files.length} ${contents.files.length === 1 ? "file" : "files"} in \`${contents.directory}\`.`,
     ...(contents.dependencies.length > 0
       ? [`The npm packages ${code(contents.dependencies)}.`]
       : []),
-    ...(contents.registryDependencies.length > 0
-      ? [
-          `shadcn's ${code(contents.registryDependencies)} item (\`lib/utils.ts\`), when your project does not have it yet.`,
-        ]
+    ...(contents.registryDependencies.includes("utils")
+      ? ["shadcn's `utils` item (`lib/utils.ts`), when your project does not have it yet."]
+      : []),
+    ...(ombraDependencies.length > 0
+      ? [`The ${code(ombraDependencies)} ${ombraDependencies.length > 1 ? "items" : "item"}.`]
       : []),
     ...(contents.css
       ? [
@@ -158,17 +164,28 @@ export const installation: Guide = {
         {
           kind: "list",
           items: [
-            "A React 19 project with Tailwind CSS 4 and TypeScript 5 or later, such as a Next.js App Router or Vite app.",
-            "shadcn set up in it. Run `npx shadcn init` once if the project has no `components.json`. The examples in these docs import from `@/components/ombra`, through shadcn's default `@/` alias.",
+            "A React 19 project with Tailwind CSS 4 and TypeScript 5 or later, such as a Next.js App Router, Vite or React Router app.",
+            "shadcn 4.7 or later, set up in it. Run `npx shadcn init` once if the project has no `components.json`. The examples in these docs import from `@/components/ombra`, through shadcn's default `@/` alias, and `shadcn add` rewrites that to your project's alias, such as `~/components/ombra` in React Router.",
+            "Ombra's files go in an `ombra` folder inside the folder your `components` alias points at: `components/ombra`, `src/components/ombra` in a `src/` project, or `app/components/ombra` in a React Router app.",
           ],
         },
         {
           kind: "text",
-          text: "Most projects want `ombra`, the whole lightbox. It already includes the files of `ombra-morph` and `ombra-zoom`. Install one of those alone only to use a helper without the lightbox. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra` with it. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-morph` and `ombra-zoom` with it. Install one of those alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },
     ...registryItems().map(itemSection),
+    {
+      id: "upgrading",
+      title: "Upgrading: the recipes are items of their own",
+      blocks: [
+        {
+          kind: "text",
+          text: "`ombra` used to install `OmbraGallery` and `OmbraAlbum` with the parts. It no longer does, so a project that only composes the parts gets no recipe files it never imports. If your project imports a recipe, add its item, `ombra-gallery` or `ombra-album`, when you take a newer `ombra`. The files keep their names and folder, so `shadcn add` with `--overwrite` updates your copies and shows the diff as before. Adding `ombra` again never deletes a recipe file you already have.",
+        },
+      ],
+    },
     {
       id: "next",
       title: "Next",

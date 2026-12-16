@@ -931,7 +931,7 @@ export const recipes: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The demo above renders both recipes, and the gallery cropped, as a masonry and in its two other layouts, from this file. The recipes come with the `ombra` registry item, at `components/ombra/ombra-gallery.tsx` and `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento` and `ombra-mosaic` items.",
+          text: "The demo above renders both recipes, and the gallery cropped, as a masonry and in its two other layouts, from this file. Each recipe is a registry item of its own, which installs the `ombra` parts with it: `ombra-gallery` adds `components/ombra/ombra-gallery.tsx` and `components/ombra/gallery-layout.ts`, and `ombra-album` adds `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento` and `ombra-mosaic` items, which install `ombra-gallery`.",
         },
         { kind: "file", file: "recipes.tsx" },
         photosFile,
@@ -974,7 +974,7 @@ export const recipes: Guide = {
         },
         {
           kind: "text",
-          text: "**Breaking change:** this replaces the `ombra-masonry` registry item and its `OmbraMasonry` layout, which are retired. If you installed it, delete `components/ombra/ombra-masonry.tsx`, remove the `OmbraMasonry` import and `<OmbraMasonry />` from your `OmbraGallery`, and give each item with a `width` and `height` a `frame` of `${width} / ${height}`; keep the `frame` of items without them. If your copy of `ombra-gallery.tsx` predates the masonry grid, update the `ombra` item too.",
+          text: "**Breaking change:** this replaces the `ombra-masonry` registry item and its `OmbraMasonry` layout, which are retired. If you installed it, delete `components/ombra/ombra-masonry.tsx`, remove the `OmbraMasonry` import and `<OmbraMasonry />` from your `OmbraGallery`, and give each item with a `width` and `height` a `frame` of `${width} / ${height}`; keep the `frame` of items without them. If your copy of `ombra-gallery.tsx` predates the masonry grid, update the `ombra-gallery` item too.",
         },
       ],
     },
