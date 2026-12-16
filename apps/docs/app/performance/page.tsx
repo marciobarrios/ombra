@@ -68,10 +68,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 33,852 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 964 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,179 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 637 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        40,470 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        40,753 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -117,7 +117,8 @@ export default function PerformancePage() {
         renderer only for the slides near view, added 416. A close that waits for a virtualized list
         to bring its trigger back added 785 up front. A gallery per payload in one root, with
         triggers that read only the root&apos;s actions, added 486 up front, past the 33 KB ceiling,
-        which moved to 34 KB.
+        which moved to 34 KB. Keeping the photo on screen in place while the collection changes
+        around it added 327.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
