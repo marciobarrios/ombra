@@ -21,11 +21,19 @@ export { OmbraGallery, OmbraAlbum };
 `;
 
 export type CoreMeasurement = {
+  /** Gzip of the chunks a page loads with the gallery, before any gesture. The budget's number. */
   gzipBytes: number;
   minifiedBytes: number;
+  /** Gzip of every chunk, the ones loaded on first use included. */
+  totalGzipBytes: number;
+  /** Registry files that ended up in the up-front chunks but should load on first use. */
+  eagerLazyFiles: readonly string[];
   limitBytes: number;
   banned: readonly string[];
 };
+
+/** Files `import()` loads on first use (MAR-600). None of them may reach the up-front chunks. */
+export const LAZY_FILES = ["zoom-engine.ts", "pull-engine.ts"] as const;
 
 /** Specifiers that would put an animation library in the core. */
 export function isBannedSpecifier(specifier: string): boolean {
@@ -103,6 +111,8 @@ export async function measureCore(): Promise<CoreMeasurement> {
       loader: "ts",
     },
     bundle: true,
+    splitting: true,
+    outdir: path.join(root, "core-size-out"),
     minify: true,
     format: "esm",
     platform: "browser",
@@ -112,33 +122,76 @@ export async function measureCore(): Promise<CoreMeasurement> {
     jsx: "automatic",
     legalComments: "none",
     metafile: true,
+    absWorkingDir: root,
   });
 
-  const output = result.outputFiles?.[0];
+  const { metafile } = result;
+  const outputs = Object.entries(metafile.outputs);
+  const entry = outputs.find(([, output]) => output.entryPoint !== undefined);
 
-  if (!output || !result.metafile) throw new Error("esbuild produced no core bundle");
+  if (!entry) throw new Error("esbuild produced no core bundle");
 
-  const inputs = Object.keys(result.metafile.inputs);
+  // The entry and every chunk it imports statically load with the page. Chunks behind an
+  // `import()` load on first use.
+  const upFront = new Set<string>();
+  const pending = [entry[0]];
 
-  if (!inputs.some((file) => file.endsWith("use-zoom.ts"))) {
+  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+    if (upFront.has(file)) continue;
+
+    upFront.add(file);
+
+    for (const imported of metafile.outputs[file]?.imports ?? []) {
+      if (!imported.external && imported.kind === "import-statement") pending.push(imported.path);
+    }
+  }
+
+  const inputsOf = (files: Iterable<string>) =>
+    [...files].flatMap((file) => Object.keys(metafile.outputs[file]?.inputs ?? {}));
+
+  const everything = inputsOf(Object.keys(metafile.outputs));
+
+  if (!everything.some((file) => file.endsWith("zoom-engine.ts"))) {
     throw new Error("The core bundle did not include zoom, so the size would under-count.");
   }
 
-  if (!inputs.some((file) => file.endsWith("ombra-viewer.tsx"))) {
+  if (!everything.some((file) => file.endsWith("ombra-viewer.tsx"))) {
     throw new Error("The core bundle did not include the viewer, so the size would under-count.");
   }
 
+  const eagerLazyFiles = inputsOf(upFront)
+    .map((file) => path.basename(file))
+    .filter((file) => LAZY_FILES.some((lazy) => lazy === file));
+
+  const contentsOf = (files: Iterable<string>) => {
+    const wanted = new Set([...files].map((file) => path.resolve(root, file)));
+
+    return Buffer.concat(
+      (result.outputFiles ?? [])
+        .filter((file) => wanted.has(file.path))
+        .map((file) => file.contents),
+    );
+  };
+
+  // Gzipped as one file, the way an app's bundler serves them next to its own code. Gzipping
+  // each chunk on its own would also count the extra chunks that esbuild's splitting makes
+  // for modules shared between the up-front and lazy code.
+  const upFrontCode = contentsOf(upFront);
+  const allCode = contentsOf(Object.keys(metafile.outputs));
+
   const banned = bannedInRegistry();
 
-  for (const file of Object.values(result.metafile.outputs)) {
+  for (const [, file] of outputs) {
     for (const imported of file.imports) {
       if (imported.external && isBannedSpecifier(imported.path)) banned.push(imported.path);
     }
   }
 
   return {
-    gzipBytes: gzipSync(output.contents, { level: 9 }).length,
-    minifiedBytes: output.contents.length,
+    gzipBytes: gzipSync(upFrontCode, { level: 9 }).length,
+    minifiedBytes: upFrontCode.length,
+    totalGzipBytes: gzipSync(allCode, { level: 9 }).length,
+    eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
     banned: [...new Set(banned)],
   };
@@ -148,6 +201,12 @@ export function assertWithinBudget(measurement: CoreMeasurement): void {
   if (measurement.banned.length > 0) {
     throw new Error(
       `The core imports an animation library (${measurement.banned.join(", ")}). The core stays on WAAPI and CSS.`,
+    );
+  }
+
+  if (measurement.eagerLazyFiles.length > 0) {
+    throw new Error(
+      `${measurement.eagerLazyFiles.join(", ")} landed in the up-front chunks. A static import pulls it in: load it with import() only.`,
     );
   }
 
@@ -165,8 +224,9 @@ export function formatReport(measurement: CoreMeasurement): string {
     "Ombra core JavaScript",
     "  entry     OmbraGallery + OmbraAlbum",
     "  minify    esbuild, packages external (react, react-dom, @base-ui/react, cn)",
-    `  minified  ${formatBytes(measurement.minifiedBytes)} bytes`,
-    `  gzip      ${formatBytes(measurement.gzipBytes)} bytes (level 9)`,
+    `  minified  ${formatBytes(measurement.minifiedBytes)} bytes up front`,
+    `  gzip      ${formatBytes(measurement.gzipBytes)} bytes up front (level 9)`,
+    `  total     ${formatBytes(measurement.totalGzipBytes)} bytes gzip with ${LAZY_FILES.join(" and ")}, loaded on first use`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,
     `  status    ${status}`,
