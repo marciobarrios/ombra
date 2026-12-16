@@ -931,7 +931,7 @@ export const recipes: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The demo above renders both recipes, and the gallery cropped, as a masonry and in its two other layouts, from this file. Each recipe is a registry item of its own, which installs the `ombra` parts with it: `ombra-gallery` adds `components/ombra/ombra-gallery.tsx`, and `ombra-album` adds `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento` and `ombra-mosaic` items, which install `ombra-gallery`.",
+          text: "The demo above renders both recipes, and the gallery cropped, as a masonry and in its two other layouts, from this file. Each recipe is a registry item of its own, which installs the `ombra` parts with it: `ombra-gallery` adds `components/ombra/ombra-gallery.tsx` and `components/ombra/gallery-layout.ts`, and `ombra-album` adds `components/ombra/ombra-album.tsx`. The layouts are the `ombra-bento` and `ombra-mosaic` items, which install `ombra-gallery`.",
         },
         { kind: "file", file: "recipes.tsx" },
         photosFile,

@@ -79,7 +79,7 @@ const renderNote =
   "Takes every prop of its element, plus Base UI's `render` to swap the element and a `className` that may be a function of the part's state.";
 
 /** `OmbraRoot` and the recipes that wrap it share these. */
-export const rootProps = [
+const rootProps = [
   {
     name: "morph",
     type: morphEngine,
@@ -120,6 +120,17 @@ export const rootProps = [
     type: "(itemId: string) => void",
     note: "The viewer asks to show another item. A controlled parent may ignore the request.",
   },
+] as const satisfies readonly SurfaceNote[];
+
+/** Props of `OmbraRoot`, the `ombra` item page's first table. */
+export const ombraRootProps = [
+  { name: "children", type: "ReactNode", note: "The triggers and the portal." },
+  {
+    name: "itemIds",
+    type: "readonly string[]",
+    note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here.",
+  },
+  ...rootProps,
 ] as const satisfies readonly SurfaceNote[];
 
 /** Props of `OmbraAlbum`, the item page's first table. */
@@ -417,15 +428,7 @@ export const apiGroups: readonly ApiGroup[] = [
             kind: "object",
             title: "Props",
             of: "OmbraRootProps",
-            entries: [
-              { name: "children", type: "ReactNode", note: "The triggers and the portal." },
-              {
-                name: "itemIds",
-                type: "readonly string[]",
-                note: "The collection, in navigation order. The slides mount only with the viewer, so a closed viewer learns what it can open on from here.",
-              },
-              ...rootProps,
-            ],
+            entries: ombraRootProps,
           },
         ],
       },

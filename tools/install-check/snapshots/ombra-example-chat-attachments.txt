@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-chat-attachments.json (dry run)
 │
-├ Files (43) +43 new
+├ Files (42) +42 new
 │ + src/lib/utils.ts                                    create
 │ + src/components/ombra/types.ts                       create
 │ + src/components/ombra/geometry.ts                    create
@@ -17,8 +17,6 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/spring.ts                      create
 │ + src/components/ombra/examples/photos.ts             create
 │ + src/components/ombra/examples/landscapes.ts         create
-│ + src/components/ombra/ombra-gallery.tsx              create
-│ + src/components/ombra/ombra-album.tsx                create
 │ + src/components/ombra/ombra-root.tsx                 create
 │ + src/components/ombra/ombra-dialog.tsx               create
 │ + src/components/ombra/ombra-trigger.tsx              create
@@ -37,13 +35,14 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/load-window.ts                 create
 │ + src/components/ombra/slide-window.ts                create
 │ + src/components/ombra/media-status.ts                create
-│ + src/components/ombra/gallery-layout.ts              create
 │ + src/components/ombra/gallery-state.ts               create
 │ + src/components/ombra/use-reduced-motion.ts          create
 │ + src/components/ombra/use-page-zoom-guard.ts         create
 │ + src/components/ombra/use-pull.ts                    create
 │ + src/components/ombra/pull-engine.ts                 create
 │ + src/components/ombra/wheel-momentum.ts              create
+│ + src/components/ombra/ombra-gallery.tsx              create
+│ + src/components/ombra/gallery-layout.ts              create
 │ + src/components/ombra/examples/chat-attachments.tsx  create
 │
 ├ Dependencies (2)
@@ -53,7 +52,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 43 files, 2 deps, 1 CSS vars
+│ 42 files, 2 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -78,5 +77,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 43 files. Use --diff <path> to view a specific file.
+  Showing 5 of 42 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

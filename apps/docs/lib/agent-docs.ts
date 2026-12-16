@@ -9,7 +9,7 @@ import {
   galleryProps,
   mosaicProps,
   morphParams,
-  rootProps,
+  ombraRootProps,
   zoomParams,
 } from "./item-surface";
 import type { SurfaceNote } from "./item-surface";
@@ -42,7 +42,7 @@ const pageMeta = {
     exampleFile: "ombra.tsx",
     usageFile: "lightbox.tsx",
     propsTitle: "Props",
-    props: rootProps,
+    props: ombraRootProps,
     fields: [],
   },
   "ombra-gallery": {
