@@ -16,8 +16,8 @@ export default function PerformancePage() {
         The core is the gallery and album recipes bundled together, zoom included. The ceiling
         applies to the code a page loads up front; the zoom and pull gestures load on first use.
         React, Base UI, and <code className="font-mono text-base">cn</code> stay outside that
-        number. CI fails when the bundle grows past the ceiling, and when a sampled Chromium frame
-        or interaction does.
+        number. CI fails when the bundle grows past the ceiling, and when a sampled Chromium frame,
+        interaction or first open does.
       </p>
 
       <table className="mt-10 w-full text-left text-sm leading-6">
@@ -47,9 +47,14 @@ export default function PerformancePage() {
             <td className="py-3">Chromium event timing</td>
           </tr>
           <tr className="border-b border-foreground/10">
-            <td className="py-3 pr-4">Longest frame in CI</td>
+            <td className="py-3 pr-4">Longest frame in CI, after the first open</td>
             <td className="py-3 pr-4">50 ms</td>
             <td className="py-3">Chromium rAF and long-animation-frame</td>
+          </tr>
+          <tr className="border-b border-foreground/10">
+            <td className="py-3 pr-4">CPU time per frame in CI, first open</td>
+            <td className="py-3 pr-4">50 ms</td>
+            <td className="py-3">Chromium trace, main thread</td>
           </tr>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Longest frame on an iPhone</td>

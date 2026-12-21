@@ -1,15 +1,16 @@
 # Performance budget
 
-The core is the gallery and album recipes bundled together, zoom included. The ceiling applies to the code a page loads up front; the zoom and pull gestures load on first use. React, Base UI, and `cn` stay outside that number. CI fails when the bundle grows past the ceiling, and when a sampled Chromium frame or interaction does. The same report is on the docs site at `/performance`.
+The core is the gallery and album recipes bundled together, zoom included. The ceiling applies to the code a page loads up front; the zoom and pull gestures load on first use. React, Base UI, and `cn` stay outside that number. CI fails when the bundle grows past the ceiling, and when a sampled Chromium frame, interaction or first open does. The same report is on the docs site at `/performance`.
 
-| Check                           | Ceiling                       | Where                                 |
-| ------------------------------- | ----------------------------- | ------------------------------------- |
-| Core JavaScript, gzip           | 34 KB                         | `pnpm budget`                         |
-| Animated properties             | transform, opacity, clip-path | Chromium, during the gestures below   |
-| INP for open, close, navigation | 200 ms                        | Chromium event timing                 |
-| Longest frame in CI             | 50 ms                         | Chromium rAF and long-animation-frame |
-| Longest frame on an iPhone      | 33 ms                         | Spike readout, by hand                |
-| Animation library               | none in the core              | `pnpm budget`                         |
+| Check                                     | Ceiling                       | Where                                 |
+| ----------------------------------------- | ----------------------------- | ------------------------------------- |
+| Core JavaScript, gzip                     | 34 KB                         | `pnpm budget`                         |
+| Animated properties                       | transform, opacity, clip-path | Chromium, during the gestures below   |
+| INP for open, close, navigation           | 200 ms                        | Chromium event timing                 |
+| Longest frame in CI, after the first open | 50 ms                         | Chromium rAF and long-animation-frame |
+| CPU time per frame in CI, first open      | 50 ms                         | Chromium trace, main thread           |
+| Longest frame on an iPhone                | 33 ms                         | Spike readout, by hand                |
+| Animation library                         | none in the core              | `pnpm budget`                         |
 
 ## Size
 
@@ -29,7 +30,7 @@ Motion stays on the compositor: transform, opacity, and clip-path. Two measured 
 
 `e2e/frame-budget.spec.ts` runs in desktop Chromium, in a `frame-budget` Playwright project. Locally it starts once every other project has finished; in CI it runs on a runner of its own. Either way no other test competes with it for the CPU. It opens the spike on FLIP, then samples the page's first open (which also decodes the first photo), a second open, an arrow-key slide, a synthetic pinch, a mouse pan, a short pull that snaps back, and close. A gesture that crosses the ceiling starts the sample over, up to three times. Three crossings still fail. A `requestAnimationFrame` loop records every frame delta. `PerformanceObserver` records `long-animation-frame` entries and event timings. The longest frame in each gesture after the first open has to be at or below 50 ms, and every event-timing duration in those windows at or below 200 ms. Pinch is dispatched as touch pointers, so it has no trusted interaction id; open, navigation, pan, pull, and close do. Fifty milliseconds is the automated bar because that is where Chromium starts a long animation frame, and because the runner is not an iPhone. A frame that used to be 16 ms and becomes a long task fails this check.
 
-The page's first open is judged on CPU time instead: the main-thread work any one frame waited for, from the tap's first input on, may use at most 50 ms, read from a Chromium trace. Its frame time says more about the runner than the viewer (MAR-707). On a GitHub runner, 14 samples took 50 to 83 ms a frame, while the CPU time stayed between 33 and 38 ms. A slow or crowded CPU still raises that number, only much less. Frames that the first open loses to painting or the GPU, such as the first photo's raster, no longer fail the check, and the second open, whose photo is already decoded, does not show them.
+The page's first open is judged on CPU time instead: the main-thread work any one frame waited for, the pointer's move onto the photo included, may use at most 50 ms, read from a Chromium trace. Its frame time says more about the runner than the viewer (MAR-707). On two GitHub runners, 28 traced samples had longest frames of 50 to 83 ms, while the CPU time stayed between 33 and 38 ms. A slow or crowded CPU still raises that number, only much less. Frames that the first open loses to painting or the GPU, such as the first photo's raster, no longer fail the check, and the second open, whose photo is already decoded, does not show them.
 
 ## Reading frame time on an iPhone
 
