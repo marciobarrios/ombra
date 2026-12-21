@@ -16,14 +16,14 @@ export type LazyModule<T> = {
 };
 
 export function lazyModule<T>(importModule: () => Promise<T>): LazyModule<T> {
-  let module: T | null = null;
+  let ready: T | null = null;
   let loading: Promise<T> | null = null;
 
   const load = () => {
     if (loading) return loading;
 
     const started = importModule().then((loaded) => {
-      module = loaded;
+      ready = loaded;
 
       return loaded;
     });
@@ -39,7 +39,7 @@ export function lazyModule<T>(importModule: () => Promise<T>): LazyModule<T> {
   };
 
   return {
-    loaded: () => module,
+    loaded: () => ready,
     load,
     loadWhenIdle: () => {
       const start = () => void load().catch(() => undefined);
@@ -62,7 +62,7 @@ export function lazyModule<T>(importModule: () => Promise<T>): LazyModule<T> {
         if (active) undo = setup(loaded);
       };
 
-      if (module) run(module);
+      if (ready) run(ready);
       else void load().then(run, () => undefined);
 
       return () => {
