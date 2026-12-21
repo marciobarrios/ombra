@@ -73,10 +73,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,587 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 229 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,672 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 144 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        41,101 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        41,183 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -127,11 +127,11 @@ export default function PerformancePage() {
         <code className="font-mono">@ombra/core</code>, where the zoom and the pull share one
         loader, saved 90 up front and 149 in total, and moving the open and close driver there,
         behind an interface any framework can fill, added 513. The slide track and the page zoom
-        guard followed, and saved 15.
+        guard followed, and added 70.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
-        26,406 bytes gzipped, with every export of every module the recipes load. The React layer
+        26,478 bytes gzipped, with every export of every module the recipes load. The React layer
         alone is 17,158 bytes, with the core left external. Each half compresses separately there,
         so they add up to more than the total.
       </p>

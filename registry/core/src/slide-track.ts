@@ -156,6 +156,7 @@ export function createSlideTrack(
   let gliding = false;
   let timer = 0;
   let answerTimer = 0;
+  let frame = 0;
   // Where the track was at its last scroll event. A scroll moves `scrollLeft` at once but
   // reports it only at the next frame, which a busy main thread can delay (MAR-461). Unknown
   // until the first scroll: reading it here, on a track just inserted, would lay out the
@@ -168,8 +169,16 @@ export function createSlideTrack(
   // Fingers on the track, and whether snapping waits for them to lift (see `holdPlace`).
   let touches = 0;
   let unsnapped = false;
-  // Counts the navigations and the inputs that end them, so a render that lands late scrolls nowhere.
+  // Where a navigation goes once its slides have mounted. Until then the track must neither
+  // scroll there nor rest: both would act on slides that do not exist yet.
+  let pending: string | null = null;
+  // Counts the navigations and whatever ends them, so a render that lands late scrolls nowhere.
   let turn = 0;
+
+  const dropPending = () => {
+    turn += 1;
+    pending = null;
+  };
 
   // Spacers stand in for far slides, so they need the slides' width and the track's gap.
   // Both are used values, unaffected by a pull's scale, and follow the track's size.
@@ -284,7 +293,7 @@ export function createSlideTrack(
 
     // The viewer's own navigation asks for each slide it passes. Those answers are not new
     // choices to scroll to.
-    if (hold() !== "free" || (target !== null && !gliding)) return;
+    if (hold() !== "free" || pending !== null || (target !== null && !gliding)) return;
 
     // A new choice during a glide turns it towards that item.
     if (gliding) {
@@ -326,6 +335,14 @@ export function createSlideTrack(
   };
 
   const settle = () => {
+    // A rest frees the destination's slides, so it waits for the navigation to start or end.
+    if (pending !== null) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, SCROLL_REST_MS);
+
+      return;
+    }
+
     // A pause in a smooth navigation, from slow frames or an early scrollend, is not its
     // end. Carry on to the destination rather than rest on a slide the track only passed.
     if (target !== null && centred() !== target && scrollTo(target, behavior())) return;
@@ -350,8 +367,8 @@ export function createSlideTrack(
       else snapToActive(behavior());
     };
 
-    requestAnimationFrame(() => {
-      requestAnimationFrame(snapBack);
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(snapBack);
     });
   };
 
@@ -435,7 +452,7 @@ export function createSlideTrack(
   };
 
   const onTrackInput = () => {
-    turn += 1;
+    dropPending();
     target = null;
     gliding = false;
   };
@@ -462,18 +479,17 @@ export function createSlideTrack(
   return {
     element: node,
     settled: () => settled,
-    navigationTarget: () => target,
+    navigationTarget: () => pending ?? target,
     centred,
     scrollTo,
     navigate: (itemId, to) => {
+      dropPending();
+
       if (itemId === gallery.current.latestActiveId() && target === null) return;
 
-      target = to === "smooth" ? itemId : null;
-      gliding = false;
-
-      turn += 1;
-
       const asked = turn;
+
+      pending = itemId;
 
       // The destination's window mounts before the scroll: a scroll lands on the nearest
       // snap point, and a far slide has none until its element exists.
@@ -482,11 +498,16 @@ export function createSlideTrack(
         () => {
           if (asked !== turn) return;
 
+          pending = null;
+          target = to === "smooth" ? itemId : null;
+          gliding = false;
+
           // Smooth scrolling publishes the centred slide as it moves. Selecting the
           // destination now would flash its border before the first scroll event.
           if (to !== "smooth") gallery.current.requestActive(itemId);
 
-          scrollTo(itemId, to, true);
+          // The answer to that request may itself have ended this navigation.
+          if (asked === turn) scrollTo(itemId, to, true);
         },
       );
     },
@@ -504,7 +525,8 @@ export function createSlideTrack(
       snapToActive("auto", true);
     },
     destroy: () => {
-      turn += 1;
+      dropPending();
+      cancelAnimationFrame(frame);
       resized.disconnect();
       node.removeEventListener("scroll", onScroll);
       node.removeEventListener("scrollend", onScrollEnd);

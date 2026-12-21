@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { announcementFor, createSlideTrack, defaultAnnouncement } from "../src/slide-track";
-import type { TrackAction } from "../src/slide-track";
+import type { SlideTrackController, TrackAction } from "../src/slide-track";
 
 // A framework that renders later mounts a navigation's destination after `navigate` returns, so
 // the track must scroll only then, and only if nothing has ended the navigation since (MAR-297).
@@ -9,7 +9,11 @@ import type { TrackAction } from "../src/slide-track";
 const ids = ["a", "b", "c"];
 
 /** A track 100 px wide over three 100 px slides, which stands in for the members it reads. */
-function setUp(commit: (action: TrackAction) => void | Promise<void>) {
+function setUp(
+  commit: (action: TrackAction) => void | Promise<void>,
+  request: (track: SlideTrackController) => void = () => {},
+) {
+  const frames: (() => void)[] = [];
   const listeners = new Map<string, () => void>();
   const asked: string[] = [];
   let left = 0;
@@ -42,18 +46,25 @@ function setUp(commit: (action: TrackAction) => void | Promise<void>) {
   Object.assign(globalThis, {
     window: { clearTimeout: () => {}, setTimeout: () => 0 },
     getComputedStyle: () => ({ direction: "ltr", columnGap: "0px", width: "100px" }),
+    requestAnimationFrame: (callback: () => void) => frames.push(callback),
+    cancelAnimationFrame: (id: number) => {
+      frames[id - 1] = () => {};
+    },
     ResizeObserver: class {
       observe() {}
       disconnect() {}
     },
   });
 
-  const controller = createSlideTrack(track, {
+  const controller: SlideTrackController = createSlideTrack(track, {
     gallery: {
       current: {
         state: { phase: "open", itemIds: ids },
         latestActiveId: () => "a",
-        requestActive: (itemId) => void asked.push(itemId),
+        requestActive: (itemId) => {
+          asked.push(itemId);
+          request(controller);
+        },
         answerWait: () => 0,
         slideFor: (itemId) => slides[ids.indexOf(itemId)] ?? null,
         slideItem: (slide) => ids[slides.findIndex((each) => each === slide)] ?? null,
@@ -72,7 +83,18 @@ function setUp(commit: (action: TrackAction) => void | Promise<void>) {
     rested: () => {},
   });
 
-  return { controller, listeners, asked, left: () => left };
+  /** Runs the queued frames, and the ones they queue. */
+  const runFrames = () => {
+    for (const callback of frames) callback();
+  };
+
+  const swipeTo = (to: number) => {
+    left = to;
+    listeners.get("scroll")?.();
+    listeners.get("scrollend")?.();
+  };
+
+  return { controller, listeners, asked, runFrames, swipeTo, left: () => left };
 }
 
 test.describe("slide track", () => {
@@ -98,22 +120,55 @@ test.describe("slide track", () => {
     expect([left(), asked]).toEqual([100, ["b"]]);
   });
 
-  test("a commit that lands after a press, a newer navigation or destroy scrolls nowhere", async () => {
-    for (const end of ["press", "navigation", "destroy"]) {
+  test("a commit that lands after its navigation ended scrolls nowhere", async () => {
+    const ends = {
+      press: ({ listeners }) => listeners.get("pointerdown")?.(),
+      "a newer navigation": ({ controller }) => controller.navigate("b", "auto"),
+      "going back to the active photo": ({ controller }) => controller.navigate("a", "auto"),
+      destroy: ({ controller }) => controller.destroy(),
+    } satisfies Record<string, (setup: ReturnType<typeof setUp>) => void>;
+
+    for (const [name, end] of Object.entries(ends)) {
       const shown: (() => void)[] = [];
-      const { controller, listeners, left } = setUp(() => new Promise((done) => shown.push(done)));
+      const setup = setUp(() => new Promise((done) => shown.push(done)));
 
-      controller.navigate("c", "smooth");
-
-      if (end === "press") listeners.get("pointerdown")?.();
-      else if (end === "navigation") controller.navigate("b", "smooth");
-      else controller.destroy();
-
+      setup.controller.navigate("c", "auto");
+      end(setup);
       shown[0]?.();
       await Promise.resolve();
       await Promise.resolve();
-      expect(left(), end).toBe(0);
+      expect([setup.left(), setup.asked], name).toEqual([0, []]);
     }
+  });
+
+  test("an earlier scroll that ends does not start a navigation still mounting its slides", () => {
+    const { controller, swipeTo, left } = setUp(() => new Promise(() => {}));
+
+    controller.navigate("c", "smooth");
+    swipeTo(10);
+    controller.reordered();
+
+    expect(left()).toBe(10);
+    expect(controller.navigationTarget()).toBe("c");
+    expect(controller.settled()).toBe(false);
+  });
+
+  test("a track destroyed by the answer to its request, or before a snap back, stays put", () => {
+    const answered = setUp(
+      () => {},
+      (track) => track.destroy(),
+    );
+
+    answered.controller.navigate("c", "auto");
+    expect(answered.left()).toBe(0);
+
+    // The parent keeps "a", so a swipe to "b" glides back two frames after it rests.
+    const refused = setUp(() => {});
+
+    refused.swipeTo(100);
+    refused.controller.destroy();
+    refused.runFrames();
+    expect(refused.left()).toBe(100);
   });
 
   test("announces an item by its position, and nothing once it is gone", () => {
