@@ -24,6 +24,7 @@ import {
   payloadAnswer,
 } from "@ombra/core/gallery-state";
 import type { GalleryAction, GalleryState, PayloadWait, Phase } from "@ombra/core/gallery-state";
+import type { OpenIntent } from "@ombra/core/morph-driver";
 import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
 import type { RevealResult } from "@ombra/core/reveal-wait";
 import type { MorphEngine } from "@ombra/core/types";
@@ -31,10 +32,7 @@ import type { MorphEngine } from "@ombra/core/types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 /** Why an opening starts. A reversal carries the finger's upward speed into the morph. */
-export type OmbraOpenIntent =
-  | { reason: "trigger" }
-  | { reason: "programmatic" }
-  | { reason: "reverse"; speed: number };
+export type OmbraOpenIntent = OpenIntent;
 
 /**
  * Runs the morphs. The root decides whether the viewer opens or closes; the driver moves it,

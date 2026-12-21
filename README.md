@@ -64,7 +64,7 @@ Each registry item has a docs page with a Copy prompt button for a coding agent 
 Each file belongs to exactly one item. An item that imports another item's files names it in `registryDependencies` by its URL, so `shadcn add` installs it too:
 
 - `ombra` — the parts and the viewer. It depends on `ombra-core`, `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
-- `ombra-core` — the behaviour under the parts, with no framework import: gallery state, gesture arbitration, the pull and zoom controllers and their maths. It depends on `ombra-morph`. Nobody installs it by name, so it has no docs page.
+- `ombra-core` — the behaviour under the parts, with no framework import: gallery state, gesture arbitration, the open and close, pull and zoom controllers and their maths. It depends on `ombra-morph`. Nobody installs it by name, so it has no docs page.
 - `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
 - `ombra-zoom` — `useZoom` over the core's zoom: pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size, and the reducer helper the viewer shares. It depends on `ombra-core`.
 - `ombra-gallery` and `ombra-album` — the recipes (`registry:block`), each depending on `ombra`. `ombra-gallery` also carries `gallery-layout.ts`, which only the gallery and its layouts use.

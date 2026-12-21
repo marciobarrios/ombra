@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-thumbnails-and-captions.json (dry run)
 │
-├ Files (46) +46 new
+├ Files (51) +51 new
 │ + src/lib/utils.ts                                           create
 │ + src/components/ombra/types.ts                              create
 │ + src/components/ombra/geometry.ts                           create
@@ -11,6 +11,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/examples/landscapes.ts                create
 │ + src/components/ombra/chrome-tap.ts                         create
 │ + src/components/ombra/close-input.ts                        create
+│ + src/components/ombra/focus-return.ts                       create
 │ + src/components/ombra/gallery-state.ts                      create
 │ + src/components/ombra/gesture-arbitration.ts                create
 │ + src/components/ombra/history-entry.ts                      create
@@ -18,7 +19,11 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/live.ts                               create
 │ + src/components/ombra/load-window.ts                        create
 │ + src/components/ombra/media-status.ts                       create
+│ + src/components/ombra/morph-driver.ts                       create
+│ + src/components/ombra/morph-fades.ts                        create
 │ + src/components/ombra/morph-fallback.ts                     create
+│ + src/components/ombra/morph-parts.ts                        create
+│ + src/components/ombra/morph-sample.ts                       create
 │ + src/components/ombra/pan-glide.ts                          create
 │ + src/components/ombra/pull-engine.ts                        create
 │ + src/components/ombra/pull.ts                               create
@@ -57,7 +62,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 46 files, 3 deps, 1 CSS vars
+│ 51 files, 3 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -82,5 +87,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 46 files. Use --diff <path> to view a specific file.
+  Showing 5 of 51 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.
