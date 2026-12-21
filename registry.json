@@ -391,6 +391,11 @@
           "target": "@components/ombra/video-playback.ts"
         },
         {
+          "path": "registry/core/src/viewer.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/viewer.ts"
+        },
+        {
           "path": "registry/core/src/wheel-momentum.ts",
           "type": "registry:lib",
           "target": "@components/ombra/wheel-momentum.ts"

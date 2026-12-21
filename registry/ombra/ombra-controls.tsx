@@ -12,10 +12,12 @@ import {
   useMemo,
   useRef,
 } from "react";
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { activeIndex } from "@ombra/core/gallery-state";
 import { centredLeft } from "@ombra/core/scroll-range";
+import { navigateTo, stepFrom } from "@ombra/core/viewer";
+import type { NavigationParts } from "@ombra/core/viewer";
 
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";
@@ -147,116 +149,15 @@ function navigationState({ state }: OmbraRootContextValue): OmbraNavigationState
   return { activeId: state.activeId, index: activeIndex(state), count: state.itemIds.length };
 }
 
-/**
- * Goes to an item. Resets the zoom first: a zoomed track cannot scroll. Without a mounted
- * track, the item becomes active directly.
- */
-export function navigateTo(root: OmbraRootContextValue, itemId: string, behavior: ScrollBehavior) {
-  const slides = root.slides();
-
-  if (!slides) {
-    root.requestActive(itemId);
-
-    return;
-  }
-
-  if (itemId === root.latestActiveId() && slides.navigationTarget() === null) return;
-
-  root.zoomControlsRef.current?.reset();
-  slides.navigate(itemId, behavior);
-}
-
-/** Goes one item back or forward from a smooth navigation's destination, or the active item. */
-export function stepFrom(root: OmbraRootContextValue, by: -1 | 1, behavior: ScrollBehavior) {
-  const ids = root.state.itemIds;
-  const target = root.slides()?.navigationTarget() ?? null;
-  const from = ids.indexOf(target ?? root.latestActiveId() ?? "");
-  const itemId = ids[(from < 0 ? 0 : from) + by];
-
-  if (itemId !== undefined) navigateTo(root, itemId, behavior);
-}
-
-// Widgets that use the arrow keys, Home and End themselves.
-const KEY_OWNERS = [
-  "input",
-  "textarea",
-  "select",
-  "audio[controls]",
-  "video[controls]",
-  "[contenteditable]:not([contenteditable=false])",
-  ...[
-    "textbox",
-    "searchbox",
-    "combobox",
-    "listbox",
-    "menu",
-    "menubar",
-    "slider",
-    "spinbutton",
-    "radiogroup",
-    "tablist",
-    "tree",
-    "treegrid",
-    "grid",
-  ].map((role) => `[role=${role}]`),
-].join(",");
-
-/** The viewer's own scrollers, which its shortcuts drive. */
-const OWN_SCROLLERS = "[data-slot=ombra-track],[data-slot=ombra-thumbnails]";
-
-function scrolls(element: Element, axis: "x" | "y"): boolean {
-  const style = getComputedStyle(element);
-  const overflow = axis === "x" ? style.overflowX : style.overflowY;
-
-  if (overflow !== "auto" && overflow !== "scroll") return false;
-
-  return axis === "x"
-    ? element.scrollWidth > element.clientWidth + 1
-    : element.scrollHeight > element.clientHeight + 1;
-}
-
-/**
- * Whether the viewer may act on a key that reached `event.currentTarget`. It leaves alone a
- * key a handler already prevented, browser shortcuts, text entry and other widgets that use
- * the key. A navigation key, given the `scroller` axis it would scroll a panel on, also leaves
- * a panel of the consumer's alone, and Shift with it extends a selection.
- */
-export function viewerShortcut(
-  event: KeyboardEvent<HTMLElement>,
-  scroller: "x" | "y" | "xy" | null,
-): boolean {
-  const { defaultPrevented, metaKey, ctrlKey, altKey, shiftKey } = event;
-
-  if (defaultPrevented || event.nativeEvent.isComposing || metaKey || ctrlKey || altKey) {
-    return false;
-  }
-
-  if (scroller !== null && shiftKey) return false;
-
-  const target = event.target;
-
-  if (!(target instanceof Element)) return true;
-
-  if (target.closest(KEY_OWNERS)) return false;
-
-  if (scroller === null) return true;
-
-  for (
-    let element: Element | null = target;
-    element && element !== event.currentTarget;
-    element = element.parentElement
-  ) {
-    if (element.matches(OWN_SCROLLERS)) return true;
-
-    if (
-      (scroller !== "y" && scrolls(element, "x")) ||
-      (scroller !== "x" && scrolls(element, "y"))
-    ) {
-      return false;
-    }
-  }
-
-  return true;
+/** Navigation over the root's parts, with the zoom the viewer drives. */
+function navigationOf(root: OmbraRootContextValue): NavigationParts {
+  return {
+    itemIds: root.state.itemIds,
+    slides: root.slides,
+    latestActiveId: root.latestActiveId,
+    requestActive: root.requestActive,
+    resetZoom: () => root.zoomControlsRef.current?.reset(),
+  };
 }
 
 /** Smooth scrolling, unless the person prefers reduced motion. */
@@ -277,7 +178,7 @@ export function OmbraPrevious(props: OmbraActionProps) {
     {
       slot: "ombra-previous",
       disabled: index <= 0,
-      onPress: () => stepFrom(root, -1, behavior),
+      onPress: () => stepFrom(navigationOf(root), -1, behavior),
     },
     props,
   );
@@ -296,7 +197,7 @@ export function OmbraNext(props: OmbraActionProps) {
     {
       slot: "ombra-next",
       disabled: index < 0 || index >= count - 1,
-      onPress: () => stepFrom(root, 1, behavior),
+      onPress: () => stepFrom(navigationOf(root), 1, behavior),
     },
     props,
   );
@@ -582,7 +483,7 @@ export function OmbraThumbnail({ itemId, ref, children, ...props }: OmbraThumbna
     {
       slot: "ombra-thumbnail",
       disabled: false,
-      onPress: () => navigateTo(root, itemId, behavior),
+      onPress: () => navigateTo(navigationOf(root), itemId, behavior),
       classes: cn(
         "size-11 shrink-0 snap-center overflow-hidden rounded-lg border-2 p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-current",
         active ? "border-current" : "border-transparent opacity-60",
