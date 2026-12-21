@@ -244,6 +244,7 @@ const guidePaths = [
   "/docs/playground",
   "/docs/state",
   "/docs/images",
+  "/docs/large-galleries",
   "/docs/styling",
   "/docs/behaviour",
   "/docs/troubleshooting",
