@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-minimal.json (dry run)
 │
-├ Files (51) +51 new
+├ Files (52) +52 new
 │ + src/lib/utils.ts                                    create
 │ + src/components/ombra/types.ts                       create
 │ + src/components/ombra/geometry.ts                    create
@@ -24,11 +24,13 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/morph-fallback.ts              create
 │ + src/components/ombra/morph-parts.ts                 create
 │ + src/components/ombra/morph-sample.ts                create
+│ + src/components/ombra/page-zoom-guard.ts             create
 │ + src/components/ombra/pan-glide.ts                   create
 │ + src/components/ombra/pull-engine.ts                 create
 │ + src/components/ombra/pull.ts                        create
 │ + src/components/ombra/reveal-wait.ts                 create
 │ + src/components/ombra/scroll-range.ts                create
+│ + src/components/ombra/slide-track.ts                 create
 │ + src/components/ombra/slide-window.ts                create
 │ + src/components/ombra/spring.ts                      create
 │ + src/components/ombra/tap.ts                         create
@@ -50,7 +52,6 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/ombra-viewer.tsx               create
 │ + src/components/ombra/ombra-video.tsx                create
 │ + src/components/ombra/use-reduced-motion.ts          create
-│ + src/components/ombra/use-page-zoom-guard.ts         create
 │ + src/components/ombra/use-pull.ts                    create
 │ + src/components/ombra/examples/minimal-lightbox.tsx  create
 │
@@ -61,7 +62,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 51 files, 2 deps, 1 CSS vars
+│ 52 files, 2 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -86,5 +87,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 51 files. Use --diff <path> to view a specific file.
+  Showing 5 of 52 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

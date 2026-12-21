@@ -27,6 +27,7 @@ import type { GalleryAction, GalleryState, PayloadWait, Phase } from "@ombra/cor
 import type { OpenIntent } from "@ombra/core/morph-driver";
 import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
 import type { RevealResult } from "@ombra/core/reveal-wait";
+import type { SlidesHandle, TrackHold } from "@ombra/core/slide-track";
 import type { MorphEngine } from "@ombra/core/types";
 
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -143,30 +144,10 @@ export type OmbraZoomControls = {
 };
 
 /** The slide track, registered by `OmbraSlides`. Its slides publish the active item as they scroll. */
-export type OmbraSlidesHandle = {
-  element: HTMLElement;
-  /** False while the track scrolls or snaps. */
-  settled: () => boolean;
-  /** The item a smooth navigation is heading for, until the track rests or a finger takes it. */
-  navigationTarget: () => string | null;
-  /** The item whose slide is nearest the track's centre. */
-  centred: () => string | null;
-  /** Scrolls the track so the item's slide is centred. */
-  scrollTo: (itemId: string, behavior: ScrollBehavior) => void;
-  /**
-   * Goes to an item. A smooth scroll publishes each slide it centres on the way, rather than
-   * selecting the destination first.
-   */
-  navigate: (itemId: string, behavior: ScrollBehavior) => void;
-  /** Snaps to the slide nearest the centre and selects it. */
-  settle: () => void;
-};
+export type OmbraSlidesHandle = SlidesHandle;
 
-/**
- * What holds the track still. A zoom gesture owns its scroll position, so the track neither
- * publishes nor snaps; a zoomed photo only stops the snap back to the active item.
- */
-export type OmbraTrackHold = "free" | "gesture" | "zoomed";
+/** What holds the track still: a zoom gesture, or a zoomed photo. */
+export type OmbraTrackHold = TrackHold;
 
 export type OmbraRootContextValue = {
   /** The phase and collection. `activeId` here is the resolved one, controlled or not. */

@@ -165,11 +165,6 @@
           "target": "@components/ombra/use-reduced-motion.ts"
         },
         {
-          "path": "registry/ombra/use-page-zoom-guard.ts",
-          "type": "registry:hook",
-          "target": "@components/ombra/use-page-zoom-guard.ts"
-        },
-        {
           "path": "registry/ombra/use-pull.ts",
           "type": "registry:hook",
           "target": "@components/ombra/use-pull.ts"
@@ -341,6 +336,11 @@
           "target": "@components/ombra/morph-sample.ts"
         },
         {
+          "path": "registry/core/src/page-zoom-guard.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/page-zoom-guard.ts"
+        },
+        {
           "path": "registry/core/src/pan-glide.ts",
           "type": "registry:lib",
           "target": "@components/ombra/pan-glide.ts"
@@ -364,6 +364,11 @@
           "path": "registry/core/src/scroll-range.ts",
           "type": "registry:lib",
           "target": "@components/ombra/scroll-range.ts"
+        },
+        {
+          "path": "registry/core/src/slide-track.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/slide-track.ts"
         },
         {
           "path": "registry/core/src/slide-window.ts",
