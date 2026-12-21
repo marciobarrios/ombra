@@ -276,6 +276,11 @@
           "target": "@components/ombra/close-input.ts"
         },
         {
+          "path": "registry/core/src/focus-return.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/focus-return.ts"
+        },
+        {
           "path": "registry/core/src/gallery-state.ts",
           "type": "registry:lib",
           "target": "@components/ombra/gallery-state.ts"
@@ -311,9 +316,29 @@
           "target": "@components/ombra/media-status.ts"
         },
         {
+          "path": "registry/core/src/morph-driver.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/morph-driver.ts"
+        },
+        {
+          "path": "registry/core/src/morph-fades.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/morph-fades.ts"
+        },
+        {
           "path": "registry/core/src/morph-fallback.ts",
           "type": "registry:lib",
           "target": "@components/ombra/morph-fallback.ts"
+        },
+        {
+          "path": "registry/core/src/morph-parts.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/morph-parts.ts"
+        },
+        {
+          "path": "registry/core/src/morph-sample.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/morph-sample.ts"
         },
         {
           "path": "registry/core/src/pan-glide.ts",
