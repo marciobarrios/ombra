@@ -128,16 +128,17 @@ export function centredPosition(from: number, offset: number, pitch: number, cou
 }
 
 /**
- * How many whole slides a slide moved on screen, from a centre `before` pixels before the track's
- * to one `after` pixels before it, with `pitch` pixels from one slide's centre to the next:
- * positive when it moved right. A collection that
- * grows or shrinks before the slide moves it by whole slides; anything under half a slide is
- * the scroll itself (MAR-582).
+ * How many whole slides a change to the collection moved a slide on screen, from a centre
+ * `before` pixels before the track's to one `after` pixels before it, with `pitch` pixels from
+ * one slide's centre to the next: positive when it moved right. A collection that grows or
+ * shrinks before the slide moves it by whole slides (MAR-582). `scrolled` is how far the track
+ * itself scrolled in between, which is the swipe's own movement and not the collection's: a busy
+ * main thread can miss more than half a slide of it (MAR-702).
  */
-export function slidesMoved(before: number, after: number, pitch: number): number {
+export function slidesMoved(before: number, after: number, pitch: number, scrolled = 0): number {
   if (!(pitch > 0)) return 0;
 
-  return Math.round((before - after) / pitch) || 0;
+  return Math.round((before + scrolled - after) / pitch) || 0;
 }
 
 // From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading

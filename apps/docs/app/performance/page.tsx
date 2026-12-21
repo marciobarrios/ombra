@@ -73,10 +73,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,602 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 214 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,655 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 161 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        41,124 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        41,174 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -126,12 +126,13 @@ export default function PerformancePage() {
         around it added 327. Moving the behaviour into the framework-free{" "}
         <code className="font-mono">@ombra/core</code>, where the zoom and the pull share one
         loader, saved 90 up front and 149 in total, and moving the open and close driver there,
-        behind an interface any framework can fill, added 513.
+        behind an interface any framework can fill, added 513. Telling a glide&apos;s own scroll
+        from slides added around it, when a slow frame hides more than half a slide, added 53.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
-        24,448 bytes gzipped, with every export of every module the recipes load. The React layer
-        alone is 19,046 bytes, with the core left external. Each half compresses separately there,
+        24,449 bytes gzipped, with every export of every module the recipes load. The React layer
+        alone is 19,110 bytes, with the core left external. Each half compresses separately there,
         so they add up to more than the total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">

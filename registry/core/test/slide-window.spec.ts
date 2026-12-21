@@ -158,4 +158,12 @@ test.describe("slide window", () => {
     expect(slidesMoved(40, 40 + 120, 300)).toBe(0);
     expect(slidesMoved(0, -600, 0)).toBe(0);
   });
+
+  // MAR-702: WebKit scrolls on while the main thread is busy, so a glide can pass half a slide
+  // between the last scroll event and the change.
+  test("does not count the track's own scroll as slides the collection moved", () => {
+    expect(slidesMoved(40, 40 + 210 - 600, 300, 210)).toBe(2);
+    expect(slidesMoved(40, 40 - 210 - 600, 300, -210)).toBe(2);
+    expect(slidesMoved(40, 40 + 210, 300, 210)).toBe(0);
+  });
 });

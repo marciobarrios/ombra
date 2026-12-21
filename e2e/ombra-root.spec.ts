@@ -19,7 +19,7 @@ const [first, second, third, fourth, fifth] = [0, 1, 2, 3, 4].map(photo);
 declare global {
   interface Window {
     vtProbe?: { transitions: number; running: boolean; phases: string[] };
-    slideSteps?: { lefts: (number | null)[]; sampling: boolean };
+    slideMotion?: { lefts: number[]; sampling: boolean };
   }
 }
 
@@ -56,44 +56,46 @@ async function expectActive(page: Page, alt: string, position: string) {
 }
 
 /**
- * The largest move a photo's slide makes on screen from one frame to the next while `act` runs,
- * in slides. A glide moves it a fraction of a slide per frame; a jump, a slide or more.
+ * How the active photo's slide moves on screen while `act` runs, in slides, sampled each frame:
+ * `back`, its largest move to the right between two frames, and `travel`, the furthest it gets
+ * from where it started. Neither depends on the frame rate, unlike the size of a step: a glide to
+ * the next photo only moves the slide left, by one slide in all, however few frames it paints.
  */
-async function largestStep(page: Page, alt: string, act: () => Promise<void>) {
-  await page.evaluate((photoAlt) => {
-    const steps: NonNullable<Window["slideSteps"]> = { lefts: [], sampling: true };
+async function slideMotion(page: Page, act: () => Promise<void>) {
+  await page.evaluate(() => {
+    const slide = document.querySelector("[data-slot=ombra-slide][data-active=true]")!;
+    const motion: NonNullable<Window["slideMotion"]> = { lefts: [], sampling: true };
 
     const sample = () => {
-      const image = document.querySelector(`[data-slot=ombra-slide] img[alt="${photoAlt}"]`);
+      motion.lefts.push(slide.getBoundingClientRect().left);
 
-      steps.lefts.push(
-        image?.closest("[data-slot=ombra-slide]")?.getBoundingClientRect().left ?? null,
-      );
-
-      if (steps.sampling) requestAnimationFrame(sample);
+      if (motion.sampling) requestAnimationFrame(sample);
     };
 
-    window.slideSteps = steps;
+    window.slideMotion = motion;
     sample();
-  }, alt);
+  });
 
   await act();
   await page.waitForTimeout(800);
 
   return page.evaluate(() => {
-    const steps = window.slideSteps!;
+    const motion = window.slideMotion!;
     const [from, to] = document.querySelectorAll("[data-slot=ombra-slide]");
     const pitch = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
-    let largest = 0;
+    const start = motion.lefts[0]!;
+    let back = 0;
+    let travel = 0;
 
-    steps.sampling = false;
-    steps.lefts.reduce((last, left) => {
-      if (last !== null && left !== null) largest = Math.max(largest, Math.abs(left - last));
+    motion.sampling = false;
+    motion.lefts.reduce((last, left) => {
+      back = Math.max(back, left - last);
+      travel = Math.max(travel, Math.abs(left - start));
 
       return left;
     });
 
-    return largest / pitch;
+    return { back: back / pitch, travel: travel / pitch };
   });
 }
 
@@ -148,22 +150,40 @@ test.describe("OmbraRoot", () => {
     await openFrom(page, "free", third.alt);
     await expectActive(page, third.alt, "3 / 5");
 
-    const atRest = await largestStep(page, third.alt, async () => {
+    const atRest = await slideMotion(page, async () => {
       await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
       await harness(page, { type: "items-added", section: "free", at: "end", count: 2 });
     });
 
-    expect(atRest).toBeLessThan(0.01);
+    expect(atRest.travel).toBeLessThan(0.01);
     await expectActive(page, third.alt, "5 / 9");
 
-    // Mid-swipe: photos arrive while the track still glides to the next one (MAR-582).
-    const midGlide = await largestStep(page, third.alt, async () => {
+    // Mid-swipe: photos arrive while the track still glides to the next one (MAR-582). The page is
+    // busy just before, and WebKit scrolls on meanwhile, past half a slide with no event (MAR-702).
+    const midGlide = await slideMotion(page, async () => {
+      await viewer(page)
+        .locator("[data-slot=ombra-track]")
+        .evaluate((track) => {
+          const addPhotos = () => {
+            const start = performance.now();
+
+            while (performance.now() - start < 120);
+
+            window.ombraHarness?.dispatch({
+              type: "items-added",
+              section: "free",
+              at: "start",
+              count: 2,
+            });
+          };
+
+          track.addEventListener("scroll", addPhotos, { once: true });
+        });
       await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(60);
-      await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
     });
 
-    expect(midGlide).toBeLessThan(0.5);
+    expect(midGlide.back).toBeLessThan(0.05);
+    expect(midGlide.travel).toBeLessThan(1.05);
     await expectActive(page, fourth.alt, "8 / 11");
   });
 
