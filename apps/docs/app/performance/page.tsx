@@ -130,7 +130,7 @@ export default function PerformancePage() {
         from slides added around it, when a slow frame hides more than half a slide, added 76. The
         slide track and the page zoom guard followed, and added 66. Moving the viewer's keys, chrome
         and gesture wiring into the core's <code className="font-mono">createViewer</code> saved
-        306.
+        212.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
