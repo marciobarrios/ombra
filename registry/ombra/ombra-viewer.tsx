@@ -69,6 +69,9 @@ export function OmbraDiagnostics({ children, slow, spring, onFrameSample }: Ombr
   return <DiagnosticsContext.Provider value={value}>{children}</DiagnosticsContext.Provider>;
 }
 
+// React's Fast Refresh keeps state, and with it a driver running the code from before the edit.
+// This remounts the viewer instead:
+// @refresh reset
 type ViewerDriver = {
   driver: MorphDriver;
   /** Hands the driver what this commit rendered, before anything reads it. */

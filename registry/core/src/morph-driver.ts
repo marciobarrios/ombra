@@ -155,7 +155,7 @@ export type MorphDriver = {
   watchInput: () => () => void;
   /** The current photo's trigger, or the nearest one still on the page if it is gone. */
   focusTarget: () => HTMLElement | null;
-  /** Stops what outlives a phase. The driver can still run again, as after a remount. */
+  /** Stops every morph, one the browser has not started yet included. The driver can still run again, as after a remount. */
   destroy: () => void;
 };
 
@@ -206,6 +206,8 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
   let viewTransition: ViewTransition | null = null;
   // A View Transition close stays "open" until its update callback runs.
   let vtClosing = false;
+  // Only one element may carry the shared name, or the browser skips the transition.
+  let shared: HTMLElement | null = null;
   let tappedBox: Box | null = null;
   let resumeFrom: { backdrop: number; popup: number } | null = null;
   let flickSpeed = 0;
@@ -213,6 +215,18 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
   let endTrackWatch: (() => void) | null = null;
   let endFollow: (() => void) | null = null;
   let endCloseInput: (() => void) | null = null;
+
+  function share(element: HTMLElement | null) {
+    unnameSharedElement(shared);
+    nameSharedElement(element);
+    shared = element;
+  }
+
+  function endViewTransition() {
+    share(null);
+    skipViewTransition(viewTransition);
+    viewTransition = null;
+  }
 
   function run(phase: Phase): (() => void) | undefined {
     if (phase === "closed") returnFocusOnce();
@@ -835,10 +849,8 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
 
     heroMorph = { index: itemIndex, hero, animations: [morph, ...around] };
     hideThumb(itemIndex);
-    unnameSharedElement(hero);
     revealHero(hero, cachedSrc(itemIndex));
-    skipViewTransition(viewTransition);
-    viewTransition = null;
+    endViewTransition();
     fadeBackdrop(scrim, 1, remaining);
 
     void morph.finished.then(
@@ -900,9 +912,7 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     clone = mountFlight(home, pose, cachedSrc(itemIndex));
     hideThumb(itemIndex);
     // The opening's own clean-up only runs when it settles, which it no longer will.
-    unnameSharedElement(item.element);
-    skipViewTransition(viewTransition);
-    viewTransition = null;
+    endViewTransition();
 
     const opacity = String(Number.isFinite(scrim) ? scrim : 1);
 
@@ -1015,8 +1025,7 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
       resume = { backdrop: scrim || 0, popup: scrim || 0 };
       clone = mountFlight(home, pose, cachedSrc(closingIndex));
       vtClosing = false;
-      skipViewTransition(viewTransition);
-      viewTransition = null;
+      endViewTransition();
 
       if (same) hideThumb(closingIndex);
     }
@@ -1044,7 +1053,7 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
 
     if (!trigger || itemId === undefined) return false;
 
-    skipViewTransition(viewTransition);
+    endViewTransition();
     // A thumbnail mostly cut off by a scroll container would fly out with its hidden
     // part showing on the first frame, so it fades in instead. So does a trigger with no
     // media to fly from, such as a text button.
@@ -1081,19 +1090,22 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     // The pseudo-elements would otherwise swallow a swipe aimed at the track. iOS Safari
     // still blocks it until the transition ends, which is accepted because VT is optional.
     document.documentElement.style.setProperty("--ombra-vt-pointer-events", "none");
-    nameSharedElement(thumb);
+    share(thumb);
 
+    // The browser runs these later, even for a transition that was skipped. By then a close,
+    // another open or an unmount can have moved the turn on.
     const showViewer = () => {
-      unnameSharedElement(thumb);
+      if (turn !== token) return;
+
+      share(null);
 
       return commit({ type: "open-requested", itemId, restart: false });
     };
 
     const flyToHero = () => {
-      // An asynchronous commit can land after a close or another open has taken over.
       if (turn !== token) return;
 
-      nameSharedElement(heroAt(nextIndex));
+      share(heroAt(nextIndex));
       placeTrack(itemId);
       watchTrackForSwipe(() => {
         handOffViewTransition(nextIndex, token);
@@ -1108,46 +1120,35 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     viewTransition = transition;
 
     const settled = () => {
-      if (turn !== token) return false;
+      if (turn !== token) return;
 
       document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
 
       // A swipe skipped the transition, and the hero's morph ends the opening.
-      return heroMorph === null;
+      if (heroMorph) return;
+
+      stopTrackWatch();
+      share(null);
+      viewTransition = null;
+      sampler.end();
+      send({ type: "opened" });
     };
 
-    void transition?.finished.then(
-      () => {
-        if (!settled()) return;
-
-        stopTrackWatch();
-        unnameSharedElement(thumb);
-
-        unnameSharedElement(heroAt(nextIndex));
-
-        sampler.end();
-        send({ type: "opened" });
-        viewTransition = null;
-      },
-      () => {
-        if (!settled()) return;
-
-        stopTrackWatch();
-        sampler.end();
-        send({ type: "opened" });
-      },
-    );
+    void transition?.finished.then(settled, settled);
   }
 
   function startClose() {
-    if (settings.current.phase === "closed" || settings.current.phase === "closing") return;
+    const { phase } = settings.current;
+
+    // A View Transition close still reads as "open" until its commit lands.
+    if (vtClosing || phase === "closed" || phase === "closing") return;
 
     stopTrackWatch();
     document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
     reclaimHeroMorph();
     reclaimViewTransitionOpening();
     running = resolveMorphEngine(sessionEngine(), settings.current.reduced);
-    skipViewTransition(viewTransition);
+    endViewTransition();
 
     const trigger = triggerAt(settings.current.index);
     const thumb = thumbAt(settings.current.index);
@@ -1189,18 +1190,22 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     document.documentElement.style.setProperty("--ombra-vt-duration", `${timing.duration}ms`);
     document.documentElement.style.setProperty("--ombra-vt-easing", timing.easing);
 
-    nameSharedElement(hero);
+    share(hero);
 
     const hideViewer = () => {
-      unnameSharedElement(hero);
+      if (turn !== token) return;
+
+      share(null);
 
       // The framework layer unmounts the dialog in this same commit.
       return commit({ type: "closed" });
     };
 
     const flyToThumb = () => {
+      if (turn !== token) return;
+
       revealElement(thumb.parentElement instanceof HTMLElement ? thumb.parentElement : thumb);
-      nameSharedElement(thumb);
+      share(thumb);
     };
 
     const transition = runViewTransition(
@@ -1224,29 +1229,18 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
       },
     );
 
-    void transition?.finished.then(
-      () => {
-        unnameSharedElement(thumb);
+    const settled = () => {
+      if (turn !== token) return;
 
-        if (turn !== token) return;
+      stopCloseInput();
+      share(null);
+      vtClosing = false;
+      viewTransition = null;
+      sampler.end();
+      document.documentElement.style.setProperty("--ombra-pull-live", "0");
+    };
 
-        stopCloseInput();
-        vtClosing = false;
-        sampler.end();
-        viewTransition = null;
-        document.documentElement.style.setProperty("--ombra-pull-live", "0");
-      },
-      () => {
-        unnameSharedElement(thumb);
-
-        if (turn !== token) return;
-
-        stopCloseInput();
-        vtClosing = false;
-        sampler.end();
-        viewTransition = null;
-      },
-    );
+    void transition?.finished.then(settled, settled);
   }
 
   function returnFocusOnce() {
@@ -1338,6 +1332,13 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     watchInput: focus.watchInput,
     focusTarget,
     destroy() {
+      // A queued transition must not open the gallery, and a remount finishes an opening itself.
+      turn += 1;
+      running = "flip";
+      vtClosing = false;
+      endViewTransition();
+      sampler.stop();
+      document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
       stopTrackWatch();
       cancelHeroMorph();
       stopCloseInput();
