@@ -34,7 +34,8 @@
  * added 486 up front, past the 33 KB ceiling, which moved to 34 KB. Keeping the photo on screen in
  * place while the collection changes around it (MAR-582) added 327. Moving the behaviour into
  * `@ombra/core`, where the zoom and the pull share one loader (MAR-297), saved 90 up front, and moving
- * the open and close driver there, behind an interface any framework can fill, added 513.
+ * the open and close driver there, behind an interface any framework can fill, added 513. The slide
+ * track and the page zoom guard followed, and saved 15.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -42,19 +43,19 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_602;
+export const CORE_GZIP_MEASURED_BYTES = 34_587;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_124;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_101;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 24_448;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 26_406;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
  * here, so the two add up to more than the total.
  */
-export const REACT_LAYER_GZIP_MEASURED_BYTES = 19_046;
+export const REACT_LAYER_GZIP_MEASURED_BYTES = 17_158;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

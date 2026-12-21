@@ -29,13 +29,13 @@ import {
   sessionMorphEngine,
   subscribeMorphFallback,
 } from "@ombra/core/morph-fallback";
+import { fitToVisualViewport, guardPageZoom } from "@ombra/core/page-zoom-guard";
 import type { FrameSample, MorphEngine, MorphKind } from "@ombra/core/types";
 import type { ZoomLimit } from "@ombra/core/zoom";
 
 import { navigateTo, stepFrom, viewerShortcut } from "./ombra-controls";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootActions } from "./ombra-root";
-import { fitToVisualViewport, usePageZoomGuard } from "./use-page-zoom-guard";
 import { usePull } from "./use-pull";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
@@ -302,7 +302,7 @@ export function useOmbraViewer() {
   });
 
   // Before the morph layout effects, so FLIP measures the viewer where it is shown.
-  usePageZoomGuard(open, popupRef);
+  useLayoutEffect(() => (open ? guardPageZoom(popupRef) : undefined), [open]);
 
   // A FLIP or fade opening can be cut by a vertical drag. A view transition opening
   // hands its presses to the root, which already dismisses as an outside press.
