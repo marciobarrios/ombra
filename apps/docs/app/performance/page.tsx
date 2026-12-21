@@ -176,9 +176,9 @@ export default function PerformancePage() {
         becomes a long task fails this check.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
-        The page&apos;s first open is judged on CPU time instead: no main-thread task from the click
-        on may use more than 50 ms of it, read from a Chromium trace. A runner short of cores drops
-        frames in that open whatever the viewer does, but it cannot raise the CPU time.
+        The page&apos;s first open is judged on CPU time instead: the main-thread work any one frame
+        waited for may use at most 50 ms, read from a Chromium trace. A runner short of cores drops
+        frames in that open whatever the viewer does, and raises its CPU time far less.
       </p>
 
       <h2 className="font-display mt-14 text-3xl">Reading frame time on an iPhone</h2>
