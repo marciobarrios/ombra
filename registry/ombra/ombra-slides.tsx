@@ -537,7 +537,10 @@ export function OmbraSlides({
       const pitch = (laid + gap) * scale;
       const order = sense();
       const added = position - anchor.position;
-      const moved = slidesMoved(anchor.offset * order, offset * order, pitch, added) * order;
+      const resting = restsOnSlide(node);
+
+      const moved =
+        slidesMoved(anchor.offset * order, offset * order, pitch, added, resting) * order;
 
       // Another change can land before the next scroll event.
       anchor = { itemId: anchor.itemId, position, offset: offset + moved * pitch };

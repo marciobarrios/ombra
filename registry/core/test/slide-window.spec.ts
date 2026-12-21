@@ -151,23 +151,26 @@ test.describe("slide window", () => {
   // MAR-582: items added before the slide on screen move it by as many slides, which the track
   // scrolls back; the swipe's own movement stays.
   test("counts the slides a change to the collection moved the slide on screen", () => {
-    expect(slidesMoved(0, -600, 300, 2)).toBe(2);
-    expect(slidesMoved(40, 40 - 600 - 25, 300, 2)).toBe(2);
+    expect(slidesMoved(0, -600, 300, 2, true)).toBe(2);
+    expect(slidesMoved(40, 40 - 600 - 25, 300, 2, false)).toBe(2);
     // The browser already held the slide in place.
-    expect(slidesMoved(0, 0, 300, 2)).toBe(0);
+    expect(slidesMoved(0, 0, 300, 2, true)).toBe(0);
     // Removed before it, and a shorter track that could only scroll back part of the way.
-    expect(slidesMoved(0, 300, 300, -1)).toBe(-1);
-    expect(slidesMoved(0, 300, 300, -2)).toBe(-1);
-    expect(slidesMoved(0, -600, 0, 2)).toBe(0);
+    expect(slidesMoved(0, 300, 300, -1, true)).toBe(-1);
+    expect(slidesMoved(0, 300, 300, -2, true)).toBe(-1);
+    expect(slidesMoved(0, -600, 0, 2, true)).toBe(0);
   });
 
   // MAR-702: WebKit scrolls on while the main thread is busy, so a glide can pass half a slide
   // between the last scroll event and the change.
   test("does not count the swipe as slides the collection moved", () => {
-    expect(slidesMoved(40, 40 + 210 - 600, 300, 2)).toBe(2);
+    expect(slidesMoved(40, 40 + 210 - 600, 300, 2, false)).toBe(2);
+    expect(slidesMoved(40, 40 + 210 - 300, 300, 1, false)).toBe(1);
+    expect(slidesMoved(0, 390 - 600, 300, 2, false)).toBe(2);
     // Items added after the slide never move it.
-    expect(slidesMoved(40, 40 + 210, 300, 0)).toBe(0);
-    // The glide ended, and the browser held the slide it ended on.
-    expect(slidesMoved(0, 300, 300, 2)).toBe(0);
+    expect(slidesMoved(40, 40 + 210, 300, 0, false)).toBe(0);
+    // The glide ended, forward or back, and the browser held the slide it ended on.
+    expect(slidesMoved(0, 300, 300, 2, true)).toBe(0);
+    expect(slidesMoved(0, -300, 300, 2, true)).toBe(0);
   });
 });
