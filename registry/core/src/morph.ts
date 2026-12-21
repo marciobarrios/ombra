@@ -743,7 +743,8 @@ export type DomUpdate = () => void | Promise<void>;
 export function afterUpdate(update: DomUpdate, after: () => void): void | Promise<void> {
   const pending = update();
 
-  if (pending instanceof Promise) return pending.then(after);
+  // Not `instanceof Promise`: a patched or foreign promise would fail it.
+  if (pending) return pending.then(after);
 
   after();
 }

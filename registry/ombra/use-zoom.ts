@@ -56,8 +56,10 @@ export function useZoom(
     settings.current = latest;
   });
 
-  useEffect(() => {
-    const zoom = createZoom({
+  // Made once, by the first effect or a press before it, and kept while the hook is mounted: a
+  // new one would forget the photo's pose.
+  const obtain = useCallback((): ZoomController => {
+    controller.current ??= createZoom({
       settings,
       track: trackRef,
       layer: layerRef,
@@ -68,27 +70,32 @@ export function useZoom(
       onZoomChange: (above) => dispatchZoom({ type: above ? "zoom-entered" : "zoom-left" }),
     });
 
-    controller.current = zoom;
-
-    return () => {
-      zoom.destroy();
-      controller.current = null;
-    };
+    return controller.current;
   }, [dispatchZoom, gestureRef, layerRef, limitRef, pullingRef, restedRef, trackRef]);
 
-  // The dependencies after `enabled` are the controller's own: a new one binds the track again.
+  useEffect(
+    () => () => {
+      controller.current?.destroy();
+      controller.current = null;
+    },
+    [],
+  );
+
+  // The controller loads the gestures once the page is idle, so it exists from the mount on.
   useEffect(() => {
+    const zoom = obtain();
+
     if (!enabled) {
-      controller.current?.reset();
+      zoom.reset();
 
       return;
     }
 
-    return trackRef.current ? controller.current?.attach(trackRef.current) : undefined;
-  }, [enabled, dispatchZoom, gestureRef, layerRef, limitRef, pullingRef, restedRef, trackRef]);
+    return trackRef.current ? zoom.attach(trackRef.current) : undefined;
+  }, [enabled, obtain, trackRef]);
 
-  const zoomIn = useCallback(() => controller.current?.zoomIn(), []);
-  const zoomOut = useCallback(() => controller.current?.zoomOut(), []);
+  const zoomIn = useCallback(() => obtain().zoomIn(), [obtain]);
+  const zoomOut = useCallback(() => obtain().zoomOut(), [obtain]);
   const reset = useCallback(() => controller.current?.reset(), []);
   const home = useCallback(() => controller.current?.home(), []);
   const panBy = useCallback((dx: number, dy: number) => controller.current?.panBy(dx, dy), []);
