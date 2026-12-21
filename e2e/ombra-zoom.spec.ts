@@ -214,18 +214,25 @@ test.describe("OmbraZoom", () => {
       const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
       const offset = () => new DOMMatrix(getComputedStyle(layer).transform).m41;
 
-      const send = (type: string, pointerId: number, clientX: number) =>
-        node.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            pointerType: "touch",
-            pointerId,
-            isPrimary: true,
-            clientX,
-            clientY: y,
-          }),
-        );
+      // The events are 16 ms apart, as a finger sends them. Stamped when a busy browser runs its
+      // frames, a frame past 100 ms before the release reads as a finger that stopped (MAR-608).
+      let time = performance.now();
+
+      const send = (type: string, pointerId: number, clientX: number) => {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerType: "touch",
+          pointerId,
+          isPrimary: true,
+          clientX,
+          clientY: y,
+        });
+
+        time += 16;
+        Object.defineProperty(event, "timeStamp", { value: time });
+        node.dispatchEvent(event);
+      };
 
       send("pointerdown", 71, x);
       await frame();
