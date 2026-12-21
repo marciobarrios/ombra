@@ -206,6 +206,9 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
   let viewTransition: ViewTransition | null = null;
   // A View Transition close stays "open" until its update callback runs.
   let vtClosing = false;
+  // A View Transition open whose update callback has not run yet.
+  let vtQueued = false;
+  let mounted = true;
   // Only one element may carry the shared name, or the browser skips the transition.
   let shared: HTMLElement | null = null;
   let tappedBox: Box | null = null;
@@ -223,12 +226,28 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
   }
 
   function endViewTransition() {
+    vtQueued = false;
     share(null);
     skipViewTransition(viewTransition);
     viewTransition = null;
   }
 
+  function tearDown() {
+    // A remount finishes an opening itself.
+    turn += 1;
+    running = "flip";
+    vtClosing = false;
+    endViewTransition();
+    sampler.stop();
+    document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
+    stopTrackWatch();
+    cancelHeroMorph();
+    stopCloseInput();
+  }
+
   function run(phase: Phase): (() => void) | undefined {
+    mounted = true;
+
     if (phase === "closed") returnFocusOnce();
 
     if (phase !== "opening" && phase !== "closing") return;
@@ -1092,11 +1111,20 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     document.documentElement.style.setProperty("--ombra-vt-pointer-events", "none");
     share(thumb);
 
-    // The browser runs these later, even for a transition that was skipped. By then a close,
-    // another open or an unmount can have moved the turn on.
+    vtQueued = true;
+
+    // The browser runs these later, even for a transition that was skipped. By then a close or
+    // another open can have moved the turn on, or the viewer can have unmounted.
     const showViewer = () => {
       if (turn !== token) return;
 
+      if (!mounted) {
+        tearDown();
+
+        return;
+      }
+
+      vtQueued = false;
       share(null);
 
       return commit({ type: "open-requested", itemId, restart: false });
@@ -1332,16 +1360,11 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     watchInput: focus.watchInput,
     focusTarget,
     destroy() {
-      // A queued transition must not open the gallery, and a remount finishes an opening itself.
-      turn += 1;
-      running = "flip";
-      vtClosing = false;
-      endViewTransition();
-      sampler.stop();
-      document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
-      stopTrackWatch();
-      cancelHeroMorph();
-      stopCloseInput();
+      mounted = false;
+
+      // React's Strict Mode unmounts and remounts in one go, and the open that the first mount
+      // asked for has to survive it. Its update callback tears down if nothing remounted.
+      if (!vtQueued) tearDown();
     },
   };
 }
