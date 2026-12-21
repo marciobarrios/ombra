@@ -17,12 +17,19 @@ import {
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import { imageIn, nearestSlide, restsOnSlide } from "./geometry";
-import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "./media-status";
+import { imageIn, nearestSlide, restsOnSlide } from "@ombra/core/geometry";
+import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "@ombra/core/media-status";
+import { centredLeft, clampScrollLeft } from "@ombra/core/scroll-range";
+import {
+  centredPosition,
+  glideStart,
+  slideRuns,
+  slideSpan,
+  slidesMoved,
+} from "@ombra/core/slide-window";
+
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue, OmbraSlidesHandle } from "./ombra-root";
-import { centredLeft, clampScrollLeft } from "./scroll-range";
-import { centredPosition, glideStart, slideRuns, slideSpan, slidesMoved } from "./slide-window";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 

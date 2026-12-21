@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "registry"
+  - "registry/core"
 
 allowBuilds:
   esbuild: false

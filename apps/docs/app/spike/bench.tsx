@@ -2,8 +2,8 @@
 
 import { useReducer, useRef } from "react";
 
-import { measureIdleInterval, summarizeFrames } from "../../../../registry/ombra/frame-sampler";
-import type { FrameSample, MorphEngine, MorphKind } from "../../../../registry/ombra/types";
+import { measureIdleInterval, summarizeFrames } from "../../../../registry/core/src/frame-sampler";
+import type { FrameSample, MorphEngine, MorphKind } from "../../../../registry/core/src/types";
 
 const ENGINES: readonly MorphEngine[] = ["flip", "vt", "fade"];
 

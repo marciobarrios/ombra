@@ -1,5 +1,5 @@
 import type { Guide, GuideSection } from "./guides";
-import { registryItems } from "./install";
+import { documentedItems, registryItems } from "./install";
 import { DOCS_ORIGIN } from "./origin";
 
 /**
@@ -29,7 +29,8 @@ export const releases: readonly Release[] = [
     breaking: [
       "`ombra` no longer installs the recipes. If your project imports `OmbraGallery` or `OmbraAlbum`, add `ombra-gallery` or `ombra-album` when you take this release. The files keep their names and folder, and adding `ombra` again never deletes a recipe file you already have.",
     ],
-    items: registryItems().map((item) => ({
+    // `ombra-core` came later: this release shipped its files in `ombra` and `ombra-zoom`.
+    items: documentedItems().map((item) => ({
       item: item.name,
       files: "every file",
       change: "Gains the version line.",
@@ -114,7 +115,7 @@ export const upgrading: Guide = {
           items: [
             "`--diff` alone prints the first five files the item installs, its dependencies first, and says how many more there are. To see any other file, name it: `--diff ombra-viewer.tsx`.",
             "The [changelog](/docs/changelog) names the files each release changed, so run `--diff` on each of those. A file whose only change is its version line has nothing else waiting.",
-            "Use the item your project started from. An item's dependencies come with it, so `@ombra/ombra-gallery` also covers the files of `ombra`, `ombra-morph` and `ombra-zoom`.",
+            "Use the item your project started from. An item's dependencies come with it, so `@ombra/ombra-gallery` also covers the files of `ombra`, `ombra-core`, `ombra-morph` and `ombra-zoom`.",
           ],
         },
       ],

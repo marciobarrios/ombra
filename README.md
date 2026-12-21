@@ -19,17 +19,17 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 
 `pnpm dev` runs through [portless](https://portless.sh), which gives the dev server a stable HTTPS `.localhost` name instead of a port. The first run starts the proxy, which needs `sudo` once to bind port 443 and trust its local certificate; if a non-interactive run fails with "no TTY is available for sudo", start the proxy yourself with `pnpm exec portless proxy start --https`. In a git worktree the last segment of the branch name becomes a subdomain, for example `https://mar-123-fix-zoom.ombra.localhost`, so worktrees run side by side. A detached worktree has no branch name and would claim `ombra.localhost`, so set `PORTLESS_PREFIX` there. `pnpm exec portless list` shows the running URLs, and `PORTLESS=0 pnpm dev` skips the proxy and serves on a plain port (<http://localhost:3000>).
 
-| Script                              | What it does                                              |
-| ----------------------------------- | --------------------------------------------------------- |
-| `pnpm dev`                          | Next.js dev server for `apps/docs`                        |
-| `pnpm build`                        | Registry JSON, then the Next.js production build          |
-| `pnpm lint`                         | Oxlint, including the vendored anti-slop plugin           |
-| `pnpm format` / `pnpm format:check` | Oxfmt                                                     |
-| `pnpm typecheck`                    | `next typegen` and `tsc`                                  |
-| `pnpm test:e2e`                     | Playwright (Chromium, WebKit, and mobile device profiles) |
-| `pnpm budget`                       | Core gzip size, animation libraries, and the overrun test |
-| `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`                  |
-| `pnpm registry:validate`            | `shadcn registry validate` on `registry.json`             |
+| Script                              | What it does                                                   |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `pnpm dev`                          | Next.js dev server for `apps/docs`                             |
+| `pnpm build`                        | Registry JSON, then the Next.js production build               |
+| `pnpm lint`                         | Oxlint, including the vendored anti-slop plugin                |
+| `pnpm format` / `pnpm format:check` | Oxfmt                                                          |
+| `pnpm typecheck`                    | `next typegen` and `tsc`                                       |
+| `pnpm test:e2e`                     | Playwright (Chromium, WebKit, and mobile device profiles)      |
+| `pnpm budget`                       | Core gzip size, animation libraries, and the overrun test      |
+| `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`, core imports inlined |
+| `pnpm registry:validate`            | `shadcn registry validate` on `registry.json`                  |
 
 `pnpm test:e2e` expects a production build already, because Playwright starts `next start`. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
 
@@ -63,9 +63,10 @@ Each registry item has a docs page with a Copy prompt button for a coding agent 
 
 Each file belongs to exactly one item. An item that imports another item's files names it in `registryDependencies` by its URL, so `shadcn add` installs it too:
 
-- `ombra` — the parts and the pull internals. It depends on `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
+- `ombra` — the parts and the viewer. It depends on `ombra-core`, `ombra-morph` and `ombra-zoom`. Its `css` carries the pull styles, which the docs app keeps in `globals.css`.
+- `ombra-core` — the behaviour under the parts, with no framework import: gallery state, gesture arbitration, the pull and zoom controllers and their maths. It depends on `ombra-morph`. Nobody installs it by name, so it has no docs page.
 - `ombra-morph` — geometry, FLIP / View Transition helpers, and the frame sampler.
-- `ombra-zoom` — pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size, with the spring and reducer helpers the viewer shares.
+- `ombra-zoom` — `useZoom` over the core's zoom: pinch, double-tap, ctrl+wheel, and Safari trackpad-pinch zoom, up to the photo's natural size, and the reducer helper the viewer shares. It depends on `ombra-core`.
 - `ombra-gallery` and `ombra-album` — the recipes (`registry:block`), each depending on `ombra`. `ombra-gallery` also carries `gallery-layout.ts`, which only the gallery and its layouts use.
 - `ombra-bento` and `ombra-mosaic` — gallery layouts (`registry:block`), each depending on `ombra-gallery`.
 - `ombra-example-*` — one item per docs example. They share the demo photos through `ombra-example-photos`.
@@ -96,6 +97,7 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 
 - `apps/docs` — Next.js App Router docs shell and the `/spike` page
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
+- `registry/core` — `@ombra/core`, the behaviour with no framework import: state, gestures, morph, pull and zoom. Private for now; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/oxlint/anti-slop` — vendored [anti-slop](https://github.com/dmmulroy/anti-slop) plugin (see `UPSTREAM`)
 - `e2e` — Playwright tests
 

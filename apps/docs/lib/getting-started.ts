@@ -171,7 +171,7 @@ export const installation: Guide = {
         },
         {
           kind: "text",
-          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-morph` and `ombra-zoom` with it. Install one of those alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-core`, `ombra-morph` and `ombra-zoom` with it. `ombra-core` is the behaviour every part runs on, with no React in it, and you never add it yourself. Install `ombra-morph` or `ombra-zoom` alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },

@@ -221,6 +221,9 @@ importers:
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ombra/core':
+        specifier: workspace:*
+        version: link:../../registry/core
       '@ombra/registry':
         specifier: workspace:*
         version: link:../../registry
@@ -285,6 +288,9 @@ importers:
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ombra/core':
+        specifier: workspace:*
+        version: link:core
       cn:
         specifier: ^0.5.2
         version: 0.5.2
@@ -301,6 +307,8 @@ importers:
       '@types/react-dom':
         specifier: ^19
         version: 19.3.0(@types/react@19.3.0)
+
+  registry/core: {}
 
 packages:
 

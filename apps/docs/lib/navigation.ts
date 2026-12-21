@@ -12,7 +12,7 @@ import {
   scenarioExamples,
 } from "./guides";
 import type { Guide } from "./guides";
-import { registryItems } from "./install";
+import { documentedItems } from "./install";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { changelog, upgrading } from "./upgrading";
@@ -90,7 +90,7 @@ const groups: readonly NavGroup[] = [
     title: "API reference",
     entries: [
       guideEntry(apiReference),
-      ...registryItems().map((item) => ({
+      ...documentedItems().map((item) => ({
         path: `/docs/${item.name}`,
         markdown: `/docs/${item.name}.md`,
         title: item.title,

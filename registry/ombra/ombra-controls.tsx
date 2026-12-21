@@ -14,10 +14,11 @@ import {
 } from "react";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
 
-import { activeIndex } from "./gallery-state";
+import { activeIndex } from "@ombra/core/gallery-state";
+import { centredLeft } from "@ombra/core/scroll-range";
+
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";
-import { centredLeft } from "./scroll-range";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 

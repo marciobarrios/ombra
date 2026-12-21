@@ -14,8 +14,11 @@ import {
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { flushSync } from "react-dom";
 
-import { attachChromeTap, chromeReducer } from "./chrome-tap";
-import { listenForCloseInput } from "./close-input";
+import { attachChromeTap, chromeReducer } from "@ombra/core/chrome-tap";
+import { listenForCloseInput } from "@ombra/core/close-input";
+import { startFrameSampler } from "@ombra/core/frame-sampler";
+import type { FrameSampler } from "@ombra/core/frame-sampler";
+import { isOpen } from "@ombra/core/gallery-state";
 import {
   boxContains,
   boxDistance,
@@ -34,21 +37,12 @@ import {
   screenBox,
   imageIn,
   uncropBox,
-} from "./geometry";
-import { startFrameSampler } from "./frame-sampler";
-import { viewerKey, viewerKeyAxis } from "./gesture-arbitration";
-import {
-  morphFallbackSnapshot,
-  reportMorphFallback,
-  serverMorphFallbackSnapshot,
-  sessionMorphEngine,
-  subscribeMorphFallback,
-} from "./morph-fallback";
-import type { FrameSampler } from "./frame-sampler";
-import { isOpen } from "./gallery-state";
-import { STAND_IN_ATTRIBUTE } from "./media-status";
+} from "@ombra/core/geometry";
+import { viewerKey, viewerKeyAxis } from "@ombra/core/gesture-arbitration";
+import { STAND_IN_ATTRIBUTE } from "@ombra/core/media-status";
 import {
   MORPH_EASING,
+  afterUpdate,
   continueAnimation,
   continueFlight,
   flightKeyframes,
@@ -70,22 +64,30 @@ import {
   watchLayoutShift,
   watchSettled,
   whenDecoded,
-} from "./morph";
-import type { Flight } from "./morph";
+} from "@ombra/core/morph";
+import type { Flight } from "@ombra/core/morph";
+import {
+  morphFallbackSnapshot,
+  reportMorphFallback,
+  serverMorphFallbackSnapshot,
+  sessionMorphEngine,
+  subscribeMorphFallback,
+} from "@ombra/core/morph-fallback";
+import { revealAnswer, revealStep, startRevealWait } from "@ombra/core/reveal-wait";
+import type { RevealResult } from "@ombra/core/reveal-wait";
+import { MORPH_SPRING, normalizeVelocity, springCurve } from "@ombra/core/spring";
+import { motionDuration } from "@ombra/core/types";
+import type { Box, FlipPose, FrameSample, MorphEngine, MorphKind } from "@ombra/core/types";
+import type { PinchOut, ZoomLimit } from "@ombra/core/zoom";
+
 import { navigateTo, stepFrom, viewerShortcut } from "./ombra-controls";
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraMediaSource } from "./ombra-root";
-import { revealAnswer, revealStep, startRevealWait } from "./reveal-wait";
-import type { RevealResult } from "./reveal-wait";
-import { MORPH_SPRING, normalizeVelocity, springCurve } from "./spring";
-import type { Box, FlipPose, FrameSample, MorphEngine, MorphKind } from "./types";
-import { motionDuration } from "./types";
 import { fitToVisualViewport, usePageZoomGuard } from "./use-page-zoom-guard";
 import { usePull } from "./use-pull";
 import { useReducedMotion } from "./use-reduced-motion";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 import { useZoom } from "./use-zoom";
-import type { PinchOut, ZoomLimit } from "./use-zoom";
 
 // The end of a close is a sliver of spring overshoot, moving too little to see. It
 // would keep the page locked and read a swipe as a reversal, so a close ends here.
@@ -1913,21 +1915,25 @@ export function useOmbraViewer() {
     document.documentElement.style.setProperty("--ombra-vt-pointer-events", "none");
     nameSharedElement(thumb);
 
-    const transition = runViewTransition(() => {
+    const showViewer = () => {
       unnameSharedElement(thumb);
       flushSync(() => {
         send({ type: "open-requested", itemId, restart: false });
       });
+    };
 
-      const hero = heroAt(nextIndex);
-
-      nameSharedElement(hero);
-
+    const flyToHero = () => {
+      nameSharedElement(heroAt(nextIndex));
       placeTrack(itemId);
       watchTrackForSwipe(() => {
         handOffViewTransition(nextIndex, token);
       });
-    }, viewTransitionSkipped);
+    };
+
+    const transition = runViewTransition(
+      () => afterUpdate(showViewer, flyToHero),
+      viewTransitionSkipped,
+    );
 
     vtRef.current = transition;
 
@@ -2015,16 +2021,24 @@ export function useOmbraViewer() {
 
     nameSharedElement(hero);
 
-    const transition = runViewTransition(() => {
+    const hideViewer = () => {
       unnameSharedElement(hero);
 
       // The root unmounts the dialog in this same synchronous commit.
       flushSync(() => {
         send({ type: "closed" });
       });
+    };
+
+    const flyToThumb = () => {
       revealElement(thumb.parentElement instanceof HTMLElement ? thumb.parentElement : thumb);
       nameSharedElement(thumb);
-    }, viewTransitionSkipped);
+    };
+
+    const transition = runViewTransition(
+      () => afterUpdate(hideViewer, flyToThumb),
+      viewTransitionSkipped,
+    );
 
     vtRef.current = transition;
     armCloseInput(

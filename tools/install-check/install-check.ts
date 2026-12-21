@@ -47,6 +47,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { buildRegistry } from "../registry/build.ts";
 import { fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
@@ -329,7 +330,8 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
       }
     }
 
-    if (item.type !== "registry:example") {
+    // The core only installs with other items, so it has no docs example.
+    if (item.type !== "registry:example" && item.name !== "ombra-core") {
       const usage = path.join(dir, "src/usage");
       mkdirSync(usage);
       cpSync(path.join(examples, `${item.name}.tsx`), path.join(usage, `${item.name}.tsx`));
@@ -502,7 +504,7 @@ if (options.item !== undefined && !registry.items.some((item) => item.name === o
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
-await run(shadcn, ["build", "registry.json", "-o", path.join(out, "r")], root);
+buildRegistry(path.join(out, "r"));
 
 let origin = "";
 

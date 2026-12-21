@@ -1,7 +1,7 @@
 // The spike's frame-time readout. The registry gallery only reports samples through
 // `onFrameSample`; tallying them is a docs concern.
 
-import type { FrameSample, MorphKind } from "../../../../registry/ombra/types";
+import type { FrameSample, MorphKind } from "../../../../registry/core/src/types";
 
 /** The last sample of one morph kind, and how many runs since the last reset had no dropped frame. */
 export type FrameTally = { last: FrameSample; runs: number; clean: number; mid: number };

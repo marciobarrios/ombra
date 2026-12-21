@@ -6,7 +6,7 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import { OmbraBento } from "../../../../registry/ombra/ombra-bento";
 import { OmbraGallery } from "../../../../registry/ombra/ombra-gallery";
 import { OmbraDiagnostics } from "../../../../registry/ombra/ombra-viewer";
-import type { MorphEngine } from "../../../../registry/ombra/types";
+import type { MorphEngine } from "../../../../registry/core/src/types";
 import { useReducedMotion } from "../../../../registry/ombra/use-reduced-motion";
 
 import { Bench } from "./bench";

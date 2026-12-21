@@ -6,17 +6,21 @@ import { assertWithinBudget, isBannedSpecifier, measureCore } from "./core-size.
 import {
   ANIMATED_PROPERTY_NAMES,
   CHROMIUM_FRAME_CEILING_MS,
+  CORE_ALONE_GZIP_MEASURED_BYTES,
   CORE_GZIP_LIMIT_BYTES,
   CORE_GZIP_MEASURED_BYTES,
   CORE_GZIP_TOTAL_MEASURED_BYTES,
   INP_LIMIT_MS,
   IPHONE_FRAME_LIMIT_MS,
+  REACT_LAYER_GZIP_MEASURED_BYTES,
 } from "./limits.ts";
 
 const within: Parameters<typeof assertWithinBudget>[0] = {
   gzipBytes: 1,
   minifiedBytes: 1,
   totalGzipBytes: 1,
+  coreGzipBytes: 1,
+  reactGzipBytes: 1,
   eagerLazyFiles: [],
   limitBytes: CORE_GZIP_LIMIT_BYTES,
   banned: [],
@@ -62,6 +66,8 @@ test("the gallery and album bundle stays inside the gzip budget and loads zoom a
   );
   assert.equal(measurement.gzipBytes, CORE_GZIP_MEASURED_BYTES);
   assert.equal(measurement.totalGzipBytes, CORE_GZIP_TOTAL_MEASURED_BYTES);
+  assert.equal(measurement.coreGzipBytes, CORE_ALONE_GZIP_MEASURED_BYTES);
+  assert.equal(measurement.reactGzipBytes, REACT_LAYER_GZIP_MEASURED_BYTES);
   assert.deepEqual(measurement.eagerLazyFiles, []);
   assertWithinBudget(measurement);
 });
@@ -80,6 +86,8 @@ test("the docs quote the enforced ceilings", () => {
     `${CORE_GZIP_LIMIT_BYTES / 1024} KB`,
     `${CORE_GZIP_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
     `${CORE_GZIP_TOTAL_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
+    `${CORE_ALONE_GZIP_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
+    `${REACT_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
     `${IPHONE_FRAME_LIMIT_MS} ms`,
     `${CHROMIUM_FRAME_CEILING_MS} ms`,
     `${INP_LIMIT_MS} ms`,

@@ -64,7 +64,7 @@ pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
   Note the recorder's frame rate when smoothness is the point.
 - Visual change: before/after screenshots in light **and** dark mode
   (the site follows `prefers-color-scheme`), desktop and mobile.
-- State or flow change (`registry/ombra/gallery-state.ts` reducer, open/close
+- State or flow change (`registry/core/src/gallery-state.ts` reducer, open/close
   lifecycle, engine hand-offs): Mermaid `stateDiagram-v2` of the events and
   transitions, before and after.
 

@@ -14,7 +14,7 @@ import {
 } from "../../../../../registry/ombra/ombra-root";
 import { OmbraMedia, OmbraSlide, OmbraSlides } from "../../../../../registry/ombra/ombra-slides";
 import { OmbraTrigger } from "../../../../../registry/ombra/ombra-trigger";
-import type { OmbraGalleryItem } from "../../../../../registry/ombra/types";
+import type { OmbraGalleryItem } from "../../../../../registry/core/src/types";
 
 import { photos } from "../photos";
 

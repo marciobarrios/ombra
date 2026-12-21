@@ -32,7 +32,8 @@
  * A close that waits for a virtualized list to bring its trigger back (MAR-465) added 785 up front.
  * A gallery per payload in one root, with triggers that read only the root's actions (MAR-466),
  * added 486 up front, past the 33 KB ceiling, which moved to 34 KB. Keeping the photo on screen in
- * place while the collection changes around it (MAR-582) added 327.
+ * place while the collection changes around it (MAR-582) added 327. Moving the behaviour into
+ * `@ombra/core`, where the zoom and the pull share one loader (MAR-297), saved 90 up front.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -40,10 +41,19 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_179;
+export const CORE_GZIP_MEASURED_BYTES = 34_089;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_753;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_604;
+
+/** Current gzip size of the framework-free core alone, with no tree shaking. */
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 18_771;
+
+/**
+ * Current gzip size of the React layer alone. The core and the layer each compress on their own
+ * here, so the two add up to more than the total.
+ */
+export const REACT_LAYER_GZIP_MEASURED_BYTES = 25_088;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

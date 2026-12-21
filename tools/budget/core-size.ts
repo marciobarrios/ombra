@@ -10,6 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 
 const registryDir = path.join(root, "registry/ombra");
 
+const coreDir = path.join(root, "registry/core/src");
+
 /**
  * The two recipes are the public entry of the `ombra` item. Bundling them pulls in the
  * viewer, the morph, pull, and zoom. Packages stay external, so React, Base UI, and `cn`
@@ -26,6 +28,13 @@ export type CoreMeasurement = {
   minifiedBytes: number;
   /** Gzip of every chunk, the ones loaded on first use included. */
   totalGzipBytes: number;
+  /**
+   * Gzip of the framework-free core alone: every export of every module the recipes load, the
+   * ones loaded on first use included. What another framework's layer would start from.
+   */
+  coreGzipBytes: number;
+  /** Gzip of the React layer alone: the same recipes with `@ombra/core` left external. */
+  reactGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
   eagerLazyFiles: readonly string[];
   limitBytes: number;
@@ -66,13 +75,14 @@ function specifiersIn(source: string): string[] {
 
 function bannedInRegistry(): string[] {
   const banned: string[] = [];
-  const files = readdirSync(registryDir);
 
-  for (const file of files) {
-    if (!file.endsWith(".ts") && !file.endsWith(".tsx")) continue;
+  for (const directory of [registryDir, coreDir]) {
+    for (const file of readdirSync(directory)) {
+      if (!file.endsWith(".ts") && !file.endsWith(".tsx")) continue;
 
-    for (const specifier of specifiersIn(readFileSync(path.join(registryDir, file), "utf8"))) {
-      if (isBannedSpecifier(specifier)) banned.push(specifier);
+      for (const specifier of specifiersIn(readFileSync(path.join(directory, file), "utf8"))) {
+        if (isBannedSpecifier(specifier)) banned.push(specifier);
+      }
     }
   }
 
@@ -102,10 +112,11 @@ function dependencySpecifiers(source: string): string[] {
   return found;
 }
 
-export async function measureCore(): Promise<CoreMeasurement> {
-  const result = await build({
+/** Bundles an entry the way the budget counts it. The core is bundled in, or left external. */
+function bundle(contents: string, core: "bundled" | "external") {
+  return build({
     stdin: {
-      contents: ENTRY,
+      contents,
       resolveDir: registryDir,
       sourcefile: "core-entry.ts",
       loader: "ts",
@@ -118,14 +129,27 @@ export async function measureCore(): Promise<CoreMeasurement> {
     platform: "browser",
     target: "es2022",
     packages: "external",
+    alias: core === "bundled" ? { "@ombra/core": coreDir } : {},
     write: false,
     jsx: "automatic",
     legalComments: "none",
     metafile: true,
     absWorkingDir: root,
   });
+}
+
+/** Gzip of every chunk of a bundle, compressed as one file. */
+function gzipOf(outputs: readonly { contents: Uint8Array }[]): number {
+  return gzipSync(Buffer.concat(outputs.map((file) => file.contents)), { level: 9 }).length;
+}
+
+export async function measureCore(): Promise<CoreMeasurement> {
+  const result = await bundle(ENTRY, "bundled");
 
   const { metafile } = result;
+
+  if (!metafile) throw new Error("esbuild wrote no metafile");
+
   const outputs = Object.entries(metafile.outputs);
   const entry = outputs.find(([, output]) => output.entryPoint !== undefined);
 
@@ -159,6 +183,19 @@ export async function measureCore(): Promise<CoreMeasurement> {
     throw new Error("The core bundle did not include the viewer, so the size would under-count.");
   }
 
+  const coreModules = [
+    ...new Set(everything.filter((file) => path.resolve(root, file).startsWith(coreDir))),
+  ].sort();
+
+  const core = await bundle(
+    coreModules
+      .map((file) => `export * from ${JSON.stringify(path.resolve(root, file))};`)
+      .join("\n"),
+    "bundled",
+  );
+
+  const react = await bundle(ENTRY, "external");
+
   const eagerLazyFiles = inputsOf(upFront)
     .map((file) => path.basename(file))
     .filter((file) => LAZY_FILES.some((lazy) => lazy === file));
@@ -191,6 +228,8 @@ export async function measureCore(): Promise<CoreMeasurement> {
     gzipBytes: gzipSync(upFrontCode, { level: 9 }).length,
     minifiedBytes: upFrontCode.length,
     totalGzipBytes: gzipSync(allCode, { level: 9 }).length,
+    coreGzipBytes: gzipOf(core.outputFiles ?? []),
+    reactGzipBytes: gzipOf(react.outputFiles ?? []),
     eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
     banned: [...new Set(banned)],
@@ -227,6 +266,8 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  minified  ${formatBytes(measurement.minifiedBytes)} bytes up front`,
     `  gzip      ${formatBytes(measurement.gzipBytes)} bytes up front (level 9)`,
     `  total     ${formatBytes(measurement.totalGzipBytes)} bytes gzip with ${LAZY_FILES.join(" and ")}, loaded on first use`,
+    `  core      ${formatBytes(measurement.coreGzipBytes)} bytes gzip, @ombra/core alone`,
+    `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,
     `  status    ${status}`,

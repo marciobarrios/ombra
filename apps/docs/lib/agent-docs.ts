@@ -1,5 +1,5 @@
 import { exampleSource } from "./guides";
-import { installCommand, registryItems } from "./install";
+import { documentedItems, installCommand } from "./install";
 import type { ItemName, RegistryItem } from "./install";
 import {
   albumPhotoFields,
@@ -163,7 +163,7 @@ let cached: readonly ItemDoc[] | undefined;
 export function listItemDocs(): readonly ItemDoc[] {
   if (cached) return cached;
 
-  cached = registryItems().map((item) => itemDoc(item));
+  cached = documentedItems().map((item) => itemDoc(item));
 
   return cached;
 }

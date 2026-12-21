@@ -28,8 +28,10 @@ const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) a
   }[];
 };
 
-/** The lightbox and its helpers, each with an API page. The docs examples install from theirs. */
-const items = registry.items.filter((item) => item.type !== "registry:example");
+/** The lightbox and its helpers, each with an API page. The core has none: it installs with them. The docs examples install from theirs. */
+const items = registry.items.filter(
+  (item) => item.type !== "registry:example" && item.name !== "ombra-core",
+);
 
 const goals = {
   ombra: "Compose an Ombra lightbox from its parts in my React app.",
