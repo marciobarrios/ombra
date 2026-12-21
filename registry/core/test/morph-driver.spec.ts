@@ -124,11 +124,13 @@ test.describe("morph driver", () => {
 
   test("a transition queued before a Strict Mode remount still opens the gallery", () => {
     const commits: GalleryAction[] = [];
-    const { driver, updates } = setUp((action) => void commits.push(action));
+    const { driver, updates, trigger } = setUp((action) => void commits.push(action));
 
     driver.open("a", { reason: "trigger" });
     driver.destroy();
+    expect(trigger.named()).toBe(false);
     driver.run("closed");
+    expect(trigger.named()).toBe(true);
     void updates[0]?.();
 
     expect(commits).toEqual([{ type: "open-requested", itemId: "a", restart: false }]);

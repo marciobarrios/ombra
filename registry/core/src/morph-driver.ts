@@ -155,7 +155,10 @@ export type MorphDriver = {
   watchInput: () => () => void;
   /** The current photo's trigger, or the nearest one still on the page if it is gone. */
   focusTarget: () => HTMLElement | null;
-  /** Stops every morph, one the browser has not started yet included. The driver can still run again, as after a remount. */
+  /**
+   * Stops every morph. An opening view transition that the browser has not updated yet is dropped
+   * then, unless `run` comes first, as in a Strict Mode remount. The driver can still run again.
+   */
   destroy: () => void;
 };
 
@@ -206,8 +209,8 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
   let viewTransition: ViewTransition | null = null;
   // A View Transition close stays "open" until its update callback runs.
   let vtClosing = false;
-  // A View Transition open whose update callback has not run yet.
-  let vtQueued = false;
+  // The thumbnail of a View Transition open whose update callback has not run yet.
+  let vtQueued: HTMLElement | null = null;
   let mounted = true;
   // Only one element may carry the shared name, or the browser skips the transition.
   let shared: HTMLElement | null = null;
@@ -225,8 +228,15 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     shared = element;
   }
 
+  function holdPage(thumb: HTMLElement) {
+    // The pseudo-elements would otherwise swallow a swipe aimed at the track. iOS Safari
+    // still blocks it until the transition ends, which is accepted because VT is optional.
+    document.documentElement.style.setProperty("--ombra-vt-pointer-events", "none");
+    share(thumb);
+  }
+
   function endViewTransition() {
-    vtQueued = false;
+    vtQueued = null;
     share(null);
     skipViewTransition(viewTransition);
     viewTransition = null;
@@ -239,13 +249,14 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     vtClosing = false;
     endViewTransition();
     sampler.stop();
-    document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
     stopTrackWatch();
     cancelHeroMorph();
     stopCloseInput();
   }
 
   function run(phase: Phase): (() => void) | undefined {
+    if (!mounted && vtQueued) holdPage(vtQueued);
+
     mounted = true;
 
     if (phase === "closed") returnFocusOnce();
@@ -1106,12 +1117,9 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     sampler.begin("open", running);
     document.documentElement.style.setProperty("--ombra-vt-duration", `${timing.duration}ms`);
     document.documentElement.style.setProperty("--ombra-vt-easing", timing.easing);
-    // The pseudo-elements would otherwise swallow a swipe aimed at the track. iOS Safari
-    // still blocks it until the transition ends, which is accepted because VT is optional.
-    document.documentElement.style.setProperty("--ombra-vt-pointer-events", "none");
-    share(thumb);
+    holdPage(thumb);
 
-    vtQueued = true;
+    vtQueued = thumb;
 
     // The browser runs these later, even for a transition that was skipped. By then a close or
     // another open can have moved the turn on, or the viewer can have unmounted.
@@ -1124,7 +1132,7 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
         return;
       }
 
-      vtQueued = false;
+      vtQueued = null;
       share(null);
 
       return commit({ type: "open-requested", itemId, restart: false });
@@ -1361,6 +1369,9 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     focusTarget,
     destroy() {
       mounted = false;
+      // Another gallery can open in the same commit, so the page is free at once.
+      share(null);
+      document.documentElement.style.removeProperty("--ombra-vt-pointer-events");
 
       // React's Strict Mode unmounts and remounts in one go, and the open that the first mount
       // asked for has to survive it. Its update callback tears down if nothing remounted.
