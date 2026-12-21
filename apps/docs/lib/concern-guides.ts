@@ -1,7 +1,8 @@
 import type { Guide } from "./guides";
 
 /**
- * Guides for one concern each: state and lifecycle, images, and troubleshooting. Each page
+ * Guides for one concern each: state and lifecycle, images, large galleries, and
+ * troubleshooting. Each page
  * documents only shipped behaviour; what waits on a feature links to its issue.
  */
 
@@ -207,7 +208,7 @@ export const images: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Every slide mounts when the viewer opens, so the browser starts loading each slide's image then. The morph covers the wait:",
+          text: "The active slide and the three on each side of it mount as the viewer opens, and the browser starts loading their images then. `mountReach` on `OmbraSlides` changes how many. The morph covers the wait:",
         },
         {
           kind: "list",
@@ -219,7 +220,7 @@ export const images: Guide = {
         },
         {
           kind: "text",
-          text: "Rendering only the slides near the active one, for galleries of hundreds of photos, is planned in [MAR-57](https://linear.app/marciobarrios/issue/MAR-57).",
+          text: "Slides further away are not rendered until the viewer nears them. [Large galleries](/docs/large-galleries) covers thousands of photos.",
         },
       ],
     },
@@ -250,6 +251,118 @@ export const images: Guide = {
         {
           kind: "text",
           text: "A slide can hold a video over a poster image with `OmbraVideo`. The poster is what the morph flies. The [video](/docs/examples/video) example mixes photos and videos in one gallery.",
+        },
+      ],
+    },
+  ],
+};
+
+export const largeGalleries: Guide = {
+  slug: "large-galleries",
+  title: "Large galleries",
+  description:
+    "How the viewer holds thousands of photos, how many fit in one track, and when to leave the thumbnail strip out.",
+  sections: [
+    {
+      id: "slides",
+      title: "Render slides from IDs",
+      blocks: [
+        {
+          kind: "text",
+          text: "The track renders only the slides near the active one, and holds the rest of its length with spacers. A gallery of 5,000 photos opens with five slide elements. For thousands of photos:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**Pass `OmbraSlides` a function,** `(index, itemId) => <OmbraSlide>`. The track calls it only for the slides near view, so the collection is never mapped to elements. The [endless feed](/docs/examples/endless-feed) example does this.",
+            "**Virtualize the grid on the page.** The viewer does not limit how many triggers you render. The [virtualized feed](/docs/examples/virtualized-feed) example shows how.",
+            "**Compose the parts.** `OmbraGallery` renders a trigger for every photo, and `OmbraAlbum` keeps every slide mounted, so both suit smaller collections.",
+            "**Jump by changing the active item,** with `activeId` or a control of the viewer. Far slides have no element to snap to, so a long `scrollTo` of your own on the track returns to the slides near the active one.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "limits",
+      title: "How many photos fit",
+      blocks: [
+        {
+          kind: "text",
+          text: "Up to 5,000 photos fit in one track on every screen up to 3,840 px wide, in every browser measured. The limit is the width of the track, because browsers stop scrolling at a fixed number of CSS pixels:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**WebKit** (27.2): 16.7 million px.",
+            "**Firefox** (157): 17.9 million px.",
+            "**Chromium** (156): 33.5 million px.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Each photo takes 86% of the track's width plus the gap, so a wider viewer fits fewer. Divide 16.7 million by that to get your limit. With the default gap of 16 px:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**390 px wide,** a phone: about 47,000 photos.",
+            "**1,440 px wide,** a laptop: about 13,000 photos.",
+            "**2,560 px wide:** about 7,500 photos.",
+            "**3,840 px wide:** about 5,000 photos.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Past the limit the viewer still opens, but the last photos cannot be reached: with 15,000 photos in a 1,440 px viewer, End stops at photo 13,375 in WebKit. For a longer collection, give `OmbraRoot` a part of it at a time and change `itemIds` as the viewer moves. Photos added or removed around the one on screen do not move it.",
+        },
+        {
+          kind: "text",
+          text: "Measured in December 2026 with Playwright's desktop builds of the three engines. Its WebKit is not Safari itself, so leave some room below the limit.",
+        },
+      ],
+    },
+    {
+      id: "widths-and-gap",
+      title: "Slide width and gap",
+      blocks: [
+        {
+          kind: "text",
+          text: "A spacer's length is counted from one slide's width and the track's gap, so every slide has to take the same space:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**Keep every slide at its default width,** 86% of the track. With mixed widths the track changes length as it moves. With narrower slides, at any gallery size, the first and last photos cannot reach the centre: at 40%, End stops one photo early. To show a photo smaller, size the content inside the slide.",
+            "**Space slides with `gap` on `OmbraSlides`,** such as `gap-16`, in any unit but a percentage. The track reads a percentage as pixels, and does not count margins on the slides, so the spacers come out short.",
+            "**Keep the gap at 1rem or more.** Below that the first and last photos rest off centre by the difference: 16 px with `gap-0`.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "thumbnail-strip",
+      title: "Thumbnail strip",
+      blocks: [
+        {
+          kind: "text",
+          text: "Leave `OmbraThumbnails` out of galleries of more than about 1,000 photos, or pass `thumbnails={false}` to `OmbraGallery`. The strip loads only the thumbnail images near its view, but keeps a button for every photo, and each button renders again on every change of photo.",
+        },
+        {
+          kind: "text",
+          text: "Time to move one photo, in Chromium slowed down 6 times to stand in for a slow phone:",
+        },
+        {
+          kind: "list",
+          items: [
+            "**No strip,** 5,000 photos: 28 ms.",
+            "**Strip of 500:** 47 ms.",
+            "**Strip of 1,000:** 72 ms.",
+            "**Strip of 5,000:** 233 ms, and the viewer takes about five times as long to open.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "`OmbraCounter` still shows where the viewer is in a long collection, and a strip that long is hard to aim at.",
         },
       ],
     },

@@ -282,7 +282,8 @@ receives the part's state.
   supports scroll timelines, and never under reduced motion). It carries
   `data-overflowing` and renders inside a positioned `ombra-thumbnails-frame` that
   holds the cues. `OmbraThumbnail` is a button linked to its slide by `itemId`; it
-  carries `data-active` and `aria-current` while its item is active.
+  carries `data-active` and `aria-current` while its item is active. The strip keeps
+  a button per item, so leave it out past about 1,000 photos (MAR-583).
 - **Keyboard.** The viewer's arrows, Home and End move between items; `+`, `-` and
   `0` zoom. While the active photo is zoomed, the four arrows pan it instead, and
   `0` brings back navigation (MAR-225). Escape closes. A key is left alone when a handler already called
