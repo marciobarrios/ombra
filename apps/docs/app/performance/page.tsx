@@ -168,12 +168,17 @@ export default function PerformancePage() {
         loop records every frame delta.
         <code className="font-mono"> PerformanceObserver</code> records{" "}
         <code className="font-mono">long-animation-frame</code> entries and event timings. The
-        longest frame in each gesture has to be at or below 50 ms, and every event-timing duration
-        in those windows at or below 200 ms. Pinch is dispatched as touch pointers, so it has no
-        trusted interaction id; open, navigation, pan, pull, and close do. Fifty milliseconds is the
-        automated bar because that is where Chromium starts a long animation frame, and because the
-        runner is not an iPhone. A frame that used to be 16 ms and becomes a long task fails this
-        check.
+        longest frame in each gesture after the first open has to be at or below 50 ms, and every
+        event-timing duration in those windows at or below 200 ms. Pinch is dispatched as touch
+        pointers, so it has no trusted interaction id; open, navigation, pan, pull, and close do.
+        Fifty milliseconds is the automated bar because that is where Chromium starts a long
+        animation frame, and because the runner is not an iPhone. A frame that used to be 16 ms and
+        becomes a long task fails this check.
+      </p>
+      <p className="mt-4 leading-7 text-foreground/80">
+        The page&apos;s first open is judged on CPU time instead: no main-thread task from the click
+        on may use more than 50 ms of it, read from a Chromium trace. A runner short of cores drops
+        frames in that open whatever the viewer does, but it cannot raise the CPU time.
       </p>
 
       <h2 className="font-display mt-14 text-3xl">Reading frame time on an iPhone</h2>

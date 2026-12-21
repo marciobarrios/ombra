@@ -15,6 +15,17 @@ type FrameSample = { t: number; dt: number };
 
 type TimedDuration = { t: number; duration: number; name?: string };
 
+/** A Chromium trace event. `ts` is in microseconds, `tdur` is the CPU time its thread used. */
+type TraceEvent = {
+  name: string;
+  pid: number;
+  tid: number;
+  ts: number;
+  dur?: number;
+  tdur?: number;
+  args?: { data?: { type?: string } };
+};
+
 type FrameWindow = { longest: number; count: number };
 
 declare global {
@@ -183,10 +194,12 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
 
   // The page's first open runs the viewer's code for the first time (MAR-599). It also
   // decodes the first photo, so the next open measures the morph alone.
-  await span("first open", async () => {
-    await open.click();
-    await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
-  });
+  const firstOpenTask = await longestClickTask(page, () =>
+    span("first open", async () => {
+      await open.click();
+      await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+    }),
+  );
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -299,12 +312,19 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
     const frames = framesInside(trace.samples, gesture.start, gesture.end);
 
     expect(frames.count, `${gesture.name} sampled frames`).toBeGreaterThan(2);
-    withinCeiling(frames.longest, `${gesture.name} longest frame`);
 
-    for (const longFrame of trace.longFrames) {
-      if (longFrame.t < gesture.start || longFrame.t > gesture.end) continue;
+    // A runner short of cores drops frames in the first open whatever the viewer does (MAR-707), so
+    // that one is held to the CPU time its longest task used, which waiting for a core cannot raise.
+    if (gesture.name === "first open") {
+      withinCeiling(firstOpenTask, `${gesture.name} main-thread task`);
+    } else {
+      withinCeiling(frames.longest, `${gesture.name} longest frame`);
 
-      withinCeiling(longFrame.duration, `${gesture.name} long-animation-frame`);
+      for (const longFrame of trace.longFrames) {
+        if (longFrame.t < gesture.start || longFrame.t > gesture.end) continue;
+
+        withinCeiling(longFrame.duration, `${gesture.name} long-animation-frame`);
+      }
     }
 
     let slowest = 0;
@@ -327,7 +347,52 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
     });
   }
 
+  notes.push({ type: "first open task", description: `${firstOpenTask.toFixed(1)} ms CPU` });
+
   for (const note of notes) testInfo.annotations.push(note);
+}
+
+/** The most CPU time, in ms, one main-thread task used from the action's click until it ended. */
+async function longestClickTask(page: Page, action: () => Promise<void>): Promise<number> {
+  const browser = page.context().browser();
+
+  if (!browser) throw new Error("The page had no browser to trace");
+
+  await browser.startTracing(page, { categories: ["toplevel", "devtools.timeline"] });
+
+  let trace: Buffer;
+
+  try {
+    await action();
+  } finally {
+    trace = await browser.stopTracing();
+  }
+
+  // SAFETY: Chromium writes its trace as JSON in this shape.
+  const { traceEvents } = JSON.parse(trace.toString()) as { traceEvents: TraceEvent[] };
+
+  const click = traceEvents.find(
+    (event) => event.name === "EventDispatch" && event.args?.data?.type === "click",
+  );
+
+  if (!click) throw new Error("The trace had no click");
+
+  let longest = 0;
+
+  for (const event of traceEvents) {
+    if (!event.name.endsWith("RunTask") || event.tdur === undefined) continue;
+
+    if (event.pid !== click.pid || event.tid !== click.tid) continue;
+
+    if (event.ts + (event.dur ?? 0) < click.ts) continue;
+
+    longest = Math.max(longest, event.tdur / 1000);
+  }
+
+  // With no task timed, the check would pass whatever the open cost.
+  if (longest === 0) throw new Error("The trace timed no main-thread task");
+
+  return longest;
 }
 
 function framesInside(samples: readonly FrameSample[], start: number, end: number): FrameWindow {
