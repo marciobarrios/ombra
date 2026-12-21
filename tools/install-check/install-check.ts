@@ -330,7 +330,8 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
       }
     }
 
-    if (item.type !== "registry:example") {
+    // The core only installs with other items, so it has no docs example.
+    if (item.type !== "registry:example" && item.name !== "ombra-core") {
       const usage = path.join(dir, "src/usage");
       mkdirSync(usage);
       cpSync(path.join(examples, `${item.name}.tsx`), path.join(usage, `${item.name}.tsx`));
