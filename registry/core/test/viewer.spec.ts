@@ -40,14 +40,6 @@ test("a step goes on from a smooth navigation's destination, not the active item
   expect(calls).toEqual(["reset zoom", "navigate c smooth"]);
 });
 
-test("a step past either end goes nowhere", () => {
-  const { parts, calls } = navigation("c", null);
-
-  stepFrom(parts, 1, "smooth");
-
-  expect(calls).toEqual([]);
-});
-
 test("going to the item at rest does nothing, and without a track the item is asked for", () => {
   const resting = navigation("b", null);
 

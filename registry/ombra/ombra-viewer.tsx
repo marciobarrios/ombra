@@ -275,8 +275,12 @@ export function useOmbraViewer() {
       "data-zoomed": zoomed ? "true" : "false",
       "data-pulling": pulling ? "true" : "false",
       finalFocus: () => driver.focusTarget() ?? true,
-      onKeyDown: (event: KeyboardEvent<HTMLDivElement>) =>
-        viewer.keydown(event.nativeEvent, event.currentTarget),
+      onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+        viewer.keydown(event.nativeEvent, event.currentTarget);
+
+        // So a React handler above the viewer sees the key as handled.
+        if (event.nativeEvent.defaultPrevented) event.preventDefault();
+      },
       className: cn(phase === "closing" && "pointer-events-none"),
     },
   };

@@ -101,7 +101,7 @@ function scrolls(element: Element, axis: "x" | "y"): boolean {
  * key. A navigation key, given the `scroller` axis it would scroll a panel on, also leaves a panel
  * of the consumer's alone, and Shift with it extends a selection.
  */
-export function viewerShortcut(
+function viewerShortcut(
   event: KeyboardEvent,
   host: Element,
   scroller: "x" | "y" | "xy" | null,
@@ -451,40 +451,41 @@ export function createViewer(options: ViewerOptions): Viewer {
           break;
       }
     },
+    // Each step records what it saw before it calls out: a host that renders synchronously from
+    // a callback calls in again, and must find the work done.
     rendered: (activeId) => {
       const { phase } = settings.current;
-
-      if (seenId !== undefined && seenId !== activeId) zoom.reset();
-
-      seenId = activeId;
-
       // When the active slide's zoom surface leaves or is replaced, a zoom on it would hold the
       // track and the pull with nothing left to zoom out.
       const surface = activeId === null ? null : parts.current.zoomFor(activeId);
+      const moved = seenId !== undefined && seenId !== activeId;
+      const replaced = seenSurface !== null && seenSurface !== surface;
+      const reopened = phase !== seenPhase && (phase === "opening" || phase === "closed");
 
-      if (seenSurface !== null && seenSurface !== surface) zoom.reset();
-
+      seenId = activeId;
       seenSurface = surface;
-
-      if (phase !== seenPhase && (phase === "opening" || phase === "closed")) {
-        sendChrome({ type: "chrome-reset" });
-      }
-
       seenPhase = phase;
+
+      if (moved || replaced) zoom.reset();
+
+      if (reopened) sendChrome({ type: "chrome-reset" });
     },
     bindGestures: () => {
       const track = trackLive.current;
       const zoomOn = settings.current.phase === "open";
 
       if (zoomBound?.track !== track || zoomBound.on !== zoomOn) {
-        unbindZoom?.();
+        const unbind = unbindZoom;
+        const bound = { track, on: zoomOn };
+
         unbindZoom = null;
-        zoomBound = { track, on: zoomOn };
+        zoomBound = bound;
+        unbind?.();
 
         const zoomNow = obtainZoom();
 
         if (!zoomOn) zoomNow.reset();
-        else if (track) unbindZoom = zoomNow.attach(track);
+        else if (track && zoomBound === bound) unbindZoom = zoomNow.attach(track);
       }
 
       pullController ??= createPull({
@@ -498,24 +499,40 @@ export function createViewer(options: ViewerOptions): Viewer {
       const on = pullOn();
 
       if (pullBound?.track !== track || pullBound.on !== on) {
-        unbindPull?.();
-        unbindPull = null;
-        pullBound = { track, on };
+        const unbind = unbindPull;
+        const bound = { track, on };
 
-        if (track) unbindPull = pullController.attach(track);
+        unbindPull = null;
+        pullBound = bound;
+        unbind?.();
+
+        // Unless a call from inside the unbind has bound it already.
+        if (track && pullBound === bound) unbindPull = pullController?.attach(track) ?? null;
       }
     },
     unbindGestures: () => {
-      unbindZoom?.();
-      unbindPull?.();
+      const unbound = [unbindZoom, unbindPull];
+      const zoomLeft = zoomController;
+      const pullLeft = pullController;
+
       unbindZoom = null;
       unbindPull = null;
       zoomBound = null;
       pullBound = null;
-      zoomController?.destroy();
-      pullController?.destroy();
       zoomController = null;
       pullController = null;
+
+      for (const unbind of unbound) unbind?.();
+
+      // A zoom dropped mid-zoom would otherwise hold the track and keep the pull off.
+      zoomLeft?.reset();
+      zoomLeft?.destroy();
+      pullLeft?.destroy();
+
+      if (zoomed) {
+        zoomed = false;
+        onZoomChange(false);
+      }
     },
   };
 }
