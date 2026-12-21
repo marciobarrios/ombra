@@ -269,7 +269,7 @@ export const largeGalleries: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "The track renders only the slides near the active one, and holds the rest of its length with spacers. A gallery of 5,000 photos opens with five slide elements. For thousands of photos:",
+          text: "The track renders only the slides near the active one, and holds the rest of its length with spacers. A gallery of 5,000 photos opens on its first photo with five slide elements. For thousands of photos:",
         },
         {
           kind: "list",
@@ -288,19 +288,19 @@ export const largeGalleries: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Up to 5,000 photos fit in one track on every screen up to 3,840 px wide, in every browser measured. The limit is the width of the track, because browsers stop scrolling at a fixed number of CSS pixels:",
+          text: "With the default slide width and gap, 5,000 photos fit in one track on every screen up to 3,840 px wide, in every browser measured. The limit is how far a browser can scroll the track, in CSS pixels:",
         },
         {
           kind: "list",
           items: [
-            "**WebKit** (27.2): 16.7 million px.",
-            "**Firefox** (157): 17.9 million px.",
-            "**Chromium** (156): 33.5 million px.",
+            "**WebKit** (27.2): 16.7 million px. It lays out a track up to 33.5 million px wide, but does not scroll past the first half.",
+            "**Firefox** (157): 17.9 million px, the widest track it lays out.",
+            "**Chromium** (156): 33.5 million px, the widest track it lays out.",
           ],
         },
         {
           kind: "text",
-          text: "Each photo takes 86% of the track's width plus the gap, so a wider viewer fits fewer. Divide 16.7 million by that to get your limit. With the default gap of 16 px:",
+          text: "Each photo takes 86% of the track's width plus the gap, so a wider viewer or a wider gap fits fewer. Divide 16.7 million by that to get your limit. With the default gap of 16 px:",
         },
         {
           kind: "list",
@@ -313,7 +313,7 @@ export const largeGalleries: Guide = {
         },
         {
           kind: "text",
-          text: "Past the limit the viewer still opens, but the last photos cannot be reached: with 15,000 photos in a 1,440 px viewer, End stops at photo 13,375 in WebKit. For a longer collection, give `OmbraRoot` a part of it at a time and change `itemIds` as the viewer moves. Photos added or removed around the one on screen do not move it.",
+          text: "Past the limit the viewer still opens, but the last photos cannot be reached: with 15,000 photos in a 1,440 px viewer, End stops at photo 13,375 in WebKit. In Firefox and Chromium the counter can also name a photo that is off screen. For a longer collection, give `OmbraRoot` a part of it at a time and change `itemIds` as the viewer moves. Photos added or removed around the one on screen do not move it.",
         },
         {
           kind: "text",
@@ -345,11 +345,11 @@ export const largeGalleries: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Leave `OmbraThumbnails` out of galleries of more than about 1,000 photos, or pass `thumbnails={false}` to `OmbraGallery`. The strip loads only the thumbnail images near its view, but keeps a button for every photo, and each button renders again on every change of photo.",
+          text: "Leave `OmbraThumbnails` out of galleries of more than about 1,000 photos, or pass `thumbnails={false}` to `OmbraGallery`. The strip keeps a button for every photo, and each button renders again on every change of photo. Give each `OmbraThumbnail` an `aria-label`, and no `aria-labelledby`, so the strip mounts only the images near its view and the active one. Without that, it mounts them all.",
         },
         {
           kind: "text",
-          text: "Time to move one photo, in Chromium slowed down 6 times to stand in for a slow phone:",
+          text: "Time from pressing next to the next frame, with reduced motion on, in Chromium slowed down 6 times to stand in for a slow phone:",
         },
         {
           kind: "list",
