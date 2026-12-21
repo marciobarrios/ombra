@@ -19,6 +19,11 @@ test.describe("spike navigation", () => {
       if (!isMobile) await page.setViewportSize({ width: 1520, height: 1648 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto(`/spike?engine=fade${dir === "rtl" ? "&dir=rtl" : ""}`);
+
+      // The bench mirrors the page in an effect after hydration. A click that lands meanwhile
+      // presses on one photo and releases on another, so nothing opens (MAR-608).
+      if (dir === "rtl") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
       await page
         .getByRole("button", { name: "Snowy peaks under the Milky Way", exact: true })
         .click();
