@@ -533,7 +533,7 @@ export function OmbraSlides({
       // On screen, a pull's scale shrinks the slides; `scrollLeft` counts them unscaled.
       const scale = laid > 0 ? rect.width / laid : 0;
       const from = node.scrollLeft;
-      const moving = touches > 0 || !settled || target !== null;
+      const moving = !settled || target !== null;
       // At rest, or at the end of a track that shrank, the browser moves `scrollLeft` itself to
       // keep a slide in view, so there only what shows on screen counts.
       const atEnd = Math.abs(from) + node.clientWidth >= node.scrollWidth - 1;
@@ -545,7 +545,7 @@ export function OmbraSlides({
 
       // A scroll snaps where it ends, which would undo the part of a swipe already made. Mid-swipe,
       // snapping waits until the finger lifts or the scroll rests.
-      if (moving) {
+      if (touches > 0 || moving) {
         node.style.setProperty("scroll-snap-type", "none");
         unsnapped = true;
       }
