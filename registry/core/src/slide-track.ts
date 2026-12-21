@@ -483,9 +483,12 @@ export function createSlideTrack(
     centred,
     scrollTo,
     navigate: (itemId, to) => {
+      const underway = pending ?? target;
+
       dropPending();
 
-      if (itemId === gallery.current.latestActiveId() && target === null) return;
+      // Mid-navigation the track can be off the active slide, so going back to it is a scroll.
+      if (itemId === gallery.current.latestActiveId() && underway === null) return;
 
       const asked = turn;
 
@@ -507,7 +510,12 @@ export function createSlideTrack(
           if (to !== "smooth") gallery.current.requestActive(itemId);
 
           // The answer to that request may itself have ended this navigation.
-          if (asked === turn) scrollTo(itemId, to, true);
+          if (asked !== turn) return;
+
+          // Already resting on the active slide: no scroll follows to end the navigation.
+          if (!scrollTo(itemId, to, true) && itemId === gallery.current.latestActiveId()) {
+            target = null;
+          }
         },
       );
     },

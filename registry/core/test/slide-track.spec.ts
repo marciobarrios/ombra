@@ -141,6 +141,31 @@ test.describe("slide track", () => {
     }
   });
 
+  test("going back to the active photo while slides mount returns to it, then rests", async () => {
+    // The track is on "a", or on a "b" its parent refused.
+    for (const from of [0, 100]) {
+      const shown: (() => void)[] = [];
+
+      const { controller, swipeTo, left } = setUp(({ type }) =>
+        type === "navigation-started" ? new Promise((done) => shown.push(done)) : undefined,
+      );
+
+      if (from > 0) swipeTo(from);
+
+      controller.navigate("c", "smooth");
+      controller.navigate("a", "smooth");
+
+      for (const show of shown) show();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(left()).toBe(0);
+
+      if (from > 0) swipeTo(0);
+
+      expect(controller.navigationTarget()).toBeNull();
+    }
+  });
+
   test("an earlier scroll that ends does not start a navigation still mounting its slides", () => {
     const { controller, swipeTo, left } = setUp(() => new Promise(() => {}));
 

@@ -43,13 +43,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_672;
+export const CORE_GZIP_MEASURED_BYTES = 34_687;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_183;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_195;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 26_478;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 26_492;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
