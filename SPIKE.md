@@ -74,7 +74,7 @@ Log the iOS version. Repeat with Low Power Mode on. The readout stays on screen.
 
 ### Mid-close input — MAR-60
 
-A running FLIP or VT close accepts input through window capture listeners (`registry/ombra/close-input.ts`), because the popup ignores pointers while closing and a view transition sends every hit to the root:
+A running FLIP or VT close accepts input through window capture listeners (`registry/core/src/close-input.ts`), because the popup ignores pointers while closing and a view transition sends every hit to the root:
 
 - **Upward pan anywhere:** 12 px up, more vertical than horizontal, reopens the same photo from its current pose. With `?spring=1`, the gesture's speed seeds the spring.
 - **Tap on the flying photo or its thumbnail:** reopens the same photo from its current pose.
@@ -102,7 +102,7 @@ The [5 November iOS Simulator session](SPIKE-IOS-SIMULATOR-2026-11-05.md) record
 
 The spring is a spike diagnostic, not the product easing: the default is the cubic `cubic-bezier(0.22, 1, 0.36, 1)` (see the engine decision above). Consumers turn it on only by opting in: the `spring` prop of `OmbraDiagnostics` for the viewer, or the `spring` parameter of `useZoom` for a standalone zoom. Both are documented as spike experiments.
 
-`?spring=1` samples a slightly under-damped spring (`registry/ombra/spring.ts`) into a CSS `linear()` easing. Open and close, the pull snap-back, and the zoom release (zoom buttons, double-tap, pinch past the limits) use it. View Transitions take the same easing on the shared pseudo-elements through `--ombra-vt-easing`. A browser without `linear()` gets a nearby `cubic-bezier`, distinct from `cubic-bezier(0.22, 1, 0.36, 1)`. Velocity is the release speed divided by the distance the animation travels, so a fast flick keeps its momentum. `?slow=1` still triples the settle time. Reduced motion stays on the fade.
+`?spring=1` samples a slightly under-damped spring (`registry/core/src/spring.ts`) into a CSS `linear()` easing. Open and close, the pull snap-back, and the zoom release (zoom buttons, double-tap, pinch past the limits) use it. View Transitions take the same easing on the shared pseudo-elements through `--ombra-vt-easing`. A browser without `linear()` gets a nearby `cubic-bezier`, distinct from `cubic-bezier(0.22, 1, 0.36, 1)`. Velocity is the release speed divided by the distance the animation travels, so a fast flick keeps its momentum. `?slow=1` still triples the settle time. Reduced motion stays on the fade.
 
 | Motion                     | Stiffness | Damping | ζ      | Settle   |
 | -------------------------- | --------- | ------- | ------ | -------- |

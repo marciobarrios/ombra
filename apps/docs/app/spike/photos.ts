@@ -1,4 +1,4 @@
-import type { OmbraGalleryItem } from "../../../../registry/ombra/types";
+import type { OmbraGalleryItem } from "../../../../registry/core/src/types";
 
 type PhotoSource = {
   id: string;

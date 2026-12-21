@@ -4,11 +4,17 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef } from "react";
 
-import { connectionHint, loadReach, videoPreload } from "./load-window";
+import { connectionHint, loadReach, videoPreload } from "@ombra/core/load-window";
+import {
+  initialVideoState,
+  retriesMuted,
+  videoPlayback,
+  videoReducer,
+} from "@ombra/core/video-playback";
+
 import { useOmbraRoot } from "./ombra-root";
 import { useSlideItem } from "./ombra-slides";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
-import { initialVideoState, retriesMuted, videoPlayback, videoReducer } from "./video-playback";
 
 export type OmbraVideoProps = Omit<useRender.ComponentProps<"video">, "autoPlay"> & {
   /**

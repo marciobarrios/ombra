@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
@@ -9,7 +8,12 @@ import { installation } from "../apps/docs/lib/getting-started.ts";
 import { exampleGuide } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 import { releases, versionLineExample } from "../apps/docs/lib/upgrading.ts";
-import { MORPH_EASING, MORPHING_ATTRIBUTE, VIEW_TRANSITION_NAME } from "../registry/ombra/morph.ts";
+import {
+  MORPH_EASING,
+  MORPHING_ATTRIBUTE,
+  VIEW_TRANSITION_NAME,
+} from "../registry/core/src/morph.ts";
+import { buildRegistry } from "../tools/registry/build.ts";
 import {
   lastLine,
   ombraVersion,
@@ -17,7 +21,7 @@ import {
   versionLine,
 } from "../tools/registry/version-line.ts";
 
-type RegistryFile = { path: string; type: string; target?: string };
+type RegistryFile = { path: string; type: string; target?: string; content?: string };
 
 type RegistryItem = {
   name: string;
@@ -53,6 +57,10 @@ const isExample = (item: RegistryItem) => item.type === "registry:example";
 /** Where an import lands in the repo: a relative path, or a registry file by its `@/` alias. */
 function importedPath(file: string, specifier: string): string | undefined {
   if (specifier.startsWith(".")) return join(dirname(file), specifier);
+
+  if (specifier.startsWith("@ombra/core/")) {
+    return `registry/core/src/${specifier.slice("@ombra/core/".length)}`;
+  }
 
   if (specifier.startsWith("@/components/ombra/examples/")) {
     return `apps/docs/examples/${specifier.slice("@/components/ombra/examples/".length)}`;
@@ -106,11 +114,49 @@ test.describe("registry items", () => {
 
           if (resolved === undefined) continue;
 
-          const found = [".ts", ".tsx"].some((ext) => shipped.has(resolved + ext));
+          // The `@/components/ombra/` folder holds the core's files too.
+          const inCore = resolved.replace(/^registry\/ombra\//, "registry/core/src/");
+
+          const found = [`${resolved}.ts`, `${resolved}.tsx`, `${inCore}.ts`].some((path) =>
+            shipped.has(path),
+          );
+
           expect(found, `${item.name}: ${file.path} imports ${specifier}`).toBe(true);
         }
       }
     }
+  });
+
+  // The core has no framework, so a Vue or Svelte layer can run on it (MAR-297). It ships whole:
+  // a module left out of the registry would be missing from a consumer's copy.
+  test("the core imports only itself, and every module ships", () => {
+    const shipped = new Set(registry.items.flatMap((item) => item.files.map((file) => file.path)));
+
+    for (const name of readdirSync(join(root, "registry/core/src"))) {
+      const path = `registry/core/src/${name}`;
+
+      expect(name).toMatch(/\.ts$/);
+      expect(shipped.has(path), path).toBe(true);
+
+      const source = readFileSync(join(root, path), "utf8");
+
+      const specifiers = source.matchAll(
+        /(?:^(?:import|export|\}).*\bfrom\s*|^import\s*|\b(?:import|require)\(\s*)["']([^"']+)["']/gm,
+      );
+
+      for (const [, specifier] of specifiers) {
+        expect(specifier, path).toMatch(/^\.\/[\w-]+$/);
+      }
+    }
+
+    // SAFETY: the core's package.json is ours, and dependencies map names to versions.
+    const manifest = JSON.parse(readFileSync(join(root, "registry/core/package.json"), "utf8")) as {
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+    };
+
+    expect(manifest.dependencies).toBeUndefined();
+    expect(manifest.peerDependencies).toBeUndefined();
   });
 
   // Two items shipping one file would make `shadcn add` of the second offer to overwrite the
@@ -245,13 +291,10 @@ test.describe("registry items", () => {
 
     for (const part of listApiParts()) {
       const item = registry.items.find((entry) => entry.name === part.item);
-      const path = `registry/ombra/${part.file}`;
+      const path = item?.files.find((file) => basename(file.path) === part.file)?.path;
 
-      expect(
-        item?.files.map((file) => file.path),
-        part.name,
-      ).toContain(path);
-      expect(readFileSync(join(root, path), "utf8"), part.name).toMatch(
+      expect(path, part.name).toBeDefined();
+      expect(readFileSync(join(root, path!), "utf8"), part.name).toMatch(
         new RegExp(`export function ${part.name}\\b`),
       );
 
@@ -285,10 +328,7 @@ test.describe("install docs", () => {
     const out = mkdtempSync(join(tmpdir(), "ombra-built-registry-"));
 
     try {
-      execFileSync(join(root, "node_modules/.bin/shadcn"), ["build", "registry.json", "-o", out], {
-        cwd: root,
-        stdio: "pipe",
-      });
+      buildRegistry(out);
 
       // `shadcn search @ombra` and `shadcn list @ombra` read the index next to the items.
       // SAFETY: `shadcn build` writes the index with the item schema's fields.
@@ -305,6 +345,12 @@ test.describe("install docs", () => {
       for (const { name } of registry.items) {
         // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.
         const built = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8")) as RegistryItem;
+
+        // `@ombra/core` is not on npm, so a consumer could not resolve it.
+        for (const file of built.files) {
+          expect(file.content, `${name}: ${file.path}`).toBeTruthy();
+          expect(file.content, `${name}: ${file.path}`).not.toContain('"@ombra/core/');
+        }
 
         // `@components/` lands under the project's components alias; the docs name that folder
         // `components`, as in a default project.

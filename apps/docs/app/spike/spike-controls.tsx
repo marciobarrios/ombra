@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 
-import type { FrameSample, MorphEngine, MorphKind } from "../../../../registry/ombra/types";
+import type { FrameSample, MorphEngine, MorphKind } from "../../../../registry/core/src/types";
 
 import type { FrameTally } from "./frame-readout";
 

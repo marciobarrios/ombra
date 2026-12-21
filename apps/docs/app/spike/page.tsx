@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { parseMorphEngine } from "../../../../registry/ombra/types";
+import { parseMorphEngine } from "../../../../registry/core/src/types";
 
 import { SpikeApp } from "./spike-app";
 

@@ -1,4 +1,4 @@
-import type { MorphEngine } from "../../../registry/ombra/types";
+import type { MorphEngine } from "../../../registry/core/src/types";
 import type { Guide } from "./guides";
 
 /**

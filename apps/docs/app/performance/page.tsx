@@ -68,10 +68,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,179 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 637 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,083 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 733 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        40,753 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        40,599 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -118,7 +118,15 @@ export default function PerformancePage() {
         to bring its trigger back added 785 up front. A gallery per payload in one root, with
         triggers that read only the root&apos;s actions, added 486 up front, past the 33 KB ceiling,
         which moved to 34 KB. Keeping the photo on screen in place while the collection changes
-        around it added 327.
+        around it added 327. Moving the behaviour into the framework-free{" "}
+        <code className="font-mono">@ombra/core</code>, where the zoom and the pull share one
+        loader, saved 96 up front and 154 in total.
+      </p>
+      <p className="mt-4 leading-7 text-foreground/80">
+        The budget also measures the two halves on their own. The framework-free core alone is
+        18,778 bytes gzipped, with every export of every module the recipes load. The React layer
+        alone is 25,054 bytes, with the core left external. Each half compresses separately there,
+        so they add up to more than the total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
@@ -130,9 +138,9 @@ export default function PerformancePage() {
         . The up-front size is the entry and every chunk it imports statically, gzipped as one file,
         the way an app serves them with its own code; the total adds the chunks behind{" "}
         <code className="font-mono">import()</code>. Gzip is zlib level 9. The script also scans
-        registry imports and <code className="font-mono">registry.json</code> dependencies for
-        Motion, GSAP, anime.js, Popmotion, and React Spring, and exits non-zero if it finds one, if{" "}
-        <code className="font-mono">zoom-engine.ts</code> or{" "}
+        registry and core imports and <code className="font-mono">registry.json</code> dependencies
+        for Motion, GSAP, anime.js, Popmotion, and React Spring, and exits non-zero if it finds one,
+        if <code className="font-mono">zoom-engine.ts</code> or{" "}
         <code className="font-mono">pull-engine.ts</code> lands in the up-front chunks, or if the
         gzipped up-front size is over 34 KB. The unit test feeds the same check a size one byte over
         the limit and expects that failure.

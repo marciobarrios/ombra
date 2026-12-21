@@ -7,8 +7,11 @@ import { cn } from "cn";
 import { createContext, useContext, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { connectionHint, loadOrder, loadReach } from "@ombra/core/load-window";
+import type { OmbraGalleryItem } from "@ombra/core/types";
+import { formatDuration } from "@ombra/core/video-playback";
+
 import { MASONRY_GRID, frameRatio, masonryClasses } from "./gallery-layout";
-import { connectionHint, loadOrder, loadReach } from "./load-window";
 import { OmbraCaption } from "./ombra-caption";
 import {
   OmbraCounter,
@@ -31,9 +34,7 @@ import { OmbraMedia, OmbraSlide, OmbraSlides } from "./ombra-slides";
 import { OmbraTrigger } from "./ombra-trigger";
 import type { OmbraTriggerProps } from "./ombra-trigger";
 import { OmbraVideo } from "./ombra-video";
-import { formatDuration } from "./video-playback";
 import { OmbraZoom, OmbraZoomIn, OmbraZoomOut, OmbraZoomReset } from "./ombra-zoom";
-import type { OmbraGalleryItem } from "./types";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 export type { OmbraGalleryItem };

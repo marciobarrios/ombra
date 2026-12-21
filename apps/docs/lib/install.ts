@@ -14,6 +14,11 @@ export function registryItems(): readonly RegistryItem[] {
   return registry.items.filter((item) => item.type !== "registry:example");
 }
 
+/** The items with a page of their own. The core only ever installs with another item. */
+export function documentedItems(): readonly RegistryItem[] {
+  return registryItems().filter((item) => item.name !== "ombra-core");
+}
+
 /** The item that installs the docs example at `/docs/examples/<example>`. */
 export function exampleItemName(example: string): string {
   return `ombra-example-${example}`;

@@ -13,6 +13,7 @@
       "dependencies": ["@base-ui/react", "cn"],
       "registryDependencies": [
         "utils",
+        "https://www.useombra.dev/r/ombra-core.json",
         "https://www.useombra.dev/r/ombra-morph.json",
         "https://www.useombra.dev/r/ombra-zoom.json"
       ],
@@ -144,11 +145,6 @@
           "target": "@components/ombra/ombra-history.tsx"
         },
         {
-          "path": "registry/ombra/history-entry.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/history-entry.ts"
-        },
-        {
           "path": "registry/ombra/ombra-caption.tsx",
           "type": "registry:component",
           "target": "@components/ombra/ombra-caption.tsx"
@@ -164,51 +160,6 @@
           "target": "@components/ombra/ombra-video.tsx"
         },
         {
-          "path": "registry/ombra/video-playback.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/video-playback.ts"
-        },
-        {
-          "path": "registry/ombra/close-input.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/close-input.ts"
-        },
-        {
-          "path": "registry/ombra/chrome-tap.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/chrome-tap.ts"
-        },
-        {
-          "path": "registry/ombra/morph-fallback.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/morph-fallback.ts"
-        },
-        {
-          "path": "registry/ombra/load-window.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/load-window.ts"
-        },
-        {
-          "path": "registry/ombra/reveal-wait.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/reveal-wait.ts"
-        },
-        {
-          "path": "registry/ombra/slide-window.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/slide-window.ts"
-        },
-        {
-          "path": "registry/ombra/media-status.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/media-status.ts"
-        },
-        {
-          "path": "registry/ombra/gallery-state.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/gallery-state.ts"
-        },
-        {
           "path": "registry/ombra/use-reduced-motion.ts",
           "type": "registry:hook",
           "target": "@components/ombra/use-reduced-motion.ts"
@@ -222,16 +173,6 @@
           "path": "registry/ombra/use-pull.ts",
           "type": "registry:hook",
           "target": "@components/ombra/use-pull.ts"
-        },
-        {
-          "path": "registry/ombra/pull-engine.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/pull-engine.ts"
-        },
-        {
-          "path": "registry/ombra/wheel-momentum.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/wheel-momentum.ts"
         }
       ]
     },
@@ -244,6 +185,7 @@
       "categories": ["lightbox", "gallery", "media"],
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
+        "https://www.useombra.dev/r/ombra-core.json",
         "https://www.useombra.dev/r/ombra-morph.json",
         "https://www.useombra.dev/r/ombra-zoom.json"
       ],
@@ -315,6 +257,132 @@
       ]
     },
     {
+      "name": "ombra-core",
+      "type": "registry:lib",
+      "title": "Ombra core",
+      "description": "The behaviour under the parts, with no framework import: gallery state, gestures, pull to dismiss, zoom, and the maths they share.",
+      "docs": "Installed with every lightbox item; you never need to add it yourself. It holds no component. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+      "categories": ["gesture", "lightbox"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra-morph.json"],
+      "files": [
+        {
+          "path": "registry/core/src/chrome-tap.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/chrome-tap.ts"
+        },
+        {
+          "path": "registry/core/src/close-input.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/close-input.ts"
+        },
+        {
+          "path": "registry/core/src/gallery-state.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/gallery-state.ts"
+        },
+        {
+          "path": "registry/core/src/gesture-arbitration.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/gesture-arbitration.ts"
+        },
+        {
+          "path": "registry/core/src/history-entry.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/history-entry.ts"
+        },
+        {
+          "path": "registry/core/src/lazy-module.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/lazy-module.ts"
+        },
+        {
+          "path": "registry/core/src/live.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/live.ts"
+        },
+        {
+          "path": "registry/core/src/load-window.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/load-window.ts"
+        },
+        {
+          "path": "registry/core/src/media-status.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/media-status.ts"
+        },
+        {
+          "path": "registry/core/src/morph-fallback.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/morph-fallback.ts"
+        },
+        {
+          "path": "registry/core/src/pan-glide.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/pan-glide.ts"
+        },
+        {
+          "path": "registry/core/src/pull-engine.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/pull-engine.ts"
+        },
+        {
+          "path": "registry/core/src/pull.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/pull.ts"
+        },
+        {
+          "path": "registry/core/src/reveal-wait.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/reveal-wait.ts"
+        },
+        {
+          "path": "registry/core/src/scroll-range.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/scroll-range.ts"
+        },
+        {
+          "path": "registry/core/src/slide-window.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/slide-window.ts"
+        },
+        {
+          "path": "registry/core/src/spring.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/spring.ts"
+        },
+        {
+          "path": "registry/core/src/tap.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/tap.ts"
+        },
+        {
+          "path": "registry/core/src/video-playback.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/video-playback.ts"
+        },
+        {
+          "path": "registry/core/src/wheel-momentum.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/wheel-momentum.ts"
+        },
+        {
+          "path": "registry/core/src/zoom-engine.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/zoom-engine.ts"
+        },
+        {
+          "path": "registry/core/src/zoom-limit.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/zoom-limit.ts"
+        },
+        {
+          "path": "registry/core/src/zoom.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/zoom.ts"
+        }
+      ]
+    },
+    {
       "name": "ombra-morph",
       "type": "registry:lib",
       "title": "Ombra morph",
@@ -323,22 +391,22 @@
       "categories": ["animation", "lightbox"],
       "files": [
         {
-          "path": "registry/ombra/types.ts",
+          "path": "registry/core/src/types.ts",
           "type": "registry:lib",
           "target": "@components/ombra/types.ts"
         },
         {
-          "path": "registry/ombra/geometry.ts",
+          "path": "registry/core/src/geometry.ts",
           "type": "registry:lib",
           "target": "@components/ombra/geometry.ts"
         },
         {
-          "path": "registry/ombra/morph.ts",
+          "path": "registry/core/src/morph.ts",
           "type": "registry:lib",
           "target": "@components/ombra/morph.ts"
         },
         {
-          "path": "registry/ombra/frame-sampler.ts",
+          "path": "registry/core/src/frame-sampler.ts",
           "type": "registry:lib",
           "target": "@components/ombra/frame-sampler.ts"
         }
@@ -351,6 +419,7 @@
       "description": "Pinch, double-tap, and ctrl+wheel zoom up to the photo's natural size, with scroll-snap hand-off.",
       "docs": "Install on its own only to reuse useZoom, the pinch, double-tap and ctrl+wheel zoom, without the lightbox; @ombra/ombra already includes it. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
       "categories": ["gesture", "lightbox"],
+      "registryDependencies": ["https://www.useombra.dev/r/ombra-core.json"],
       "files": [
         {
           "path": "registry/ombra/use-zoom.ts",
@@ -358,39 +427,9 @@
           "target": "@components/ombra/use-zoom.ts"
         },
         {
-          "path": "registry/ombra/zoom-engine.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/zoom-engine.ts"
-        },
-        {
           "path": "registry/ombra/use-reducer-with-bailout.ts",
           "type": "registry:hook",
           "target": "@components/ombra/use-reducer-with-bailout.ts"
-        },
-        {
-          "path": "registry/ombra/gesture-arbitration.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/gesture-arbitration.ts"
-        },
-        {
-          "path": "registry/ombra/scroll-range.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/scroll-range.ts"
-        },
-        {
-          "path": "registry/ombra/zoom-limit.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/zoom-limit.ts"
-        },
-        {
-          "path": "registry/ombra/pan-glide.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/pan-glide.ts"
-        },
-        {
-          "path": "registry/ombra/spring.ts",
-          "type": "registry:lib",
-          "target": "@components/ombra/spring.ts"
         }
       ]
     },

@@ -10,7 +10,7 @@ import {
   OmbraContent,
   OmbraPortal,
 } from "../../../../../registry/ombra/ombra-dialog";
-import { nameSharedElement } from "../../../../../registry/ombra/morph";
+import { nameSharedElement } from "../../../../../registry/core/src/morph";
 import { usePull } from "../../../../../registry/ombra/use-pull";
 
 /** A consumer component must pass received props and ref to its actual DOM node. */

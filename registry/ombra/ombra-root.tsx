@@ -22,11 +22,12 @@ import {
   isOpening,
   neighbourAfterRemoval,
   payloadAnswer,
-} from "./gallery-state";
-import type { GalleryAction, GalleryState, PayloadWait, Phase } from "./gallery-state";
-import type { OmbraMorphFallback } from "./morph-fallback";
-import type { RevealResult } from "./reveal-wait";
-import type { MorphEngine } from "./types";
+} from "@ombra/core/gallery-state";
+import type { GalleryAction, GalleryState, PayloadWait, Phase } from "@ombra/core/gallery-state";
+import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
+import type { RevealResult } from "@ombra/core/reveal-wait";
+import type { MorphEngine } from "@ombra/core/types";
+
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 
 /** Why an opening starts. A reversal carries the finger's upward speed into the morph. */

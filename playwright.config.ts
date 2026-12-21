@@ -6,9 +6,10 @@ import { serverPort } from "./e2e/server-port";
 // same time without one testing the other's server. Set E2E_PORT to choose the port.
 const port = serverPort(import.meta.dirname, process.env.E2E_PORT);
 
-// Specs that test plain functions and files. They need no browser, so they run once.
+// Specs that test plain functions and files. They need no browser, so they run once. The core's
+// sit in its own package.
 const unitSpecs =
-  /(gallery-layout|gallery-state|geometry|morph-fallback|gesture-arbitration|history-entry|load-window|media-status|pan-glide|registry-items|reveal-wait|scroll-range|server-port|slide-window|spring|video-playback|wheel-momentum|zoom-limit)\.spec\.ts$/;
+  /(e2e\/(gallery-layout|registry-items|server-port)|registry\/core\/test\/[\w-]+)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,7 +33,7 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
-    { name: "unit", testMatch: unitSpecs },
+    { name: "unit", testDir: ".", testMatch: unitSpecs },
     { name: "chromium", testIgnore: unitSpecs, use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", testIgnore: unitSpecs, use: { ...devices["Desktop Safari"] } },
     { name: "chromium-mobile", testIgnore: unitSpecs, use: { ...devices["Pixel 7"] } },
