@@ -37,7 +37,7 @@
  * the open and close driver there, behind an interface any framework can fill, added 513. Telling a glide's
  * own scroll from slides added around it (MAR-702) added 76. The slide track and the page zoom
  * guard followed, and added 66. Moving the viewer's keys, chrome and gesture wiring into the core's
- * `createViewer` (MAR-726) saved 215.
+ * `createViewer` (MAR-726) saved 212.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -45,13 +45,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_529;
+export const CORE_GZIP_MEASURED_BYTES = 34_532;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_031;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_033;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 28_239;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 28_253;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
