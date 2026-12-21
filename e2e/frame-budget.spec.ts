@@ -194,7 +194,7 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
 
   // The page's first open runs the viewer's code for the first time (MAR-599). It also
   // decodes the first photo, so the next open measures the morph alone.
-  const firstOpenTask = await longestClickTask(page, () =>
+  const firstOpenCpu = await busiestFrame(page, () =>
     span("first open", async () => {
       await open.click();
       await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
@@ -314,9 +314,9 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
     expect(frames.count, `${gesture.name} sampled frames`).toBeGreaterThan(2);
 
     // A runner short of cores drops frames in the first open whatever the viewer does (MAR-707), so
-    // that one is held to the CPU time its longest task used, which waiting for a core cannot raise.
+    // that one is held to the main-thread CPU time its busiest frame used.
     if (gesture.name === "first open") {
-      withinCeiling(firstOpenTask, `${gesture.name} main-thread task`);
+      withinCeiling(firstOpenCpu, `${gesture.name} main-thread CPU in one frame`);
     } else {
       withinCeiling(frames.longest, `${gesture.name} longest frame`);
 
@@ -347,13 +347,13 @@ async function sampleFrames(page: Page, testInfo: TestInfo) {
     });
   }
 
-  notes.push({ type: "first open task", description: `${firstOpenTask.toFixed(1)} ms CPU` });
+  notes.push({ type: "first open CPU", description: `${firstOpenCpu.toFixed(1)} ms in one frame` });
 
   for (const note of notes) testInfo.annotations.push(note);
 }
 
-/** The most CPU time, in ms, one main-thread task used from the action's click until it ended. */
-async function longestClickTask(page: Page, action: () => Promise<void>): Promise<number> {
+/** The most main-thread CPU time, in ms, the page used for one frame while the action ran. */
+async function busiestFrame(page: Page, action: () => Promise<void>): Promise<number> {
   const browser = page.context().browser();
 
   if (!browser) throw new Error("The page had no browser to trace");
@@ -377,22 +377,35 @@ async function longestClickTask(page: Page, action: () => Promise<void>): Promis
 
   if (!click) throw new Error("The trace had no click");
 
-  let longest = 0;
+  const events = traceEvents
+    .filter((event) => event.pid === click.pid && event.tid === click.tid)
+    .sort((a, b) => a.ts - b.ts);
 
-  for (const event of traceEvents) {
-    if (!event.name.endsWith("RunTask") || event.tdur === undefined) continue;
+  let busiest = 0;
+  let used = 0;
+  let taskEnd = 0;
+  let rendered = false;
 
-    if (event.pid !== click.pid || event.tid !== click.tid) continue;
+  // The sampler asks for every animation frame, so a frame ends with the task that runs its
+  // callback. The tasks before it, input included, all delay that frame.
+  for (const event of events) {
+    if (event.name === "FireAnimationFrame") rendered = true;
 
-    if (event.ts + (event.dur ?? 0) < click.ts) continue;
+    // A task inside another is already in the outer one's time.
+    if (!event.name.endsWith("RunTask") || event.ts < taskEnd) continue;
 
-    longest = Math.max(longest, event.tdur / 1000);
+    if (rendered) used = 0;
+
+    rendered = false;
+    used += (event.tdur ?? 0) / 1000;
+    taskEnd = event.ts + (event.dur ?? 0);
+    busiest = Math.max(busiest, used);
   }
 
   // With no task timed, the check would pass whatever the open cost.
-  if (longest === 0) throw new Error("The trace timed no main-thread task");
+  if (busiest === 0) throw new Error("The trace timed no main-thread task");
 
-  return longest;
+  return busiest;
 }
 
 function framesInside(samples: readonly FrameSample[], start: number, end: number): FrameWindow {
