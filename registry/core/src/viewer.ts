@@ -214,6 +214,8 @@ export function createViewer(options: ViewerOptions): Viewer {
   let pullBound: { track: HTMLElement | null; on: boolean } | null = null;
   let unbindZoom: (() => void) | null = null;
   let unbindPull: (() => void) | null = null;
+  // True while `unbindGestures` runs, so a callback it fires cannot bind new gestures.
+  let unbinding = false;
 
   const popupLive: Live<HTMLElement | null> = {
     get current() {
@@ -471,6 +473,8 @@ export function createViewer(options: ViewerOptions): Viewer {
       if (reopened) sendChrome({ type: "chrome-reset" });
     },
     bindGestures: () => {
+      if (unbinding) return;
+
       const track = trackLive.current;
       const zoomOn = settings.current.phase === "open";
 
@@ -511,27 +515,33 @@ export function createViewer(options: ViewerOptions): Viewer {
       }
     },
     unbindGestures: () => {
-      const unbound = [unbindZoom, unbindPull];
-      const zoomLeft = zoomController;
-      const pullLeft = pullController;
+      unbinding = true;
 
-      unbindZoom = null;
-      unbindPull = null;
-      zoomBound = null;
-      pullBound = null;
-      zoomController = null;
-      pullController = null;
+      try {
+        const unbound = [unbindZoom, unbindPull];
+        const zoomLeft = zoomController;
+        const pullLeft = pullController;
 
-      for (const unbind of unbound) unbind?.();
+        unbindZoom = null;
+        unbindPull = null;
+        zoomBound = null;
+        pullBound = null;
+        zoomController = null;
+        pullController = null;
 
-      // A zoom dropped mid-zoom would otherwise hold the track and keep the pull off.
-      zoomLeft?.reset();
-      zoomLeft?.destroy();
-      pullLeft?.destroy();
+        for (const unbind of unbound) unbind?.();
 
-      if (zoomed) {
-        zoomed = false;
-        onZoomChange(false);
+        // A zoom dropped mid-zoom would otherwise hold the track and keep the pull off.
+        zoomLeft?.reset();
+        zoomLeft?.destroy();
+        pullLeft?.destroy();
+
+        if (zoomed) {
+          zoomed = false;
+          onZoomChange(false);
+        }
+      } finally {
+        unbinding = false;
       }
     },
   };
