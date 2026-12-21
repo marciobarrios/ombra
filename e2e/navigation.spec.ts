@@ -272,6 +272,10 @@ test.describe("spike navigation", () => {
       .poll(() => track.locator("[data-slot=ombra-slide]").count())
       .toBeLessThanOrEqual(9);
 
+    // The neighbours mount a few frames after the open, so the frames count from the first one that
+    // peeks in.
+    await expect(track.locator("[data-slot=ombra-slide]").nth(1).locator("img")).toBeAttached();
+
     // Every frame while the track moves: a spacer or an empty slide on screen is a slide that
     // did not render in time, and the track never holds more than a few slides and images.
     await track.evaluate((node) => {
