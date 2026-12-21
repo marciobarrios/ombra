@@ -34,8 +34,9 @@
  * added 486 up front, past the 33 KB ceiling, which moved to 34 KB. Keeping the photo on screen in
  * place while the collection changes around it (MAR-582) added 327. Moving the behaviour into
  * `@ombra/core`, where the zoom and the pull share one loader (MAR-297), saved 90 up front, and moving
- * the open and close driver there, behind an interface any framework can fill, added 513. The slide
- * track and the page zoom guard followed, and added 70.
+ * the open and close driver there, behind an interface any framework can fill, added 513. Telling a glide's
+ * own scroll from slides added around it (MAR-702) added 76. The slide track and the page zoom
+ * guard followed, and added 66.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -43,13 +44,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_687;
+export const CORE_GZIP_MEASURED_BYTES = 34_744;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_195;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_249;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 26_492;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 26_568;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
