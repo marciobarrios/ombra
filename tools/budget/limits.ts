@@ -58,7 +58,8 @@ export const REACT_LAYER_GZIP_MEASURED_BYTES = 19_046;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
- * start at 50 ms, and a CI runner is not a phone. The iPhone bar stays 33 ms.
+ * start at 50 ms, and a CI runner is not a phone. The iPhone bar stays 33 ms. The page's
+ * first open is held to the same number in main-thread CPU time (MAR-707).
  */
 export const CHROMIUM_FRAME_CEILING_MS = 50;
 
