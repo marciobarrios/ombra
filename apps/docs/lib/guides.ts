@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import type { AgentPrompt } from "./agent-prompts";
 import type { CodeLanguage } from "./highlight";
-import { images, stateAndLifecycle, troubleshooting } from "./concern-guides";
+import { images, largeGalleries, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
 import { apiGroups } from "./item-surface";
@@ -902,7 +902,6 @@ export const plannedExamples: Guide = {
         {
           kind: "list",
           items: [
-            "**Large gallery with windowing**: hundreds of photos, with only the slides near the active one mounted. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
             "**Next.js Image with blur placeholders and unknown sizes**: `next/image` triggers and slides, and photos whose size is not known before they load. Blocked by [MAR-216: a Next.js Image recipe](https://linear.app/marciobarrios/issue/MAR-216) and [MAR-38: unknown sizes and other edge cases](https://linear.app/marciobarrios/issue/MAR-38).",
             "**Themes**: polished themes for the viewer, beyond the page's light and dark colours. Blocked by [MAR-36: optional polished themes](https://linear.app/marciobarrios/issue/MAR-36).",
             "**Right to left**: a gallery in a right-to-left page, with swipes and arrows that follow the reading direction. The viewer follows a right-to-left page; the example waits on [MAR-606: a right-to-left example](https://linear.app/marciobarrios/issue/MAR-606).",
@@ -919,7 +918,6 @@ export const plannedExamples: Guide = {
           items: [
             "**Content Security Policy**: running under a policy that forbids inline styles. Blocked by [MAR-85: work under a strict style CSP](https://linear.app/marciobarrios/issue/MAR-85).",
             "**Low-end devices and Low Power Mode**: a lighter open and close where a device cannot hold the frame rate. Blocked by [MAR-34: low-end device and Low Power Mode fallback](https://linear.app/marciobarrios/issue/MAR-34).",
-            "**Large galleries**: windowing for galleries of hundreds of photos. Blocked by [MAR-57: windowed slide rendering](https://linear.app/marciobarrios/issue/MAR-57).",
           ],
         },
       ],
@@ -1137,6 +1135,7 @@ const guides: readonly Guide[] = [
   playground,
   stateAndLifecycle,
   images,
+  largeGalleries,
   styling,
   behaviour,
   troubleshooting,
