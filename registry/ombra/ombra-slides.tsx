@@ -313,9 +313,9 @@ export function OmbraSlides({
     // whole viewer before its other parts have written, and the open's frame would lay it out
     // twice (MAR-599).
     let reported: number | null = null;
-    // The slide nearest the centre at the last scroll event, and its centre's offset before the
-    // track's, on screen. Unknown until the first scroll.
-    let anchor: { itemId: string; offset: number } | null = null;
+    // The slide nearest the centre at the last scroll event, its position, and its centre's offset
+    // before the track's, on screen. Unknown until the first scroll.
+    let anchor: { itemId: string; position: number; offset: number } | null = null;
     // Fingers on the track, and whether snapping waits for them to lift (see `holdPlace`).
     let touches = 0;
     let unsnapped = false;
@@ -517,13 +517,15 @@ export function OmbraSlides({
     /**
      * Puts the slide the track showed back where it was on screen once the collection changed
      * around it (MAR-582). Items added or removed before it move it by whole slides, which the
-     * track scrolls back at once, before the frame paints. What is left, under half a slide,
-     * is the swipe still on its way, so it stays, and a finger keeps the photo it holds.
+     * track scrolls back at once, before the frame paints. What is left is the swipe
+     * still on its way, so it stays, and a finger keeps the photo it holds.
      */
     const holdPlace = () => {
       const slide = anchor ? rootRef.current.slideFor(anchor.itemId) : null;
 
-      if (!anchor || !slide) return;
+      const position = anchor ? positionsRef.current.get(anchor.itemId) : undefined;
+
+      if (!anchor || !slide || position === undefined) return;
 
       const box = node.getBoundingClientRect();
       const rect = slide.getBoundingClientRect();
@@ -532,13 +534,22 @@ export function OmbraSlides({
       const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
       // On screen, a pull's scale shrinks the slides; `scrollLeft` counts them unscaled.
       const scale = laid > 0 ? rect.width / laid : 0;
-      const moved = slidesMoved(anchor.offset, offset, (laid + gap) * scale);
+      const pitch = (laid + gap) * scale;
+      const order = sense();
+      const added = position - anchor.position;
+      const resting = restsOnSlide(node);
+
+      const moved =
+        slidesMoved(anchor.offset * order, offset * order, pitch, added, resting) * order;
+
+      // Another change can land before the next scroll event.
+      anchor = { itemId: anchor.itemId, position, offset: offset + moved * pitch };
 
       if (moved === 0) return;
 
       // A scroll snaps where it ends, which would undo the part of a swipe already made. Mid-swipe,
       // snapping waits until the finger lifts or the scroll rests.
-      if (touches > 0 || !settled) {
+      if (touches > 0 || !settled || target !== null) {
         node.style.setProperty("scroll-snap-type", "none");
         unsnapped = true;
       }
@@ -579,7 +590,7 @@ export function OmbraSlides({
       const near = nearest();
       const itemId = centred(near);
 
-      anchor = near && { itemId: near.itemId, offset: near.offset };
+      anchor = near && { itemId: near.itemId, position: near.position, offset: near.offset };
 
       flushSync(() => {
         sendTrackRef.current({ type: "track-scrolled", itemId });

@@ -128,16 +128,28 @@ export function centredPosition(from: number, offset: number, pitch: number, cou
 }
 
 /**
- * How many whole slides a slide moved on screen, from a centre `before` pixels before the track's
- * to one `after` pixels before it, with `pitch` pixels from one slide's centre to the next:
- * positive when it moved right. A collection that
- * grows or shrinks before the slide moves it by whole slides; anything under half a slide is
- * the scroll itself (MAR-582).
+ * How many whole slides to scroll, in slide order, to put a slide back where it was on screen once
+ * the collection changed around it (MAR-582). Its centre went from `before` pixels before the
+ * track's to `after`, with `pitch` pixels from one slide's centre to the next, and its position
+ * went up by `added`. Slides added before it moved it by that many, and the rest is the swipe,
+ * even past half a slide: WebKit scrolls on while the main thread is busy (MAR-702). Only a track
+ * `resting` on a slide can be one the browser already held in place. A track that shrank can stop
+ * part of the way, so there the whole slides it moved on screen count.
  */
-export function slidesMoved(before: number, after: number, pitch: number): number {
-  if (!(pitch > 0)) return 0;
+export function slidesMoved(
+  before: number,
+  after: number,
+  pitch: number,
+  added: number,
+  resting: boolean,
+): number {
+  if (!(pitch > 0) || added === 0) return 0;
 
-  return Math.round((before - after) / pitch) || 0;
+  const moved = Math.round((before - after) / pitch) || 0;
+
+  if (added < 0) return moved;
+
+  return resting && moved !== added ? 0 : added;
 }
 
 // From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading
