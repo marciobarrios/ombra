@@ -153,7 +153,10 @@ export type MorphDriver = {
   pinchOut: PinchOut;
   /** Follows the input that will close the viewer while it shows. Returns the stop. */
   watchInput: () => () => void;
-  /** The current photo's trigger, or the nearest one still on the page if it is gone. */
+  /**
+   * The current photo's trigger, or the nearest one still on the page if it is gone. The driver
+   * returns focus to it after every close, so a layer's dialog does not have to.
+   */
   focusTarget: () => HTMLElement | null;
   /**
    * Stops every morph. An opening view transition that the browser has not updated yet is dropped
@@ -1232,6 +1235,8 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
       if (turn !== token) return;
 
       share(null);
+
+      returnsFocus = true;
 
       // The framework layer unmounts the dialog in this same commit.
       return commit({ type: "closed" });

@@ -146,4 +146,24 @@ test.describe("morph driver", () => {
 
     expect(updates).toHaveLength(1);
   });
+
+  test("a view transition close returns focus to the thumbnail", () => {
+    const { driver, settings, updates, trigger } = setUp(() => {
+      settings.current = { ...settings.current, phase: "closed" };
+      driver.run("closed");
+
+      return new Promise(() => {});
+    });
+
+    let focused = 0;
+
+    settings.current = { ...settings.current, phase: "open" };
+    Object.assign(trigger.element, { focus: () => void (focused += 1) });
+    Object.assign(globalThis.window, { innerWidth: 400, innerHeight: 400 });
+    driver.close();
+    Object.assign(globalThis, { requestAnimationFrame: (frame: () => void) => void frame() });
+    void updates[0]?.();
+
+    expect(focused).toBe(1);
+  });
 });
