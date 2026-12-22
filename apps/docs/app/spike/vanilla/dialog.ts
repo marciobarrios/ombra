@@ -85,8 +85,8 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
         // under it: the flight is an element of the body.
         inline: true,
         initialFocus: () => elements.close,
-        // The morph driver returns focus, and knows whether the close was a keyboard one. Returning
-        // it here too would ring the thumbnail for a frame after a swipe.
+        // The core returns focus: it knows whether the close was a keyboard one, so the thumbnail
+        // never shows a ring after a swipe.
         finalFocus: "none",
       };
 

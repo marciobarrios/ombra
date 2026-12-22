@@ -243,6 +243,7 @@ export function mountVanillaGallery(
     if (phase === "closed" && open) {
       open.close();
       open = null;
+      viewer.driver.returnFocus();
     }
 
     root.committed({

@@ -153,11 +153,13 @@ export type MorphDriver = {
   pinchOut: PinchOut;
   /** Follows the input that will close the viewer while it shows. Returns the stop. */
   watchInput: () => () => void;
-  /**
-   * The current photo's trigger, or the nearest one still on the page if it is gone. The driver
-   * returns focus to it after every close, so a layer's dialog does not have to.
-   */
+  /** The current photo's trigger, or the nearest one still on the page if it is gone. */
   focusTarget: () => HTMLElement | null;
+  /**
+   * Returns focus to `focusTarget`, with a ring only after a keyboard close. For a layer whose
+   * dialog leaves focus alone: call it once the dialog is off the page.
+   */
+  returnFocus: () => void;
   /**
    * Stops every morph. An opening view transition that the browser has not updated yet is dropped
    * then, unless `run` comes first, as in a Strict Mode remount. The driver can still run again.
@@ -1236,8 +1238,6 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
 
       share(null);
 
-      returnsFocus = true;
-
       // The framework layer unmounts the dialog in this same commit.
       return commit({ type: "closed" });
     };
@@ -1282,6 +1282,12 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     };
 
     void transition?.finished.then(settled, settled);
+  }
+
+  function returnFocus() {
+    const trigger = focusTarget();
+
+    if (trigger) focus.returnFocus(trigger);
   }
 
   function returnFocusOnce() {
@@ -1372,6 +1378,7 @@ export function createMorphDriver(options: MorphDriverOptions): MorphDriver {
     },
     watchInput: focus.watchInput,
     focusTarget,
+    returnFocus,
     destroy() {
       mounted = false;
       // Another gallery can open in the same commit, so the page is free at once.

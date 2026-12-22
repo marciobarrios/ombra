@@ -39,8 +39,8 @@
  * guard followed, and added 66. Moving the viewer's keys, chrome and gesture wiring into the core's
  * `createViewer` (MAR-726) saved 212, and moving `OmbraRoot`'s parts registry and requests into
  * the core's `createGalleryRoot` (MAR-727) 76. Moving the thumbnail strip, photo loading and the
- * controls' focus rule there, for a page with no framework (MAR-728), added 109, and returning
- * focus after a view transition close, which only the dialog did before, 2.
+ * controls' focus rule there, for a page with no framework (MAR-728), added 109, and returning focus for
+ * a dialog that leaves it alone 6.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -48,13 +48,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_567;
+export const CORE_GZIP_MEASURED_BYTES = 34_571;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_067;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_070;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_117;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_126;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own

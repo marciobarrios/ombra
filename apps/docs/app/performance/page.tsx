@@ -73,10 +73,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,567 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 249 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,571 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 245 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        41,067 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        41,070 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -133,12 +133,11 @@ export default function PerformancePage() {
         212, and moving the root's parts registry and requests into the core&apos;s{" "}
         <code className="font-mono">createGalleryRoot</code> 76. Moving the thumbnail strip, photo
         loading and the controls&apos; focus rule there, so a page with no framework can use them,
-        added 109, and returning focus after a view transition close, which only the dialog did
-        before, 2.
+        added 109, and returning focus for a dialog that leaves it alone 6.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
-        31,117 bytes gzipped, with every export of every module the recipes load. The React layer
+        31,126 bytes gzipped, with every export of every module the recipes load. The React layer
         alone is 12,664 bytes, with the core left external. Each half compresses separately there,
         so they add up to more than the total.
       </p>

@@ -240,6 +240,9 @@ describeGalleries("morph engines", (gallery) => {
         page.evaluate(() => getComputedStyle(document.querySelector("h1")!).viewTransitionName),
       )
       .toBe("page-heading");
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=ombra-trigger]").first()).toBeFocused();
   });
 
   test("a skipped view transition and long frames step the session down to a fade", async ({
