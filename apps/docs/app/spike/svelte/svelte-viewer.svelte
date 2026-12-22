@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { activeIndex, isOpen } from "@ombra/core/gallery-state";
-  import { loadAhead } from "@ombra/core/load-window";
+  import { activeIndex, isOpen } from "@useombra/core/gallery-state";
+  import { loadAhead } from "@useombra/core/load-window";
   import OmbraBackdrop from "@ombra/svelte/ombra-backdrop.svelte";
   import OmbraClose from "@ombra/svelte/ombra-close.svelte";
   import OmbraContent from "@ombra/svelte/ombra-content.svelte";

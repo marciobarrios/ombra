@@ -1,9 +1,9 @@
-import type { GalleryRoot } from "@ombra/core/gallery-root";
-import type { GalleryAction, GalleryState } from "@ombra/core/gallery-state";
-import type { Cell } from "@ombra/core/live";
-import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
-import type { MorphEngine } from "@ombra/core/types";
-import type { Viewer } from "@ombra/core/viewer";
+import type { GalleryRoot } from "@useombra/core/gallery-root";
+import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
+import type { Cell } from "@useombra/core/live";
+import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+import type { MorphEngine } from "@useombra/core/types";
+import type { Viewer } from "@useombra/core/viewer";
 import { createContext } from "svelte";
 
 /** What `OmbraRoot` gives its parts. The getters are reactive; the rest never changes. */

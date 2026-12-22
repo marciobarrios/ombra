@@ -4,13 +4,13 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef } from "react";
 
-import { connectionHint, loadReach, videoPreload } from "@ombra/core/load-window";
+import { connectionHint, loadReach, videoPreload } from "@useombra/core/load-window";
 import {
   initialVideoState,
   retriesMuted,
   videoPlayback,
   videoReducer,
-} from "@ombra/core/video-playback";
+} from "@useombra/core/video-playback";
 
 import { useOmbraRoot } from "./ombra-root";
 import { useSlideItem } from "./ombra-slides";

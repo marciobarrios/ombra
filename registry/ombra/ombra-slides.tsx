@@ -17,17 +17,22 @@ import {
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import { imageIn } from "@ombra/core/geometry";
-import { initialMediaState, mediaReducer, mediaSize, watchImage } from "@ombra/core/media-status";
+import { imageIn } from "@useombra/core/geometry";
+import {
+  initialMediaState,
+  mediaReducer,
+  mediaSize,
+  watchImage,
+} from "@useombra/core/media-status";
 import {
   announcementFor,
   createSlideTrack,
   defaultAnnouncement,
   spacerWidth,
   trackReducer,
-} from "@ombra/core/slide-track";
-import type { SlideTrackController } from "@ombra/core/slide-track";
-import { slideRuns, slideSpan } from "@ombra/core/slide-window";
+} from "@useombra/core/slide-track";
+import type { SlideTrackController } from "@useombra/core/slide-track";
+import { slideRuns, slideSpan } from "@useombra/core/slide-window";
 
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";

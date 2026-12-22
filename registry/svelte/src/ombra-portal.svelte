@@ -4,18 +4,18 @@ Runs the viewer: the morphs, the pull to dismiss, the keyboard and the chrome. I
 in the body while the viewer is open. One portal per root.
 -->
 <script lang="ts">
-  import { chromeReducer } from "@ombra/core/chrome-tap";
-  import type { ChromeVisibility } from "@ombra/core/chrome-tap";
-  import { activeIndex, isOpen } from "@ombra/core/gallery-state";
-  import type { Cell } from "@ombra/core/live";
-  import type { MorphSettings } from "@ombra/core/morph-driver";
+  import { chromeReducer } from "@useombra/core/chrome-tap";
+  import type { ChromeVisibility } from "@useombra/core/chrome-tap";
+  import { activeIndex, isOpen } from "@useombra/core/gallery-state";
+  import type { Cell } from "@useombra/core/live";
+  import type { MorphSettings } from "@useombra/core/morph-driver";
   import {
     morphFallbackSnapshot,
     sessionMorphEngine,
     subscribeMorphFallback,
-  } from "@ombra/core/morph-fallback";
-  import { createViewer, gestureReducer, initialGestures } from "@ombra/core/viewer";
-  import type { GestureAction } from "@ombra/core/viewer";
+  } from "@useombra/core/morph-fallback";
+  import { createViewer, gestureReducer, initialGestures } from "@useombra/core/viewer";
+  import type { GestureAction } from "@useombra/core/viewer";
   import type { Snippet } from "svelte";
   import { flushSync, untrack } from "svelte";
   import { createSubscriber } from "svelte/reactivity";

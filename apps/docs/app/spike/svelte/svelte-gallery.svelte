@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
-  import type { MorphEngine } from "@ombra/core/types";
+  import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+  import type { MorphEngine } from "@useombra/core/types";
   import OmbraRoot from "@ombra/svelte/ombra-root.svelte";
   import OmbraTrigger from "@ombra/svelte/ombra-trigger.svelte";
 

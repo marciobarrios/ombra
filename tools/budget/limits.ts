@@ -33,7 +33,7 @@
  * A gallery per payload in one root, with triggers that read only the root's actions (MAR-466),
  * added 486 up front, past the 33 KB ceiling, which moved to 34 KB. Keeping the photo on screen in
  * place while the collection changes around it (MAR-582) added 327. Moving the behaviour into
- * `@ombra/core`, where the zoom and the pull share one loader (MAR-297), saved 90 up front, and moving
+ * `@useombra/core`, where the zoom and the pull share one loader (MAR-297), saved 90 up front, and moving
  * the open and close driver there, behind an interface any framework can fill, added 513. Telling a glide's
  * own scroll from slides added around it (MAR-702) added 76. The slide track and the page zoom
  * guard followed, and added 66. Moving the viewer's keys, chrome and gesture wiring into the core's
@@ -60,7 +60,7 @@ export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_126;
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
  * here, so the two add up to more than the total.
  */
-export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_664;
+export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_667;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

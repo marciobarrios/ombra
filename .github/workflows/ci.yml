@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `ready_for_review` starts the checks of the release workflow's version pull request.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: ci-${{ github.ref }}

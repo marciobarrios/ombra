@@ -33,7 +33,7 @@ export type CoreMeasurement = {
    * ones loaded on first use included. What another framework's layer would start from.
    */
   coreGzipBytes: number;
-  /** Gzip of the React layer alone: the same recipes with `@ombra/core` left external. */
+  /** Gzip of the React layer alone: the same recipes with `@useombra/core` left external. */
   reactGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
   eagerLazyFiles: readonly string[];
@@ -129,7 +129,7 @@ function bundle(contents: string, core: "bundled" | "external") {
     platform: "browser",
     target: "es2022",
     packages: "external",
-    alias: core === "bundled" ? { "@ombra/core": coreDir } : {},
+    alias: core === "bundled" ? { "@useombra/core": coreDir } : {},
     write: false,
     jsx: "automatic",
     legalComments: "none",
@@ -266,7 +266,7 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  minified  ${formatBytes(measurement.minifiedBytes)} bytes up front`,
     `  gzip      ${formatBytes(measurement.gzipBytes)} bytes up front (level 9)`,
     `  total     ${formatBytes(measurement.totalGzipBytes)} bytes gzip with ${LAZY_FILES.join(" and ")}, loaded on first use`,
-    `  core      ${formatBytes(measurement.coreGzipBytes)} bytes gzip, @ombra/core alone`,
+    `  core      ${formatBytes(measurement.coreGzipBytes)} bytes gzip, @useombra/core alone`,
     `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,

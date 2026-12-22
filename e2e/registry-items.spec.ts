@@ -67,8 +67,8 @@ function importedSpecifiers(source: string): string[] {
 function importedPath(file: string, specifier: string): string | undefined {
   if (specifier.startsWith(".")) return join(dirname(file), specifier);
 
-  if (specifier.startsWith("@ombra/core/")) {
-    return `registry/core/src/${specifier.slice("@ombra/core/".length)}`;
+  if (specifier.startsWith("@useombra/core/")) {
+    return `registry/core/src/${specifier.slice("@useombra/core/".length)}`;
   }
 
   if (specifier.startsWith("@/components/ombra/examples/")) {
@@ -160,6 +160,32 @@ test.describe("registry items", () => {
 
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
+  });
+
+  // MAR-298: a module outside `exports` is private, so the list is the package's public surface.
+  test("the core package exports the modules the layers import, from source here and built on npm", () => {
+    const imported = ["registry/ombra", "registry/svelte/src", "apps/docs/app/spike"]
+      .flatMap((folder) =>
+        readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
+          .filter((name) => /\.(tsx?|svelte)$/.test(name))
+          .map((name) => readFileSync(join(root, folder, name), "utf8")),
+      )
+      .flatMap((source) => [...source.matchAll(/"@useombra\/core\/([\w-]+)"/g)])
+      .map(([, name]) => name);
+
+    const names = [...new Set(imported)].sort();
+
+    const exportsTo = (target: (name: string) => string) =>
+      Object.fromEntries(names.map((name) => [`./${name}`, target(name!)]));
+
+    // SAFETY: the core's package.json is ours; the assertions below cover both fields.
+    const manifest = JSON.parse(readFileSync(join(root, "registry/core/package.json"), "utf8")) as {
+      exports: unknown;
+      publishConfig: { exports: unknown };
+    };
+
+    expect(manifest.exports).toEqual(exportsTo((name) => `./src/${name}.ts`));
+    expect(manifest.publishConfig.exports).toEqual(exportsTo((name) => `./dist/${name}.js`));
   });
 
   // MAR-299: the vanilla page stands in for a layer in any framework, so it may use the core, UI
@@ -387,10 +413,10 @@ test.describe("install docs", () => {
         // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.
         const built = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8")) as RegistryItem;
 
-        // `@ombra/core` is not on npm, so a consumer could not resolve it.
+        // `@useombra/core` is not on npm yet, so a consumer could not resolve it.
         for (const file of built.files) {
           expect(file.content, `${name}: ${file.path}`).toBeTruthy();
-          expect(file.content, `${name}: ${file.path}`).not.toContain('"@ombra/core/');
+          expect(file.content, `${name}: ${file.path}`).not.toContain('"@useombra/core/');
         }
 
         // `@components/` lands under the project's components alias; the docs name that folder

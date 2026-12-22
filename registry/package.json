@@ -5,7 +5,7 @@
   "type": "module",
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@ombra/core": "workspace:*",
+    "@useombra/core": "workspace:*",
     "cn": "^0.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"

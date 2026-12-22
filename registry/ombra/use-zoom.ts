@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useInsertionEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { createZoom } from "@ombra/core/zoom";
-import type { PinchOut, ZoomController, ZoomLimit, ZoomSettings } from "@ombra/core/zoom";
+import { createZoom } from "@useombra/core/zoom";
+import type { PinchOut, ZoomController, ZoomLimit, ZoomSettings } from "@useombra/core/zoom";
 
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 

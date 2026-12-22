@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useId, useInsertionEffect, useRef } from "react";
 
-import { isOpening } from "@ombra/core/gallery-state";
-import { arrivalStep, historyStep, linkTo, linkedItem } from "@ombra/core/history-entry";
-import type { HistoryEntry } from "@ombra/core/history-entry";
+import { isOpening } from "@useombra/core/gallery-state";
+import { arrivalStep, historyStep, linkTo, linkedItem } from "@useombra/core/history-entry";
+import type { HistoryEntry } from "@useombra/core/history-entry";
 
 import { REQUEST_LAPSE_MS, useOmbraRoot } from "./ombra-root";
 

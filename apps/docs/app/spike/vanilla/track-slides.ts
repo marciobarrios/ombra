@@ -1,6 +1,6 @@
-import type { GalleryRoot } from "@ombra/core/gallery-root";
-import { initialMediaState, mediaReducer, watchImage } from "@ombra/core/media-status";
-import { slideRuns, slideSpan } from "@ombra/core/slide-window";
+import type { GalleryRoot } from "@useombra/core/gallery-root";
+import { initialMediaState, mediaReducer, watchImage } from "@useombra/core/media-status";
+import { slideRuns, slideSpan } from "@useombra/core/slide-window";
 
 import type { SpikePhoto } from "../photos";
 import { setAttributes } from "./dom";

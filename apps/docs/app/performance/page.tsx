@@ -124,7 +124,7 @@ export default function PerformancePage() {
         triggers that read only the root&apos;s actions, added 486 up front, past the 33 KB ceiling,
         which moved to 34 KB. Keeping the photo on screen in place while the collection changes
         around it added 327. Moving the behaviour into the framework-free{" "}
-        <code className="font-mono">@ombra/core</code>, where the zoom and the pull share one
+        <code className="font-mono">@useombra/core</code>, where the zoom and the pull share one
         loader, saved 90 up front and 149 in total, and moving the open and close driver there,
         behind an interface any framework can fill, added 513. Telling a glide&apos;s own scroll
         from slides added around it, when a slow frame hides more than half a slide, added 76. The
@@ -138,7 +138,7 @@ export default function PerformancePage() {
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
         31,126 bytes gzipped, with every export of every module the recipes load. The React layer
-        alone is 12,664 bytes, with the core left external. Each half compresses separately there,
+        alone is 12,667 bytes, with the core left external. Each half compresses separately there,
         so they add up to more than the total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">

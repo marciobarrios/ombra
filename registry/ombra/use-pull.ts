@@ -3,8 +3,8 @@
 import { useEffect, useInsertionEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { createPull } from "@ombra/core/pull";
-import type { PullController, PullSettings } from "@ombra/core/pull";
+import { createPull } from "@useombra/core/pull";
+import type { PullController, PullSettings } from "@useombra/core/pull";
 
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 

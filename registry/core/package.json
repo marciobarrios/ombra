@@ -1,9 +1,75 @@
 {
-  "name": "@ombra/core",
+  "name": "@useombra/core",
   "version": "0.0.0",
-  "private": true,
+  "description": "The framework-free behaviour behind Ombra's lightbox: gestures, morphs, zoom, pull to dismiss, the slide track and gallery state.",
+  "keywords": [
+    "gallery",
+    "gestures",
+    "lightbox",
+    "photos",
+    "view-transitions"
+  ],
+  "homepage": "https://www.useombra.dev",
+  "bugs": "https://github.com/marciobarrios/ombra/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marciobarrios/ombra.git",
+    "directory": "registry/core"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "type": "module",
   "exports": {
-    "./*": "./src/*.ts"
+    "./chrome-tap": "./src/chrome-tap.ts",
+    "./focus-return": "./src/focus-return.ts",
+    "./gallery-root": "./src/gallery-root.ts",
+    "./gallery-state": "./src/gallery-state.ts",
+    "./geometry": "./src/geometry.ts",
+    "./history-entry": "./src/history-entry.ts",
+    "./live": "./src/live.ts",
+    "./load-window": "./src/load-window.ts",
+    "./media-status": "./src/media-status.ts",
+    "./morph-driver": "./src/morph-driver.ts",
+    "./morph-fallback": "./src/morph-fallback.ts",
+    "./pull": "./src/pull.ts",
+    "./reveal-wait": "./src/reveal-wait.ts",
+    "./slide-track": "./src/slide-track.ts",
+    "./slide-window": "./src/slide-window.ts",
+    "./thumbnail-strip": "./src/thumbnail-strip.ts",
+    "./types": "./src/types.ts",
+    "./video-playback": "./src/video-playback.ts",
+    "./viewer": "./src/viewer.ts",
+    "./zoom": "./src/zoom.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./chrome-tap": "./dist/chrome-tap.js",
+      "./focus-return": "./dist/focus-return.js",
+      "./gallery-root": "./dist/gallery-root.js",
+      "./gallery-state": "./dist/gallery-state.js",
+      "./geometry": "./dist/geometry.js",
+      "./history-entry": "./dist/history-entry.js",
+      "./live": "./dist/live.js",
+      "./load-window": "./dist/load-window.js",
+      "./media-status": "./dist/media-status.js",
+      "./morph-driver": "./dist/morph-driver.js",
+      "./morph-fallback": "./dist/morph-fallback.js",
+      "./pull": "./dist/pull.js",
+      "./reveal-wait": "./dist/reveal-wait.js",
+      "./slide-track": "./dist/slide-track.js",
+      "./slide-window": "./dist/slide-window.js",
+      "./thumbnail-strip": "./dist/thumbnail-strip.js",
+      "./types": "./dist/types.js",
+      "./video-playback": "./dist/video-playback.js",
+      "./viewer": "./dist/viewer.js",
+      "./zoom": "./dist/zoom.js"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "node ../../tools/core-package/build.ts"
   }
 }

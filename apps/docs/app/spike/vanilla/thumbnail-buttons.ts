@@ -1,4 +1,4 @@
-import { createThumbnailStrip } from "@ombra/core/thumbnail-strip";
+import { createThumbnailStrip } from "@useombra/core/thumbnail-strip";
 
 import type { SpikePhoto } from "../photos";
 import { setAttributes } from "./dom";

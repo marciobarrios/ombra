@@ -14,12 +14,12 @@ import {
 } from "react";
 import type { ReactNode, Ref } from "react";
 
-import { activeIndex } from "@ombra/core/gallery-state";
-import { keepFocusInDialog } from "@ombra/core/focus-return";
-import { createThumbnailStrip } from "@ombra/core/thumbnail-strip";
-import type { ThumbnailStrip } from "@ombra/core/thumbnail-strip";
-import { navigateTo, stepFrom } from "@ombra/core/viewer";
-import type { NavigationParts } from "@ombra/core/viewer";
+import { activeIndex } from "@useombra/core/gallery-state";
+import { keepFocusInDialog } from "@useombra/core/focus-return";
+import { createThumbnailStrip } from "@useombra/core/thumbnail-strip";
+import type { ThumbnailStrip } from "@useombra/core/thumbnail-strip";
+import { navigateTo, stepFrom } from "@useombra/core/viewer";
+import type { NavigationParts } from "@useombra/core/viewer";
 
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";

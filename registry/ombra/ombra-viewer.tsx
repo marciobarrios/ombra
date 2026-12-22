@@ -16,20 +16,20 @@ import {
 import type { KeyboardEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import { chromeReducer } from "@ombra/core/chrome-tap";
-import type { ChromeAction, ChromeVisibility } from "@ombra/core/chrome-tap";
-import { isOpen } from "@ombra/core/gallery-state";
-import type { MorphSettings } from "@ombra/core/morph-driver";
+import { chromeReducer } from "@useombra/core/chrome-tap";
+import type { ChromeAction, ChromeVisibility } from "@useombra/core/chrome-tap";
+import { isOpen } from "@useombra/core/gallery-state";
+import type { MorphSettings } from "@useombra/core/morph-driver";
 import {
   morphFallbackSnapshot,
   serverMorphFallbackSnapshot,
   sessionMorphEngine,
   subscribeMorphFallback,
-} from "@ombra/core/morph-fallback";
-import type { Cell } from "@ombra/core/live";
-import type { FrameSample, MorphEngine, MorphKind } from "@ombra/core/types";
-import { createViewer, gestureReducer, initialGestures } from "@ombra/core/viewer";
-import type { GestureAction, Viewer } from "@ombra/core/viewer";
+} from "@useombra/core/morph-fallback";
+import type { Cell } from "@useombra/core/live";
+import type { FrameSample, MorphEngine, MorphKind } from "@useombra/core/types";
+import { createViewer, gestureReducer, initialGestures } from "@useombra/core/viewer";
+import type { GestureAction, Viewer } from "@useombra/core/viewer";
 
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";

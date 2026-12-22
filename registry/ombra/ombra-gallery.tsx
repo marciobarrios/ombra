@@ -7,9 +7,9 @@ import { cn } from "cn";
 import { createContext, useContext, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { loadAhead } from "@ombra/core/load-window";
-import type { OmbraGalleryItem } from "@ombra/core/types";
-import { formatDuration } from "@ombra/core/video-playback";
+import { loadAhead } from "@useombra/core/load-window";
+import type { OmbraGalleryItem } from "@useombra/core/types";
+import { formatDuration } from "@useombra/core/video-playback";
 
 import { MASONRY_GRID, frameRatio, masonryClasses } from "./gallery-layout";
 import { OmbraCaption } from "./ombra-caption";
