@@ -38,7 +38,7 @@
  * own scroll from slides added around it (MAR-702) added 76. The slide track and the page zoom
  * guard followed, and added 66. Moving the viewer's keys, chrome and gesture wiring into the core's
  * `createViewer` (MAR-726) saved 212, and moving `OmbraRoot`'s parts registry and requests into
- * the core's `createGalleryRoot` (MAR-727) 101.
+ * the core's `createGalleryRoot` (MAR-727) 76.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -46,13 +46,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_431;
+export const CORE_GZIP_MEASURED_BYTES = 34_456;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_925;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_950;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 30_357;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 30_376;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own

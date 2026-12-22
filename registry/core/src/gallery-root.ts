@@ -1,6 +1,6 @@
 import { duplicateIds, isOpening, neighbourAfterRemoval, payloadAnswer } from "./gallery-state";
 import type { GalleryAction, PayloadWait, Phase } from "./gallery-state";
-import type { Live } from "./live";
+import type { Cell } from "./live";
 import type { OpenIntent } from "./morph-driver";
 import type { RevealResult } from "./reveal-wait";
 import type { SlidesHandle } from "./slide-track";
@@ -82,11 +82,10 @@ export type RootCommit = {
 };
 
 export type GalleryRootOptions = {
-  props: Live<RootProps>;
   /** Changes the gallery state. */
   send: (action: GalleryAction) => void;
   /** The viewer's driver, when one is mounted. */
-  driver: Live<RootDriver | null>;
+  driver: () => RootDriver | null;
   /** Told the ID of the trigger that owns the open dialog, or null. */
   owner: (triggerId: string | null) => void;
   warn: (message: string) => void;
@@ -199,7 +198,12 @@ export function collectionOf(
  * The layer calls `rendered` as each render's values land, before any layout effect reads them,
  * then `flush` and `committed` after it commits.
  */
-export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryRootOptions) {
+export function createGalleryRoot({ send, driver, owner, warn }: GalleryRootOptions) {
+  // What the consumer passed, as of the latest render.
+  const props: Cell<RootProps> = {
+    current: { controlledOpen: false, controlledActive: false, controlledPayload: false },
+  };
+
   const registrations = new Map<symbol, Registration>();
   const triggers = new Set<TriggerRegistration>();
   const slideParts = new Set<SlideRegistration>();
@@ -237,7 +241,7 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
 
   // Without a viewer, the phases still advance so the state stays truthful.
   const run = (): RootDriver =>
-    driver.current ?? {
+    driver() ?? {
       open: (itemId) => {
         send({ type: "open-requested", itemId, restart: true });
         send({ type: "opened" });
@@ -457,8 +461,9 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
   };
 
   return {
-    /** Takes a render's resolved values. Call it before any layout effect can read them. */
-    rendered(render: RootRender) {
+    /** Takes a render's resolved values and props. Call it before any layout effect can read them. */
+    rendered(render: RootRender, next: RootProps) {
+      props.current = next;
       ({ phase, activeId, payload, requested } = render);
 
       if (render.activeProp !== undefined && render.activeProp === askedActive) askedActive = null;

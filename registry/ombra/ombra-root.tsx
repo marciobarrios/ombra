@@ -24,7 +24,6 @@ import type {
   LastSeen,
   MediaSource,
   RootDriver,
-  RootProps,
   SlideRegistration,
   TriggerRegistration,
   TriggerSource,
@@ -279,6 +278,14 @@ function ownerReducer(_: string | null, action: OwnerAction): string | null {
   return action.triggerId;
 }
 
+/** The root's controller and the viewer's driver box. */
+type RootParts = { root: GalleryRoot; driverRef: RefObject<OmbraDriver | null> };
+
+/** They never change, so nothing dispatches to this reducer. */
+function keepRoot(parts: RootParts): RootParts {
+  return parts;
+}
+
 type LastSeenAction = { type: "item-seen"; seen: LastSeen };
 
 function lastSeenReducer(_: LastSeen, action: LastSeenAction): LastSeen {
@@ -330,46 +337,45 @@ export function OmbraRoot({
 
   if (active.seen !== seen) sendSeen({ type: "item-seen", seen: active.seen });
 
-  const props = useRef<RootProps>({
-    controlledOpen: false,
-    controlledActive: false,
-    controlledPayload: false,
-  });
-
-  const driverRef = useRef<OmbraDriver | null>(null);
   const dialogActionsRef = useRef<Dialog.Root.Actions | null>(null);
   const trackHoldRef = useRef<(() => OmbraTrackHold) | null>(null);
   const zoomControlsRef = useRef<OmbraZoomControls | null>(null);
   const [ownerId, sendOwner] = useReducerWithBailout(ownerReducer, null);
-  const rootRef = useRef<GalleryRoot | null>(null);
 
   // Made once, during the first render, so the parts' first effects already register with it.
-  rootRef.current ??= createGalleryRoot({
-    props,
-    send,
-    driver: driverRef,
-    owner: (triggerId) => sendOwner({ type: "owner-found", triggerId }),
-    warn,
-  });
+  // The viewer sets the driver box; the root only hands it on.
+  const [{ root, driverRef }] = useReducer(keepRoot, null, () => {
+    const driver: RefObject<OmbraDriver | null> = { current: null };
 
-  const root = rootRef.current;
+    return {
+      driverRef: driver,
+      root: createGalleryRoot({
+        send,
+        driver: () => driver.current,
+        owner: (triggerId) => sendOwner({ type: "owner-found", triggerId }),
+        warn,
+      }),
+    };
+  });
 
   useEffect(() => () => root.destroy(), [root]);
 
   // The latest render's values, for callbacks and effects. An insertion effect runs before
   // every layout effect in the tree, so the viewer's effects never read the previous commit.
   useInsertionEffect(() => {
-    props.current = {
-      controlledOpen: openProp !== undefined,
-      controlledActive,
-      controlledPayload: payloadProp !== undefined,
-      onOpenChange,
-      onActiveIdChange,
-      onPayloadChange,
-      revealItem: revealProp,
-      itemIds,
-    };
-    root.rendered({ phase: state.phase, activeId, payload, requested, activeProp });
+    root.rendered(
+      { phase: state.phase, activeId, payload, requested, activeProp },
+      {
+        controlledOpen: openProp !== undefined,
+        controlledActive,
+        controlledPayload: payloadProp !== undefined,
+        onOpenChange,
+        onActiveIdChange,
+        onPayloadChange,
+        revealItem: revealProp,
+        itemIds,
+      },
+    );
   });
 
   // Registered without nodes, the order of `itemIds` holds even when a trigger leaves the
@@ -468,7 +474,7 @@ export function OmbraRoot({
       driverRef,
       dialogActionsRef,
     }),
-    [root, morph, morphFallback, send],
+    [root, morph, morphFallback, send, driverRef],
   );
 
   return (

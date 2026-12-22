@@ -73,21 +73,18 @@ function gallery(controlled: Partial<RootProps>) {
     close: () => void calls.push("close"),
   };
 
-  const props = {
-    current: {
-      controlledOpen: false,
-      controlledActive: false,
-      controlledPayload: false,
-      onOpenChange: (open: boolean) => void calls.push(`open-change ${open}`),
-      onActiveIdChange: (itemId: string) => void calls.push(`active-change ${itemId}`),
-      ...controlled,
-    },
+  const props: RootProps = {
+    controlledOpen: false,
+    controlledActive: false,
+    controlledPayload: false,
+    onOpenChange: (open: boolean) => void calls.push(`open-change ${open}`),
+    onActiveIdChange: (itemId: string) => void calls.push(`active-change ${itemId}`),
+    ...controlled,
   };
 
   const root = createGalleryRoot({
-    props,
     send: (action) => void sent.push(action),
-    driver: { current: driver },
+    driver: () => driver,
     owner: () => undefined,
     warn: (message) => void calls.push(`warn ${message}`),
   });
@@ -97,13 +94,10 @@ function gallery(controlled: Partial<RootProps>) {
   root.flush();
 
   const render = (activeProp: string | null) => {
-    root.rendered({
-      phase: "closed",
-      activeId: activeProp,
-      payload: null,
-      requested: activeProp,
-      activeProp,
-    });
+    root.rendered(
+      { phase: "closed", activeId: activeProp, payload: null, requested: activeProp, activeProp },
+      props,
+    );
     root.committed({
       phase: "closed",
       itemIds: ["a", "b", "c"],
