@@ -3,8 +3,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
   createContext,
-  useCallback,
   useContext,
+  useEffect,
   useInsertionEffect,
   useLayoutEffect,
   useMemo,
@@ -14,16 +14,24 @@ import {
 import type { ReactNode, RefObject } from "react";
 
 import {
-  activeIndex,
-  createGalleryState,
-  duplicateIds,
-  galleryReducer,
-  isOpen,
-  isOpening,
-  neighbourAfterRemoval,
-  payloadAnswer,
-} from "@ombra/core/gallery-state";
-import type { GalleryAction, GalleryState, PayloadWait, Phase } from "@ombra/core/gallery-state";
+  REQUEST_LAPSE_MS,
+  activeFor,
+  collectionOf,
+  createGalleryRoot,
+} from "@ombra/core/gallery-root";
+import type {
+  GalleryRoot,
+  LastSeen,
+  MediaSource,
+  RootDriver,
+  RootProps,
+  SlideRegistration,
+  TriggerRegistration,
+  TriggerSource,
+  ZoomRegistration,
+} from "@ombra/core/gallery-root";
+import { activeIndex, createGalleryState, galleryReducer, isOpen } from "@ombra/core/gallery-state";
+import type { GalleryAction, GalleryState, Phase } from "@ombra/core/gallery-state";
 import type { OpenIntent } from "@ombra/core/morph-driver";
 import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
 import type { RevealResult } from "@ombra/core/reveal-wait";
@@ -40,10 +48,7 @@ export type OmbraOpenIntent = OpenIntent;
  * and reports the phases back with `send`. Returns false when it cannot open yet, such as
  * before its trigger has mounted, and the root tries again on its next render.
  */
-export type OmbraDriver = {
-  open: (itemId: string, intent: OmbraOpenIntent) => boolean;
-  close: () => void;
-};
+export type OmbraDriver = RootDriver;
 
 export type OmbraRootProps = {
   children?: ReactNode;
@@ -97,39 +102,18 @@ export type OmbraRootProps = {
 };
 
 /** A trigger's element, and the media a morph flies from. */
-export type OmbraTriggerSource = {
-  itemId: string;
-  element: HTMLElement;
-  media: HTMLElement | null;
-};
+export type OmbraTriggerSource = TriggerSource;
 
-export type OmbraTriggerRegistration = {
-  itemId: string;
-  element: HTMLElement;
-  /** The key the trigger carries to the viewer, read when it is pressed. */
-  payload?: () => string | undefined;
-  /** The thumbnail a morph starts from. Defaults to the first image inside the trigger. */
-  media?: () => HTMLElement | null;
-};
+export type OmbraTriggerRegistration = TriggerRegistration;
 
 /** A slide's element, registered by `OmbraSlide`. */
-export type OmbraSlideRegistration = { itemId: string; element: HTMLElement };
+export type OmbraSlideRegistration = SlideRegistration;
 
 /** The full-size media a morph lands on, registered by `OmbraMedia`, and its intrinsic size. */
-export type OmbraMediaSource = {
-  itemId: string;
-  element: HTMLElement;
-  width: number;
-  height: number;
-};
+export type OmbraMediaSource = MediaSource;
 
 /** A zoom surface, registered by `OmbraZoom`. Only an item with one can zoom. */
-export type OmbraZoomRegistration = {
-  itemId: string;
-  element: HTMLElement;
-  /** The consumer's zoom ceiling. Without it, zoom stops at the media's natural size. */
-  maxScale?: number | undefined;
-};
+export type OmbraZoomRegistration = ZoomRegistration;
 
 /** The viewer's zoom, which the zoom buttons drive. */
 export type OmbraZoomControls = {
@@ -286,78 +270,7 @@ export function useOmbraState(): OmbraState {
   };
 }
 
-type Registration = { itemId: string; node: Element | null };
-
-type PendingOpen = {
-  itemId: string;
-  intent: OmbraOpenIntent;
-  /** Waits for the root to hold this payload and its collection before it opens. */
-  awaitsPayload?: PayloadWait;
-  /** Uncontrolled open, controlled active item: opens only if the parent selects `itemId`. */
-  awaitsActive: boolean;
-  /** The controlled `activeId` when the request was made, to tell a refusal from a wait. */
-  activeBefore: string | null | undefined;
-};
-
-/**
- * How long a request waits for a controlled parent that answers later, such as one that
- * puts `activeId` in the URL. A parent that never answers has refused once this passes.
- */
-export const REQUEST_LAPSE_MS = 1000;
-
-/** Items with a node in document order, then items without one in registration order. */
-function documentOrder(registrations: Iterable<Registration>): string[] {
-  const all = [...registrations];
-
-  const placed = all
-    .filter((registration) => registration.node !== null)
-    .sort((a, b) => {
-      if (!a.node || !b.node || a.node === b.node) return 0;
-
-      return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-    });
-
-  return [...placed, ...all.filter((registration) => registration.node === null)].map(
-    (registration) => registration.itemId,
-  );
-}
-
-function resolveActive(itemId: string | null, ids: readonly string[]): string | null {
-  return itemId !== null && ids.includes(itemId) ? itemId : (ids[0] ?? null);
-}
-
-/** The first registration still on the page for `itemId`, in document order. */
-function firstConnected<Part extends { itemId: string; element: HTMLElement }>(
-  parts: Iterable<Part>,
-  itemId: string,
-): Part | null {
-  let first: Part | null = null;
-
-  for (const part of parts) {
-    if (part.itemId !== itemId || !part.element.isConnected) continue;
-
-    const before =
-      first !== null &&
-      part.element.compareDocumentPosition(first.element) & Node.DOCUMENT_POSITION_FOLLOWING;
-
-    if (first === null || before) first = part;
-  }
-
-  return first;
-}
-
-function collectionOf(
-  itemIds: OmbraRootProps["itemIds"],
-  payload: string | null,
-): readonly string[] | undefined {
-  return itemIds instanceof Function ? itemIds(payload) : itemIds;
-}
-
-function sourceOf(trigger: OmbraTriggerRegistration): OmbraTriggerSource {
-  const media = trigger.media?.() ?? trigger.element.querySelector("img");
-
-  return { itemId: trigger.itemId, element: trigger.element, media };
-}
+export { REQUEST_LAPSE_MS };
 
 /** The trigger that owns the open dialog, found after the triggers' refs attach. */
 type OwnerAction = { type: "owner-found"; triggerId: string | null };
@@ -366,13 +279,10 @@ function ownerReducer(_: string | null, action: OwnerAction): string | null {
   return action.triggerId;
 }
 
-/** The collection the requested item was last seen in. */
-type LastSeen = { itemId: string; ids: readonly string[] } | null;
-
-type LastSeenAction = { type: "item-seen"; itemId: string; ids: readonly string[] };
+type LastSeenAction = { type: "item-seen"; seen: LastSeen };
 
 function lastSeenReducer(_: LastSeen, action: LastSeenAction): LastSeen {
-  return { itemId: action.itemId, ids: action.ids };
+  return action.seen;
 }
 
 // Next.js and Vite replace `process.env.NODE_ENV` at build time. Declared here so a
@@ -405,11 +315,9 @@ export function OmbraRoot({
     createGalleryState(defaultActiveId, defaultPayload ?? null),
   );
 
-  const controlledOpen = openProp !== undefined;
   const controlledActive = activeProp !== undefined;
-  const controlledPayload = payloadProp !== undefined;
   const requested = controlledActive ? activeProp : state.activeId;
-  const payload = controlledPayload ? payloadProp : state.payload;
+  const payload = payloadProp !== undefined ? payloadProp : state.payload;
   const collection = collectionOf(itemIds, payload);
 
   // The collection the requested item was last seen in, so a controlled item that was
@@ -417,139 +325,52 @@ export function OmbraRoot({
   // Recorded during render, as React's pattern for information from previous renders does:
   // the render that loses the item must already resolve its neighbour.
   const [seen, sendSeen] = useReducer(lastSeenReducer, null);
+  const active = activeFor(requested, state.itemIds, seen);
+  const activeId = active.activeId;
 
-  let activeId: string | null;
+  if (active.seen !== seen) sendSeen({ type: "item-seen", seen: active.seen });
 
-  if (requested !== null && state.itemIds.includes(requested)) {
-    activeId = requested;
-
-    if (seen?.itemId !== requested || seen.ids !== state.itemIds) {
-      sendSeen({ type: "item-seen", itemId: requested, ids: state.itemIds });
-    }
-  } else if (requested !== null && seen !== null && seen.itemId === requested) {
-    activeId =
-      neighbourAfterRemoval(seen.ids, state.itemIds, requested) ?? state.itemIds[0] ?? null;
-  } else {
-    activeId = state.itemIds[0] ?? null;
-  }
-
-  const registrations = useRef(new Map<symbol, Registration>());
-  const idsRef = useRef(state.itemIds);
-  const phaseRef = useRef(state.phase);
-  const activeRef = useRef(activeId);
-  const askedActive = useRef<string | null>(null);
-  const askedAt = useRef(0);
-  const pendingOpen = useRef<PendingOpen | null>(null);
-  const drivenOpen = useRef(false);
-  const drivenClose = useRef(false);
-  const defaultOpened = useRef(false);
-  const emptied = useRef(false);
-  const warned = useRef(new Set<string>());
-  const flushQueued = useRef(false);
-  const driverRef = useRef<OmbraDriver | null>(null);
-  const dialogActionsRef = useRef<Dialog.Root.Actions | null>(null);
-  const triggers = useRef(new Set<OmbraTriggerRegistration>());
-
-  const props = useRef({
-    controlledOpen,
-    controlledActive,
-    controlledPayload,
-    onOpenChange,
-    onActiveIdChange,
-    onPayloadChange,
-    revealProp,
-    itemIds,
+  const props = useRef<RootProps>({
+    controlledOpen: false,
+    controlledActive: false,
+    controlledPayload: false,
   });
 
-  const payloadRef = useRef(payload);
+  const driverRef = useRef<OmbraDriver | null>(null);
+  const dialogActionsRef = useRef<Dialog.Root.Actions | null>(null);
+  const trackHoldRef = useRef<(() => OmbraTrackHold) | null>(null);
+  const zoomControlsRef = useRef<OmbraZoomControls | null>(null);
+  const [ownerId, sendOwner] = useReducerWithBailout(ownerReducer, null);
+  const rootRef = useRef<GalleryRoot | null>(null);
 
-  // Unresolved, so an initial or controlled ID still counts before its item registers.
-  const requestedRef = useRef(requested);
+  // Made once, during the first render, so the parts' first effects already register with it.
+  rootRef.current ??= createGalleryRoot({
+    props,
+    send,
+    driver: driverRef,
+    owner: (triggerId) => sendOwner({ type: "owner-found", triggerId }),
+    warn,
+  });
+
+  const root = rootRef.current;
+
+  useEffect(() => () => root.destroy(), [root]);
 
   // The latest render's values, for callbacks and effects. An insertion effect runs before
   // every layout effect in the tree, so the viewer's effects never read the previous commit.
   useInsertionEffect(() => {
     props.current = {
-      controlledOpen,
+      controlledOpen: openProp !== undefined,
       controlledActive,
-      controlledPayload,
+      controlledPayload: payloadProp !== undefined,
       onOpenChange,
       onActiveIdChange,
       onPayloadChange,
-      revealProp,
+      revealItem: revealProp,
       itemIds,
     };
-    phaseRef.current = state.phase;
-    activeRef.current = activeId;
-    payloadRef.current = payload;
-    requestedRef.current = requested;
-
-    if (activeProp !== undefined && activeProp === askedActive.current) askedActive.current = null;
+    root.rendered({ phase: state.phase, activeId, payload, requested, activeProp });
   });
-
-  const warnOnce = useCallback((key: string, message: string) => {
-    if (warned.current.has(key)) return;
-
-    warned.current.add(key);
-    warn(message);
-  }, []);
-
-  // Without a viewer, the phases still advance so the state stays truthful.
-  const driver = useCallback(
-    (): OmbraDriver =>
-      driverRef.current ?? {
-        open: (itemId) => {
-          send({ type: "open-requested", itemId, restart: true });
-          send({ type: "opened" });
-
-          return true;
-        },
-        close: () => {
-          send({ type: "close-requested" });
-          send({ type: "closed" });
-        },
-      },
-    [send],
-  );
-
-  const flush = useCallback(() => {
-    flushQueued.current = false;
-
-    const ordered = documentOrder(registrations.current.values());
-
-    for (const id of duplicateIds(ordered)) {
-      warnOnce(`duplicate:${id}`, `more than one item is registered as "${id}".`);
-    }
-
-    const unique = [...new Set(ordered)];
-
-    idsRef.current = unique;
-    send({ type: "items-registered", itemIds: unique });
-  }, [send, warnOnce]);
-
-  const registerItem = useCallback(
-    (itemId: string, node: Element | null = null) => {
-      const key = Symbol(itemId);
-
-      const queueFlush = () => {
-        // The root's own layout effect flushes after its children's. A part that registers
-        // without the root rendering again still lands before the next frame.
-        if (flushQueued.current) return;
-
-        flushQueued.current = true;
-        queueMicrotask(flush);
-      };
-
-      registrations.current.set(key, { itemId, node });
-      queueFlush();
-
-      return () => {
-        registrations.current.delete(key);
-        queueFlush();
-      };
-    },
-    [flush],
-  );
 
   // Registered without nodes, the order of `itemIds` holds even when a trigger leaves the
   // page. Keyed by content, so a list rebuilt on every render registers once.
@@ -563,339 +384,14 @@ export function OmbraRoot({
   useLayoutEffect(() => {
     if (itemKey === null) return;
 
-    const stops = (itemIdsRef.current ?? []).map((itemId) => registerItem(itemId));
+    const stops = (itemIdsRef.current ?? []).map((itemId) => root.registerItem(itemId));
 
     return () => {
       for (const stop of stops) stop();
     };
-  }, [itemKey, registerItem]);
+  }, [itemKey, root]);
 
-  const triggerFor = useCallback((itemId: string): OmbraTriggerSource | null => {
-    const first = firstConnected(triggers.current, itemId);
-
-    return first && sourceOf(first);
-  }, []);
-
-  const revealItem = useCallback(
-    (itemId: string): { result: RevealResult } | null => {
-      const reveal = props.current.revealProp;
-
-      if (!reveal) return null;
-
-      try {
-        const result = reveal(itemId);
-
-        // The viewer only waits on it; a rejection is the consumer's to report.
-        if (result instanceof Promise) result.catch(() => undefined);
-
-        return { result };
-      } catch (error) {
-        warnOnce(`reveal:${String(error)}`, `revealItem threw for "${itemId}": ${String(error)}`);
-
-        return { result: false };
-      }
-    },
-    [warnOnce],
-  );
-
-  const slideParts = useRef(new Set<OmbraSlideRegistration>());
-  const mediaParts = useRef(new Set<OmbraMediaSource>());
-  const slidesHandle = useRef<OmbraSlidesHandle | null>(null);
-  const slidesListeners = useRef(new Set<() => void>());
-  const trackHoldRef = useRef<(() => OmbraTrackHold) | null>(null);
-  const zoomParts = useRef(new Set<OmbraZoomRegistration>());
-  const zoomListeners = useRef(new Set<() => void>());
-  const zoomControlsRef = useRef<OmbraZoomControls | null>(null);
-
-  const registerSlide = useCallback((slide: OmbraSlideRegistration) => {
-    slideParts.current.add(slide);
-
-    return () => {
-      slideParts.current.delete(slide);
-    };
-  }, []);
-
-  const slideFor = useCallback(
-    (itemId: string) => firstConnected(slideParts.current, itemId)?.element ?? null,
-    [],
-  );
-
-  const slideItem = useCallback((element: Element) => {
-    for (const slide of slideParts.current) {
-      if (slide.element === element) return slide.itemId;
-    }
-
-    return null;
-  }, []);
-
-  const registerMedia = useCallback((media: OmbraMediaSource) => {
-    mediaParts.current.add(media);
-
-    return () => {
-      mediaParts.current.delete(media);
-    };
-  }, []);
-
-  const mediaFor = useCallback((itemId: string) => firstConnected(mediaParts.current, itemId), []);
-
-  const notifyZoom = useCallback(() => {
-    for (const listener of zoomListeners.current) listener();
-  }, []);
-
-  // Every slide of an opening viewer registers its surface at once: tell the listeners once.
-  const zoomNotifyQueued = useRef(false);
-
-  const queueZoomNotify = useCallback(() => {
-    if (zoomNotifyQueued.current) return;
-
-    zoomNotifyQueued.current = true;
-    queueMicrotask(() => {
-      zoomNotifyQueued.current = false;
-      notifyZoom();
-    });
-  }, [notifyZoom]);
-
-  const registerZoom = useCallback(
-    (zoom: OmbraZoomRegistration) => {
-      zoomParts.current.add(zoom);
-      queueZoomNotify();
-
-      return () => {
-        zoomParts.current.delete(zoom);
-        queueZoomNotify();
-      };
-    },
-    [queueZoomNotify],
-  );
-
-  const zoomFor = useCallback(
-    (itemId: string) => firstConnected(zoomParts.current, itemId)?.element ?? null,
-    [],
-  );
-
-  const zoomHintFor = useCallback(
-    (itemId: string) => firstConnected(zoomParts.current, itemId)?.maxScale,
-    [],
-  );
-
-  const subscribeZoom = useCallback((listener: () => void) => {
-    zoomListeners.current.add(listener);
-
-    return () => {
-      zoomListeners.current.delete(listener);
-    };
-  }, []);
-
-  const notifySlides = useCallback(() => {
-    for (const listener of slidesListeners.current) listener();
-  }, []);
-
-  const registerSlides = useCallback(
-    (handle: OmbraSlidesHandle) => {
-      if (slidesHandle.current && slidesHandle.current.element !== handle.element) {
-        warn("more than one <OmbraSlides> is mounted in one root; the latest one is used.");
-      }
-
-      slidesHandle.current = handle;
-      notifySlides();
-
-      return () => {
-        if (slidesHandle.current !== handle) return;
-
-        slidesHandle.current = null;
-        notifySlides();
-      };
-    },
-    [notifySlides],
-  );
-
-  const slides = useCallback(() => slidesHandle.current, []);
-
-  const subscribeSlides = useCallback((listener: () => void) => {
-    slidesListeners.current.add(listener);
-
-    return () => {
-      slidesListeners.current.delete(listener);
-    };
-  }, []);
-
-  const [ownerId, sendOwner] = useReducerWithBailout(ownerReducer, null);
-
-  // Base UI marks the current item's trigger as the one that owns the dialog, so its
-  // `aria-expanded` and default focus return follow navigation, not the opening press.
-  const syncOwner = useCallback(() => {
-    const itemId = phaseRef.current === "closed" ? null : activeRef.current;
-    const owner = itemId === null ? null : triggerFor(itemId);
-
-    sendOwner({ type: "owner-found", triggerId: owner?.element.id || null });
-  }, [triggerFor, sendOwner]);
-
-  const registerTrigger = useCallback(
-    (trigger: OmbraTriggerRegistration) => {
-      triggers.current.add(trigger);
-      // A trigger can mount or leave without the root rendering again.
-      queueMicrotask(syncOwner);
-
-      return () => {
-        triggers.current.delete(trigger);
-        queueMicrotask(syncOwner);
-      };
-    },
-    [syncOwner],
-  );
-
-  const askParentForActive = useCallback((itemId: string) => {
-    if (askedActive.current === itemId) return;
-
-    askedActive.current = itemId;
-    askedAt.current = performance.now();
-    props.current.onActiveIdChange?.(itemId);
-  }, []);
-
-  const answerWait = useCallback(
-    (itemId: string | null) =>
-      itemId !== null && itemId === askedActive.current
-        ? Math.max(0, askedAt.current + REQUEST_LAPSE_MS - performance.now())
-        : 0,
-    [],
-  );
-
-  const requestActive = useCallback(
-    (itemId: string) => {
-      if (!idsRef.current.includes(itemId)) return;
-
-      if (itemId === activeRef.current) {
-        // Back on the item the parent kept, so the next swipe away may ask again.
-        askedActive.current = null;
-
-        return;
-      }
-
-      if (props.current.controlledActive) {
-        askParentForActive(itemId);
-
-        return;
-      }
-
-      activeRef.current = itemId;
-      send({ type: "active-changed", itemId });
-      props.current.onActiveIdChange?.(itemId);
-    },
-    [send, askParentForActive],
-  );
-
-  /** A request the parent has to answer. A newer request, a close, or silence replaces it. */
-  const holdForParent = useCallback((pending: PendingOpen) => {
-    pendingOpen.current = pending;
-
-    window.setTimeout(() => {
-      if (pendingOpen.current === pending) pendingOpen.current = null;
-    }, REQUEST_LAPSE_MS);
-  }, []);
-
-  /**
-   * The active item the consumer knows of. None when the item it chose left the collection,
-   * as after a switch of gallery, so pressing the new gallery's first item still reports it.
-   */
-  const knownActive = useCallback(() => {
-    const chosen = requestedRef.current;
-
-    return chosen !== null && idsRef.current.includes(chosen) ? activeRef.current : null;
-  }, []);
-
-  /** Starts the driver, then reports what changed. */
-  const startOpen = useCallback(
-    (itemId: string, intent: OmbraOpenIntent) => {
-      const wasClosed = !isOpening(phaseRef.current);
-      const changed = itemId !== knownActive();
-
-      if (!driver().open(itemId, intent)) return false;
-
-      drivenClose.current = false;
-
-      if (!props.current.controlledActive && changed) {
-        activeRef.current = itemId;
-        props.current.onActiveIdChange?.(itemId);
-      }
-
-      if (!props.current.controlledOpen && wasClosed) props.current.onOpenChange?.(true);
-
-      return true;
-    },
-    [driver, knownActive],
-  );
-
-  const requestOpen = useCallback(
-    (itemId: string, intent: OmbraOpenIntent = { reason: "trigger" }, payload?: string) => {
-      if (payload !== undefined && payload !== payloadRef.current) {
-        // The viewer can only open on the payload's collection once the root holds it. The
-        // effect below opens it then, or drops the request if a controlled parent refuses.
-        if (!collectionOf(props.current.itemIds, payload)?.includes(itemId)) {
-          warnOnce(`unmatched:${itemId}`, `the payload's itemIds do not include "${itemId}".`);
-
-          return false;
-        }
-
-        holdForParent({
-          itemId,
-          intent,
-          awaitsActive: false,
-          activeBefore: requestedRef.current,
-          awaitsPayload: { payload, before: payloadRef.current },
-        });
-
-        if (!props.current.controlledPayload) send({ type: "payload-changed", payload });
-
-        props.current.onPayloadChange?.(payload);
-
-        return true;
-      }
-
-      if (!idsRef.current.includes(itemId)) {
-        warnOnce(`unmatched:${itemId}`, `nothing is registered as "${itemId}", so it cannot open.`);
-
-        return false;
-      }
-
-      const { controlledOpen: openIsControlled, controlledActive: activeIsControlled } =
-        props.current;
-
-      if (activeIsControlled && itemId !== knownActive()) askParentForActive(itemId);
-
-      if (openIsControlled) {
-        // The parent decides. The effect below starts the morph once `open` arrives.
-        holdForParent({ itemId, intent, awaitsActive: false, activeBefore: requestedRef.current });
-
-        if (!isOpening(phaseRef.current)) props.current.onOpenChange?.(true);
-
-        return true;
-      }
-
-      if (activeIsControlled && itemId !== knownActive()) {
-        // Refusing the item refuses the open, so the viewer never shows an item the parent declined.
-        holdForParent({ itemId, intent, awaitsActive: true, activeBefore: requestedRef.current });
-
-        return true;
-      }
-
-      return startOpen(itemId, intent);
-    },
-    [askParentForActive, holdForParent, knownActive, send, startOpen, warnOnce],
-  );
-
-  const requestClose = useCallback(() => {
-    if (!isOpening(phaseRef.current)) return;
-
-    pendingOpen.current = null;
-    props.current.onOpenChange?.(false);
-
-    if (!props.current.controlledOpen) driver().close();
-  }, [driver]);
-
-  useLayoutEffect(() => {
-    flush();
-    syncOwner();
-  });
+  useLayoutEffect(() => root.flush());
 
   // The dialog stays mounted until the driver reports its close landed. This runs after the
   // Base UI root below has seen `open` turn false, which a child's effect would precede.
@@ -903,124 +399,37 @@ export function OmbraRoot({
     if (state.phase === "closed") dialogActionsRef.current?.unmount();
   }, [state.phase]);
 
-  // Follows a controlled `open`, a controlled active item an open waits on, the initial
-  // `defaultOpen`, and an emptied collection. Runs every commit, so a phase that drifted
-  // from the prop, as a View Transition opening can, is put right.
-  useLayoutEffect(() => {
-    const ids = idsRef.current;
-    const waiting = pendingOpen.current?.awaitsPayload;
-
-    if (pendingOpen.current && waiting) {
-      const { itemId, intent } = pendingOpen.current;
-      // The viewer has rendered the payload's collection once the state holds it.
-      const answer = payloadAnswer(waiting, payload, state.itemIds, itemId);
-
-      if (answer !== "waiting") pendingOpen.current = null;
-
-      if (answer === "open") requestOpen(itemId, intent);
-    } else if (pendingOpen.current && !ids.includes(pendingOpen.current.itemId)) {
-      // A request for an item that has since left the collection is void.
-      pendingOpen.current = null;
-    }
-
-    const pending = pendingOpen.current;
-
-    // A View Transition close stays "open" until its update callback runs. One close per
-    // closing, so a commit in between does not start a second transition.
-    if (!isOpening(state.phase)) drivenClose.current = false;
-
-    if (controlledOpen && openProp) {
-      if (!drivenOpen.current && ids.length > 0) {
-        const itemId =
-          pending && !controlledActive ? pending.itemId : resolveActive(requestedRef.current, ids);
-
-        if (itemId && startOpen(itemId, pending?.intent ?? { reason: "programmatic" })) {
-          drivenOpen.current = true;
-          pendingOpen.current = null;
-        }
-      }
-    } else if (controlledOpen) {
-      drivenOpen.current = false;
-
-      if (isOpening(state.phase) && !drivenClose.current) {
-        drivenClose.current = true;
-        driver().close();
-      }
-    } else if (pending?.awaitsActive) {
-      // Accepted: open on it. Answered with another item: refused. Otherwise still waiting.
-      if (knownActive() === pending.itemId) {
-        pendingOpen.current = null;
-        startOpen(pending.itemId, pending.intent);
-      } else if (requestedRef.current !== pending.activeBefore) {
-        pendingOpen.current = null;
-      }
-    }
-
-    const initial = resolveActive(requestedRef.current, ids);
-
-    if (!controlledOpen && defaultOpen && !defaultOpened.current && initial !== null) {
-      defaultOpened.current = driver().open(initial, { reason: "programmatic" });
-    }
-
-    if (ids.length > 0) {
-      emptied.current = false;
-    } else if (isOpening(state.phase) && !emptied.current) {
-      emptied.current = true;
-      requestClose();
-    }
-  });
-
-  // An active item that left the collection hands over to its neighbour. The consumer
-  // only hears about it here, because no request made the change.
-  const previousActive = useRef(activeId);
-  // The payload the registered collection was built for. Its items register a render after
-  // the payload changes, so this tells another gallery from a removal.
-  const itemsFor = useRef({ itemIds: state.itemIds, payload });
-
-  useLayoutEffect(() => {
-    const previous = previousActive.current;
-    const built = itemsFor.current;
-    const galleryChanged = built.itemIds !== state.itemIds && built.payload !== payload;
-
-    previousActive.current = activeId;
-
-    if (built.itemIds !== state.itemIds) itemsFor.current = { itemIds: state.itemIds, payload };
-
-    if (previous === null || activeId === null || previous === activeId) return;
-
-    // Another gallery replaced the collection: the press that chose it names the item.
-    if (galleryChanged || state.itemIds.includes(previous)) return;
-
-    // The parent picked the replacement itself in the same update.
-    if (controlledActive && activeId === activeProp) return;
-
-    if (controlledActive) askParentForActive(activeId);
-    else onActiveIdChange?.(activeId);
-  }, [
-    activeId,
-    activeProp,
-    state.itemIds,
-    payload,
-    controlledActive,
-    askParentForActive,
-    onActiveIdChange,
-  ]);
+  // Runs every commit, so a phase that drifted from the prop is put right.
+  useLayoutEffect(() =>
+    root.committed({
+      phase: state.phase,
+      itemIds: state.itemIds,
+      payload,
+      open: openProp,
+      defaultOpen,
+      activeId,
+      activeProp,
+    }),
+  );
 
   useLayoutEffect(() => {
     if (!controlledActive || activeProp === null || state.itemIds.length === 0) return;
 
     if (state.itemIds.includes(activeProp) || seen?.itemId === activeProp) return;
 
-    warnOnce(`unmatched:${activeProp}`, `activeId "${activeProp}" matches no registered item.`);
-  }, [state.itemIds, activeProp, controlledActive, seen, warnOnce]);
+    root.warnOnce(
+      `unmatched:${activeProp}`,
+      `activeId "${activeProp}" matches no registered item.`,
+    );
+  }, [state.itemIds, activeProp, controlledActive, seen, root]);
 
   // The page behind follows the viewer: an active item with no trigger mounted, such as a row a
   // virtualized list left out, asks the consumer to bring it back, so a close finds it in place.
   useLayoutEffect(() => {
-    if (state.phase !== "open" || activeId === null || triggerFor(activeId)) return;
+    if (state.phase !== "open" || activeId === null || root.triggerFor(activeId)) return;
 
-    revealItem(activeId);
-  }, [state.phase, activeId, triggerFor, revealItem]);
+    root.revealItem(activeId);
+  }, [state.phase, activeId, root]);
 
   // Checked once, against the first items that register.
   const defaultChecked = useRef(false);
@@ -1033,12 +442,12 @@ export function OmbraRoot({
     if (controlledActive || defaultActiveId === null) return;
 
     if (!state.itemIds.includes(defaultActiveId)) {
-      warnOnce(
+      root.warnOnce(
         `unmatched:${defaultActiveId}`,
         `defaultActiveId "${defaultActiveId}" matches no registered item.`,
       );
     }
-  }, [state.itemIds, controlledActive, defaultActiveId, warnOnce]);
+  }, [state.itemIds, controlledActive, defaultActiveId, root]);
 
   const resolved = useMemo<GalleryState>(
     () =>
@@ -1050,62 +459,16 @@ export function OmbraRoot({
 
   const actions = useMemo<OmbraRootActions>(
     () => ({
+      ...root,
       morph,
       morphFallback,
       send,
-      requestOpen,
-      requestClose,
-      requestActive,
-      latestActiveId: () => activeRef.current,
-      answerWait,
-      registerItem,
-      registerTrigger,
-      triggerFor,
-      revealItem,
-      registerSlide,
-      slideFor,
-      slideItem,
-      registerMedia,
-      mediaFor,
-      registerZoom,
-      zoomFor,
-      zoomHintFor,
-      subscribeZoom,
-      notifyZoom,
       zoomControlsRef,
-      registerSlides,
-      slides,
-      subscribeSlides,
       trackHoldRef,
       driverRef,
       dialogActionsRef,
     }),
-    [
-      morph,
-      morphFallback,
-      send,
-      requestOpen,
-      requestClose,
-      requestActive,
-      answerWait,
-      registerItem,
-      registerTrigger,
-      triggerFor,
-      revealItem,
-      registerSlide,
-      slideFor,
-      slideItem,
-      registerMedia,
-      mediaFor,
-      registerZoom,
-      zoomFor,
-      zoomHintFor,
-      subscribeZoom,
-      notifyZoom,
-      registerSlides,
-      slides,
-      subscribeSlides,
-    ],
+    [root, morph, morphFallback, send],
   );
 
   return (
@@ -1123,14 +486,7 @@ export function OmbraRoot({
             if (next) {
               // The root opens the viewer, so Base UI does not open it a second time.
               details.cancel();
-
-              const pressed = [...triggers.current].find(
-                (trigger) => trigger.element === details.trigger,
-              );
-
-              if (pressed) {
-                requestOpen(pressed.itemId, { reason: "trigger" }, pressed.payload?.());
-              }
+              root.triggerPressed(details.trigger);
 
               return;
             }
@@ -1138,7 +494,7 @@ export function OmbraRoot({
             // The viewer stays mounted until the driver's close morph lands.
             details.preventUnmountOnClose();
 
-            requestClose();
+            root.requestClose();
           }}
         >
           {children}
