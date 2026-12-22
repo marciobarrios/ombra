@@ -15,7 +15,9 @@ import {
 import type { ReactNode, Ref } from "react";
 
 import { activeIndex } from "@ombra/core/gallery-state";
-import { centredLeft } from "@ombra/core/scroll-range";
+import { keepFocusInDialog } from "@ombra/core/focus-return";
+import { createThumbnailStrip } from "@ombra/core/thumbnail-strip";
+import type { ThumbnailStrip } from "@ombra/core/thumbnail-strip";
 import { navigateTo, stepFrom } from "@ombra/core/viewer";
 import type { NavigationParts } from "@ombra/core/viewer";
 
@@ -123,19 +125,8 @@ export function useOmbraAction<State extends Record<string, unknown>>(
           onClick: () => {
             if (!off) onPress();
           },
-          // Disabling the focused control makes the browser drop focus on the page,
-          // and the viewer's keys stop working. The dialog itself can take it.
           onBlur: (event) => {
-            const button = event.currentTarget;
-
-            if (!button.disabled || !button.isConnected) return;
-
-            const dialog = button.closest<HTMLElement>("[role=dialog]");
-            const next = event.relatedTarget;
-
-            if (!dialog || (next instanceof Node && dialog.contains(next))) return;
-
-            dialog.focus({ preventScroll: true });
+            keepFocusInDialog(event.currentTarget, event.relatedTarget);
           },
         },
         props,
@@ -233,10 +224,7 @@ export function OmbraCounter({ ref, render, className, children, ...props }: Omb
 
 type StripAction = { type: "strip-measured"; overflowing: boolean };
 
-/** Reports whether a thumbnail is near the strip's view, until the returned cleanup runs. */
-type StripWatch = (element: Element, report: (near: boolean) => void) => () => void;
-
-const StripContext = createContext<StripWatch | null>(null);
+const StripContext = createContext<ThumbnailStrip["watch"] | null>(null);
 
 type NearAction = { type: "strip-viewed"; near: boolean };
 
@@ -300,46 +288,14 @@ export function OmbraThumbnails({
     stripRef.current = node;
   }, []);
 
-  // A long strip mounts only the thumbnails within one strip width of its view, so a large
-  // gallery holds a few dozen thumbnail images rather than one per item (MAR-31). Every button
-  // keeps its box, so the strip's length and snap points never change.
-  const reports = useRef(new Map<Element, (near: boolean) => void>());
-  const observerRef = useRef<IntersectionObserver | null>(null);
-
-  const watch = useMemo<StripWatch>(
-    () => (element, report) => {
-      reports.current.set(element, report);
-      observerRef.current?.observe(element);
-
-      return () => {
-        reports.current.delete(element);
-        observerRef.current?.unobserve(element);
-      };
-    },
-    [],
+  // Every button keeps its box, so the strip's length and snap points never change.
+  const controller = useMemo(
+    () =>
+      createThumbnailStrip((measured) => {
+        send({ type: "strip-measured", overflowing: measured });
+      }),
+    [send],
   );
-
-  useLayoutEffect(() => {
-    const strip = stripRef.current;
-
-    if (single || !strip || !ready) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) reports.current.get(entry.target)?.(entry.isIntersecting);
-      },
-      { root: strip, rootMargin: "0px 100%" },
-    );
-
-    observerRef.current = observer;
-
-    for (const element of reports.current.keys()) observer.observe(element);
-
-    return () => {
-      observerRef.current = null;
-      observer.disconnect();
-    };
-  }, [single, ready]);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -347,45 +303,12 @@ export function OmbraThumbnails({
 
     if (single || !strip || !row || !ready) return;
 
-    const measure = () => {
-      const style = getComputedStyle(row);
-      const pad = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
-
-      send({
-        type: "strip-measured",
-        overflowing: row.scrollWidth - pad > strip.clientWidth + 1,
-      });
-    };
-
-    measure();
-
-    const observer = new ResizeObserver(measure);
-
-    observer.observe(strip);
-    observer.observe(row);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [send, single, ready]);
+    return controller.bind(strip, row);
+  }, [controller, single, ready]);
 
   useLayoutEffect(() => {
-    const strip = stripRef.current;
-
-    if (!strip || !ready) return;
-
-    const current = strip.querySelector<HTMLElement>(
-      "[data-slot=ombra-thumbnail][data-active=true]",
-    );
-
-    if (!current) return;
-
-    const left = centredLeft(strip, current);
-    // More than two strip widths away, a glide would pass thumbnails too fast to mount.
-    const far = Math.abs(left - strip.scrollLeft) > 2 * strip.clientWidth;
-
-    strip.scrollTo({ left, behavior: far ? "instant" : behavior });
-  }, [root.activeId, root.phase, behavior, overflowing, ready]);
+    controller.centre(behavior);
+  }, [controller, root.activeId, root.phase, behavior, overflowing, ready]);
 
   const strip = useRender({
     defaultTagName: "nav",
@@ -411,7 +334,7 @@ export function OmbraThumbnails({
             overflowing ? "px-[max(0.25rem,calc(50%-1.375rem))]" : "px-1",
           )}
         >
-          <StripContext.Provider value={watch}>{children}</StripContext.Provider>
+          <StripContext.Provider value={controller.watch}>{children}</StripContext.Provider>
         </div>
       ),
     },

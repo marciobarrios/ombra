@@ -391,6 +391,11 @@
           "target": "@components/ombra/tap.ts"
         },
         {
+          "path": "registry/core/src/thumbnail-strip.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/thumbnail-strip.ts"
+        },
+        {
           "path": "registry/core/src/video-playback.ts",
           "type": "registry:lib",
           "target": "@components/ombra/video-playback.ts"

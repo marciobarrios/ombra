@@ -162,6 +162,28 @@ export type ViewerOptions = Omit<MorphDriverOptions, "parts" | "zoomHome"> & {
   onPullChange: (pulling: boolean) => void;
 };
 
+export type GestureState = { zoomed: boolean; pulling: boolean };
+
+export const initialGestures: GestureState = { zoomed: false, pulling: false };
+
+export type GestureAction =
+  | { type: "zoom-entered" }
+  | { type: "zoom-left" }
+  | { type: "pull-started" }
+  | { type: "pull-ended" };
+
+/**
+ * Whether the photo rests above its fitted size, and whether a pull holds it. Only a crossing of
+ * either line changes the state: the same object comes back otherwise.
+ */
+export function gestureReducer(state: GestureState, action: GestureAction): GestureState {
+  const zoomed = action.type === "zoom-entered" || (state.zoomed && action.type !== "zoom-left");
+
+  const pulling = action.type === "pull-started" || (state.pulling && action.type !== "pull-ended");
+
+  return zoomed === state.zoomed && pulling === state.pulling ? state : { zoomed, pulling };
+}
+
 export type Viewer = {
   /** The open and close. `run`, `mount` and `destroy` are the layer's to call, as it documents. */
   driver: MorphDriver;

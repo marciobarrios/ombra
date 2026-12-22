@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
+import { describeGalleries } from "./galleries";
+
 const photoCount = photos.length;
 
-test.describe("spike navigation", () => {
+describeGalleries("spike navigation", (gallery) => {
   // Right to left (MAR-32), the keys mirror and the track runs the other way. The buttons
   // keep their names, so the keyboard run covers both directions' logic.
   for (const [input, dir] of [
@@ -18,7 +20,7 @@ test.describe("spike navigation", () => {
     }) => {
       if (!isMobile) await page.setViewportSize({ width: 1520, height: 1648 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.goto(`/spike?engine=fade${dir === "rtl" ? "&dir=rtl" : ""}`);
+      await page.goto(gallery.url(`engine=fade${dir === "rtl" ? "&dir=rtl" : ""}`));
 
       // The bench mirrors the page in an effect after hydration. A click that lands meanwhile
       // presses on one photo and releases on another, so nothing opens (MAR-608).
@@ -185,7 +187,7 @@ test.describe("spike navigation", () => {
 
   test("a resize keeps the active slide centred", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
     await page
       .getByRole("button", { name: "Snowy peaks under the Milky Way", exact: true })
       .click();
@@ -215,7 +217,7 @@ test.describe("spike navigation", () => {
   // fail shows a fallback in its box without stopping navigation.
   test("loads one neighbour ahead and steps past a failed photo", async ({ page }) => {
     await page.route(/\/photos\/08-/, (route) => route.abort());
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
     await page.waitForLoadState("networkidle");
 
     const large: string[] = [];
@@ -261,7 +263,7 @@ test.describe("spike navigation", () => {
     test.slow();
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=fade&photos=5000");
+    await page.goto(gallery.url("engine=fade&photos=5000"));
     await page.locator("[data-slot=ombra-trigger]").first().click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 
@@ -366,7 +368,7 @@ test.describe("spike navigation", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=fade&photos=500");
+    await page.goto(gallery.url("engine=fade&photos=500"));
     await page.locator("[data-slot=ombra-trigger]").first().click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 

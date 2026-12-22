@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { createContext, useContext, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { connectionHint, loadOrder, loadReach } from "@ombra/core/load-window";
+import { loadAhead } from "@ombra/core/load-window";
 import type { OmbraGalleryItem } from "@ombra/core/types";
 import { formatDuration } from "@ombra/core/video-playback";
 
@@ -280,43 +280,15 @@ function GalleryParts({
   useLayoutEffect(() => {
     if (!open) return;
 
-    let cancelled = false;
-
-    // Decode the full-size file off screen and swap it in only once it can paint, so the
-    // thumbnail never gives way to a blank box. Decoded sources stay, so changing
-    // selection never downgrades an outgoing photo.
-    function load(item: OmbraGalleryItem): Promise<void> {
-      if (sharpRef.current.has(item.id)) return Promise.resolve();
-
-      const loader = new Image();
-
-      loader.sizes = "100vw";
-      loader.srcset = item.srcSet;
-      loader.src = item.src;
-
-      return loader.decode().then(
-        () => {
-          if (!cancelled) sendView({ type: "decoded", id: item.id });
-        },
-        // A file that fails keeps the thumbnail.
-        () => undefined,
-      );
-    }
-
-    // The active photo first, then its neighbours, so they never compete with it.
-    const [current, ...neighbours] = loadOrder(items, index, loadReach(connectionHint()));
-
-    if (current) {
-      void load(current).then(() => {
-        if (cancelled) return;
-
-        for (const item of neighbours) void load(item);
-      });
-    }
-
-    return () => {
-      cancelled = true;
-    };
+    // Decoded sources stay, so changing selection never downgrades an outgoing photo.
+    return loadAhead(
+      items,
+      index,
+      (id) => sharpRef.current.has(id),
+      (id) => {
+        sendView({ type: "decoded", id });
+      },
+    );
   }, [open, index, items]);
 
   return (

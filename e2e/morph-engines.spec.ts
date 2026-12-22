@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { describeGalleries } from "./galleries";
+
 declare global {
   interface Window {
     ombraFreeze?: (fraction: number) => void;
@@ -125,15 +127,20 @@ async function expectNoMorphLeft(page: Page) {
     .toEqual({ morphing: false, pointerEvents: "", named: 0, hidden: 0 });
 }
 
-test.describe("morph engines", () => {
+describeGalleries("morph engines", (gallery) => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await installFreezer(page);
   });
 
   test("defaults to FLIP without an engine in the query", async ({ page }) => {
-    await page.goto("/spike");
-    await expect(page.getByRole("radio", { name: "FLIP" })).toBeChecked();
+    await page.goto(gallery.url());
+
+    // The vanilla page has no switch.
+    if (gallery.name === "React") {
+      await expect(page.getByRole("radio", { name: "FLIP" })).toBeChecked();
+    }
+
     await page.getByRole("button", { name: firstPhoto }).click();
     await expect(viewer(page)).toHaveAttribute("data-engine", "flip");
   });
@@ -142,7 +149,7 @@ test.describe("morph engines", () => {
     await page.addInitScript(() => {
       Reflect.deleteProperty(Document.prototype, "startViewTransition");
     });
-    await page.goto("/spike?engine=vt&slow=1");
+    await page.goto(gallery.url("engine=vt&slow=1"));
     await freeze(page, 0.5);
     await page.getByRole("button", { name: firstPhoto }).click();
     await frozen(page);
@@ -186,7 +193,7 @@ test.describe("morph engines", () => {
         }
       }).observe(document, { childList: true, subtree: true });
     });
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: firstPhoto }).click();
     await expect(viewer(page)).toHaveAttribute("data-engine", "fade");
     await expect(viewer(page)).toHaveAttribute("data-phase", "open");
@@ -204,7 +211,7 @@ test.describe("morph engines", () => {
   test("a view transition clears every other view-transition-name on the page", async ({
     page,
   }) => {
-    await page.goto("/spike?engine=vt&slow=1");
+    await page.goto(gallery.url("engine=vt&slow=1"));
     test.skip(!(await supportsViewTransitions(page)));
 
     await page.evaluate(() => {
@@ -233,6 +240,9 @@ test.describe("morph engines", () => {
         page.evaluate(() => getComputedStyle(document.querySelector("h1")!).viewTransitionName),
       )
       .toBe("page-heading");
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=ombra-trigger]").first()).toBeFocused();
   });
 
   test("a skipped view transition and long frames step the session down to a fade", async ({
@@ -257,7 +267,7 @@ test.describe("morph engines", () => {
         return transition;
       };
     });
-    await page.goto("/spike?engine=vt&fallback=auto");
+    await page.goto(gallery.url("engine=vt&fallback=auto"));
 
     const photo = page.getByRole("button", { name: firstPhoto });
 

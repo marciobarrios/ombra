@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-mosaic.json (dry run)
 │
-├ Files (54) +54 new
+├ Files (55) +55 new
 │ + src/lib/utils.ts                                  create
 │ + src/components/ombra/types.ts                     create
 │ + src/components/ombra/geometry.ts                  create
@@ -33,6 +33,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/slide-window.ts              create
 │ + src/components/ombra/spring.ts                    create
 │ + src/components/ombra/tap.ts                       create
+│ + src/components/ombra/thumbnail-strip.ts           create
 │ + src/components/ombra/video-playback.ts            create
 │ + src/components/ombra/viewer.ts                    create
 │ + src/components/ombra/wheel-momentum.ts            create
@@ -64,7 +65,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 54 files, 2 deps, 1 CSS vars
+│ 55 files, 2 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -89,5 +90,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 54 files. Use --diff <path> to view a specific file.
+  Showing 5 of 55 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

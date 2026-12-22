@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { describeGalleries } from "./galleries";
+
 declare global {
   interface Window {
     ombraWheelSeen?: { prevented: number; events: number; pull: number };
@@ -15,10 +17,10 @@ declare global {
 
 const firstPhoto = "Desert road through red rock toward a distant peak";
 
-test.describe("spike viewer", () => {
+describeGalleries("spike viewer", (gallery) => {
   test("keeps the track still while zoomed", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: firstPhoto }).click();
 
     const viewer = page.locator("[data-slot=ombra-viewer]");
@@ -39,7 +41,7 @@ test.describe("spike viewer", () => {
 
   test("keeps the scrim and sheet where the pull released", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=flip&slow=1");
+    await page.goto(gallery.url("engine=flip&slow=1"));
     await page.getByRole("button", { name: firstPhoto }).click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
@@ -92,7 +94,7 @@ test.describe("spike viewer", () => {
 
   test("an upward pull pushes the sheet up and dismisses", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: firstPhoto }).click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
@@ -135,7 +137,7 @@ test.describe("spike viewer", () => {
 
   test("a sideways mouse drag never pulls", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: firstPhoto }).click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
@@ -165,7 +167,7 @@ test.describe("spike viewer", () => {
     test.skip(({ isMobile }) => isMobile, "a trackpad swipe is a desktop input");
 
     async function openAndHover(page: Page, query: string) {
-      await page.goto(`/spike?${query}`);
+      await page.goto(gallery.url(`${query}`));
       await page.getByRole("button", { name: firstPhoto }).click();
       await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
@@ -296,7 +298,7 @@ test.describe("spike viewer", () => {
 // writes (transforms, `--ombra-pull-live`, WAAPI) are allowed by CSP and stay. Next.js needs
 // no nonce here: it links its CSS. The spike's default layout is the masonry grid, whose tiles
 // carry their placement in classes (MAR-593).
-test.describe("strict style CSP", () => {
+describeGalleries("strict style CSP", (gallery) => {
   for (const engine of ["flip", "vt", "fade"] as const) {
     test(`opens, navigates, zooms, pulls and closes with ${engine} and no violation`, async ({
       page,
@@ -314,7 +316,7 @@ test.describe("strict style CSP", () => {
         });
       });
       await page.route(
-        (url) => url.pathname === "/spike",
+        (url) => url.pathname === gallery.pathname,
         async (route) => {
           const response = await route.fetch();
 
@@ -326,7 +328,7 @@ test.describe("strict style CSP", () => {
       );
 
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.goto(`/spike?engine=${engine}`);
+      await page.goto(gallery.url(`engine=${engine}`));
 
       const viewer = page.locator("[data-slot=ombra-viewer]");
 
@@ -359,7 +361,7 @@ test.describe("strict style CSP", () => {
   }
 });
 
-test.describe("touch pull", () => {
+describeGalleries("touch pull", (gallery) => {
   test("a sideways swipe changes the photo and never starts a pull", async ({
     page,
     context,
@@ -371,7 +373,7 @@ test.describe("touch pull", () => {
     );
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: firstPhoto }).tap();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));

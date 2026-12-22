@@ -14,6 +14,7 @@
     "@ombra/core": "workspace:*",
     "@ombra/registry": "workspace:*",
     "@tanstack/react-virtual": "^3.14.34",
+    "@ui-sdk/core": "0.1.0-beta.26",
     "class-variance-authority": "^0.7.1",
     "clsx": "2.1.1",
     "cn": "^0.5.2",

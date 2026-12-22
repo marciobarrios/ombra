@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-cropped-thumbnails.json (dry run)
 │
-├ Files (56) +56 new
+├ Files (57) +57 new
 │ + src/lib/utils.ts                                      create
 │ + src/components/ombra/types.ts                         create
 │ + src/components/ombra/geometry.ts                      create
@@ -35,6 +35,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/slide-window.ts                  create
 │ + src/components/ombra/spring.ts                        create
 │ + src/components/ombra/tap.ts                           create
+│ + src/components/ombra/thumbnail-strip.ts               create
 │ + src/components/ombra/video-playback.ts                create
 │ + src/components/ombra/viewer.ts                        create
 │ + src/components/ombra/wheel-momentum.ts                create
@@ -66,7 +67,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 56 files, 2 deps, 1 CSS vars
+│ 57 files, 2 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -91,5 +92,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 56 files. Use --diff <path> to view a specific file.
+  Showing 5 of 57 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

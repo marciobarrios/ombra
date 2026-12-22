@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { imageIn } from "@ombra/core/geometry";
-import { initialMediaState, mediaReducer, mediaSize, showsStandIn } from "@ombra/core/media-status";
+import { initialMediaState, mediaReducer, mediaSize, watchImage } from "@ombra/core/media-status";
 import {
   announcementFor,
   createSlideTrack,
@@ -570,42 +570,7 @@ export function OmbraMedia({ width, height, ref, className, render, ...props }: 
     (element: HTMLElement | null) => {
       if (!element) return;
 
-      const report = (image: HTMLImageElement) => {
-        if (image.naturalWidth > 0 && showsStandIn(image)) {
-          sendMedia({ type: "thumbnail-shown" });
-        } else if (image.naturalWidth > 0) {
-          sendMedia({
-            type: "image-loaded",
-            width: image.naturalWidth,
-            height: image.naturalHeight,
-          });
-        } else if (image.getAttribute("src") || image.getAttribute("srcset")) {
-          sendMedia({ type: "image-failed" });
-        }
-      };
-
-      // A cached image can finish before this listens, and a node that replaces another
-      // may still be loading its own.
-      const image = imageIn(element);
-
-      if (image?.complete) report(image);
-      else if (image) sendMedia({ type: "image-pending" });
-
-      // Load and error do not bubble, so listen while they pass down to the image. A failed
-      // image has no natural width, so `report` tells the two apart.
-      const settled = (event: Event) => {
-        const target = imageIn(element);
-
-        if (target && event.target === target) report(target);
-      };
-
-      element.addEventListener("load", settled, true);
-      element.addEventListener("error", settled, true);
-
-      return () => {
-        element.removeEventListener("load", settled, true);
-        element.removeEventListener("error", settled, true);
-      };
+      return watchImage(element, sendMedia);
     },
     [sendMedia],
   );
