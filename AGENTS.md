@@ -1,6 +1,14 @@
 # Ombra agent notes
 
-Ombra is a shadcn registry, not an npm component library. Users copy files. Do not add a runtime dependency to the core beyond React, `@base-ui/react`, and `cn`.
+Ombra is a shadcn registry, not an npm component library. Users copy the framework layer and edit it. The behaviour core will also ship on npm, as `@useombra/core` (working name `@ombra/core`). [DISTRIBUTION.md](DISTRIBUTION.md) records the split, versioning, releases and the copy-only option; read it before changing how anything ships.
+
+Runtime dependencies:
+
+- The core has none.
+- A framework layer may use only its framework, the core, UI SDK (`@ui-sdk/core` and that framework's adapter, at an exact version while in beta) and `cn`.
+- The React layer stays on `@base-ui/react` until MAR-296 replaces it with UI SDK. Do not add UI SDK to a React registry item before then, and never ship both.
+- React items list the core as an npm dependency only from MAR-298 on. Until then its files are copied.
+- Still not allowed: animation, gesture, carousel or state libraries, icon packages (docs examples may use one), a second dialog library, and small utility packages. Anything else needs a change to DISTRIBUTION.md first.
 
 ## Linear issues and pull requests
 
@@ -63,7 +71,7 @@ Ombra is a shadcn registry, not an npm component library. Users copy files. Do n
 - What a framework layer must give each controller, and when it must call each method (before paint, after each render, on unmount), is in the doc comments on its types in `viewer.ts`, `morph-driver.ts` and `slide-track.ts`. Read them before changing a controller or the hook that wraps it, and update them with the contract.
 - A view transition's update must show the new state in the DOM by the time it returns (React's `flushSync`) or by the time its promise settles (Vue's `nextTick`, Svelte's `tick`). Put whatever finds and names the new elements in `afterUpdate`, never after the update inline.
 - `gallery-layout.ts` stays in `registry/ombra` for good: it spells out Tailwind classes, which Tailwind must find in the consumer's own source.
-- The React layer imports the core as `@ombra/core/<module>`. The package is not on npm, so the `ombra-core` and `ombra-morph` items ship its files into the same `components/ombra` folder, and `tools/registry/build.ts` rewrites those imports to `./<module>` in the built JSON. Always build with it (`pnpm registry:build`), never with a bare `shadcn build`. In the core and in `registry/ombra`, file names must not collide.
+- The React layer imports the core as `@ombra/core/<module>`. The package is not on npm yet (MAR-298), so the `ombra-core` and `ombra-morph` items ship its files into the same `components/ombra` folder, and `tools/registry/build.ts` rewrites those imports to `./<module>` in the built JSON. Always build with it (`pnpm registry:build`), never with a bare `shadcn build`. In the core and in `registry/ombra`, file names must not collide.
 
 ## Styles
 
