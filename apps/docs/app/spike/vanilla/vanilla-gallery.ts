@@ -241,9 +241,8 @@ export function mountVanillaGallery(
     root.flush();
 
     if (phase === "closed" && open) {
-      open.close(() => {
-        open = null;
-      });
+      open.close();
+      open = null;
     }
 
     root.committed({
@@ -304,9 +303,8 @@ export function mountVanillaGallery(
 
     viewer.unbindGestures();
     viewer.driver.destroy();
-    open?.close(() => {
-      open = null;
-    });
+    open?.close();
+    open = null;
 
     for (const stop of stops) stop();
 

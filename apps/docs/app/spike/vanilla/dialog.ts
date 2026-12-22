@@ -1,6 +1,6 @@
 import { dialog } from "@ui-sdk/core/dialog";
 // UI SDK's own entry for writing a renderer. It is not a public API, so the version is pinned.
-import { applyAttrs, attrs, bind, present, subscribe } from "@ui-sdk/core/renderer";
+import { applyAttrs, attrs, bind, subscribe } from "@ui-sdk/core/renderer";
 
 export type DialogElements = {
   backdrop: HTMLElement;
@@ -74,8 +74,8 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
     trigger: (element: HTMLElement, itemId: string) => attach("trigger", element, { id: itemId }),
 
     /**
-     * Opens the dialog on elements already in the page. Returns `close`, which gives the page back,
-     * then calls `closed` once the elements can go.
+     * Opens the dialog on elements already in the page. Returns `close`, which gives the page back
+     * at once, so the elements can go.
      */
     show(elements: DialogElements) {
       instance.setOptions(settings(true));
@@ -99,23 +99,12 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
       ];
 
       return {
-        close(closed: () => void) {
-          const part = instance.part("content", content);
-          let done = false;
-
-          const finish = () => {
-            if (done || present(part)) return;
-
-            done = true;
-
-            for (const stop of stops) stop();
-
-            closed();
-          };
-
-          stops.push(subscribe(part, finish));
+        close() {
           instance.setOptions(settings(false));
-          finish();
+
+          // Unbinding ends any exit UI SDK still waits for. The core ran the close already, and a
+          // view transition needs the dialog gone by the time its update returns.
+          for (const stop of stops) stop();
         },
       };
     },

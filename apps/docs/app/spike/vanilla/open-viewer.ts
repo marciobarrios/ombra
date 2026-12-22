@@ -217,20 +217,18 @@ export function openViewer(options: OpenViewerOptions, first: Snapshot) {
       stripMoved.set(activeId, phase, overflowing, settled);
     },
 
-    /** Gives the page back and returns focus, then takes the elements off the page. */
-    close(closed: () => void) {
+    /** Gives the page back and takes the elements off it. */
+    close() {
       clearTimeout(settling);
-      shown.close(() => {
-        unregisterTrack();
-        track.destroy();
-        thumbnails?.destroy();
-        slides.destroy();
-        viewer.driver.mount("backdrop", null);
-        viewer.mountPopup(null);
-        backdrop.remove();
-        content.remove();
-        closed();
-      });
+      shown.close();
+      unregisterTrack();
+      track.destroy();
+      thumbnails?.destroy();
+      slides.destroy();
+      viewer.driver.mount("backdrop", null);
+      viewer.mountPopup(null);
+      backdrop.remove();
+      content.remove();
     },
   };
 }

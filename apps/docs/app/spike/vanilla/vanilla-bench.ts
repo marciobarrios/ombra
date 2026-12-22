@@ -14,7 +14,8 @@ function spikeRecipe(items: readonly SpikePhoto[]): GalleryRecipe {
   return {
     items,
     layout: "masonry",
-    thumbnails: true,
+    // With one photo there is nowhere to go, as in the React recipe.
+    thumbnails: items.length > 1,
     sizes: "100vw",
     decodesAhead: true,
     zooms: () => true,
