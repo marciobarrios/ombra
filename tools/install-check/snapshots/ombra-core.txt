@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-core.json (dry run)
 │
-├ Files (35) +35 new
+├ Files (36) +36 new
 │ + src/components/ombra/types.ts                create
 │ + src/components/ombra/geometry.ts             create
 │ + src/components/ombra/morph.ts                create
@@ -9,6 +9,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/chrome-tap.ts           create
 │ + src/components/ombra/close-input.ts          create
 │ + src/components/ombra/focus-return.ts         create
+│ + src/components/ombra/gallery-root.ts         create
 │ + src/components/ombra/gallery-state.ts        create
 │ + src/components/ombra/gesture-arbitration.ts  create
 │ + src/components/ombra/history-entry.ts        create
@@ -38,7 +39,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/zoom-limit.ts           create
 │ + src/components/ombra/zoom.ts                 create
 │
-│ 35 files
+│ 36 files
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -63,5 +64,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 35 files. Use --diff <path> to view a specific file.
+  Showing 5 of 36 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

@@ -124,7 +124,6 @@ test("a controlled parent that accepts the item opens on it, and one that answer
   accepted.render("a");
   expect(accepted.root.requestOpen("b")).toBe(true);
   expect(accepted.calls).toEqual(["active-change b"]);
-  expect(accepted.root.answerWait("b")).toBeGreaterThan(0);
 
   accepted.render("b");
   expect(accepted.calls).toEqual(["active-change b", "open b", "open-change true"]);

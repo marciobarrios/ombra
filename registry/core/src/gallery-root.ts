@@ -431,7 +431,8 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
       // The parent decides. `committed` starts the morph once `open` arrives.
       holdForParent({ itemId, intent, awaitsActive: false, activeBefore: requested });
 
-      if (!isOpening(phase)) current.onOpenChange?.(true);
+      // Read again: a parent that answered the item at once has rendered new callbacks.
+      if (!isOpening(phase)) props.current.onOpenChange?.(true);
 
       return true;
     }
@@ -503,9 +504,13 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
           const itemId =
             pending && !controlledActive ? pending.itemId : resolveActive(requested, ids);
 
+          // Set first, so a host that commits from inside the driver does not open twice.
+          drivenOpen = true;
+
           if (itemId && startOpen(itemId, pending?.intent ?? { reason: "programmatic" })) {
-            drivenOpen = true;
             pendingOpen = null;
+          } else {
+            drivenOpen = false;
           }
         }
       } else if (controlledOpen) {
@@ -528,6 +533,7 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
       const initial = resolveActive(requested, ids);
 
       if (!controlledOpen && commit.defaultOpen && !defaultOpened && initial !== null) {
+        defaultOpened = true;
         defaultOpened = run().open(initial, { reason: "programmatic" });
       }
 
@@ -686,8 +692,10 @@ export function createGalleryRoot({ props, send, driver, owner, warn }: GalleryR
 
     warnOnce,
 
+    /** Drops a waiting request with its timer. */
     destroy() {
       clearTimeout(pendingTimer);
+      pendingOpen = null;
     },
   };
 }
