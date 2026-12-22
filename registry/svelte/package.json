@@ -1,0 +1,24 @@
+{
+  "name": "@ombra/svelte",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.svelte": "./src/*.svelte",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@ombra/core": "workspace:*",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/svelte": "0.1.0-beta.26",
+    "cn": "^0.5.2",
+    "svelte": "5.63.0"
+  },
+  "devDependencies": {
+    "svelte-check": "4.8.1",
+    "typescript": "6.0.3"
+  }
+}

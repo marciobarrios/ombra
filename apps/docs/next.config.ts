@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+// Always for the browser: the bench only renders there.
+const svelteLoader = {
+  loader: "svelte-loader",
+  options: { compilerOptions: { generate: "client" } },
+};
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -17,6 +23,10 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // The Svelte bench (`/spike/svelte`, MAR-742) and the `.svelte` files UI SDK ships.
+      // The first name must not end in `.svelte.js`, or the second rule compiles the output again.
+      "*.svelte": { loaders: [svelteLoader], as: "*.compiled.js" },
+      "*.svelte.js": { loaders: [svelteLoader], as: "*.js" },
     },
   },
 };

@@ -2,6 +2,7 @@ packages:
   - "apps/*"
   - "registry"
   - "registry/core"
+  - "registry/svelte"
 
 allowBuilds:
   esbuild: false
