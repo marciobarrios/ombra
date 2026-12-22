@@ -10,6 +10,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # The version pull request starts as a draft (see `version`).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - registry/core/**
       - .changeset/**
@@ -20,9 +22,11 @@ on:
       - pnpm-lock.yaml
       - .github/workflows/release.yml
 
+# Every push gets a run of its own: GitHub drops a queued run when a newer one joins its group, and
+# the dropped one could be the release.
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: release-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -53,6 +57,10 @@ jobs:
             --jq "map(select(.ref == \"refs/tags/@useombra/core@$version\")) | length")
           release=false
           if [ "$pending" = false ] && [ "$version" != 0.0.0 ] && [ "$tags" = 0 ]; then
+            if ! grep -qxF "## $version" registry/core/CHANGELOG.md; then
+              echo "::error::$version has no changelog entry. Changesets sets the version; don't edit it by hand."
+              exit 1
+            fi
             release=true
           fi
           printf '%s\n' "version=$version" "pending=$pending" "release=$release" | tee -a "$GITHUB_OUTPUT"
@@ -81,6 +89,10 @@ jobs:
     needs: pack
     if: github.event_name == 'push' && needs.pack.outputs.pending == 'true'
     runs-on: ubuntu-latest
+    # Two at once would overwrite each other's branch. Only the newest matters.
+    concurrency:
+      group: release-version
+      cancel-in-progress: true
     permissions:
       contents: write
       pull-requests: write

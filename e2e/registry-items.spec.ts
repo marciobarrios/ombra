@@ -163,7 +163,7 @@ test.describe("registry items", () => {
   });
 
   // MAR-298: a module outside `exports` is private, so the list is the package's public surface.
-  test("the core package exports the modules the layers import, from source here and built on npm", () => {
+  test("the core package exports every module the layers import, from source here and built on npm", () => {
     const imported = ["registry/ombra", "registry/svelte/src", "apps/docs/app/spike"]
       .flatMap((folder) =>
         readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
@@ -173,17 +173,19 @@ test.describe("registry items", () => {
       .flatMap((source) => [...source.matchAll(/"@useombra\/core\/([\w-]+)"/g)])
       .map(([, name]) => name);
 
-    const names = [...new Set(imported)].sort();
-
-    const exportsTo = (target: (name: string) => string) =>
-      Object.fromEntries(names.map((name) => [`./${name}`, target(name!)]));
-
     // SAFETY: the core's package.json is ours; the assertions below cover both fields.
     const manifest = JSON.parse(readFileSync(join(root, "registry/core/package.json"), "utf8")) as {
-      exports: unknown;
-      publishConfig: { exports: unknown };
+      exports: Record<string, string>;
+      publishConfig: { exports: Record<string, string> };
     };
 
+    // Copied layers can still import a module this repo's layers no longer do, so more is fine.
+    const names = Object.keys(manifest.exports).map((subpath) => subpath.slice("./".length));
+
+    const exportsTo = (target: (name: string) => string) =>
+      Object.fromEntries(names.map((name) => [`./${name}`, target(name)]));
+
+    expect(names).toEqual(expect.arrayContaining(imported));
     expect(manifest.exports).toEqual(exportsTo((name) => `./src/${name}.ts`));
     expect(manifest.publishConfig.exports).toEqual(exportsTo((name) => `./dist/${name}.js`));
   });
