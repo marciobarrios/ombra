@@ -118,7 +118,7 @@ The split changes none of this. The ceiling stays on core + React up front, beca
 2. **First release, by hand once:**
    1. Create the npm organisation `useombra`. Run `pnpm core:check release`, then `npm publish ./release/useombra-core-0.0.0.tgz --access public`, which reserves the name with a placeholder.
    2. In the GitHub repository's settings, under Actions > General, turn on "Allow GitHub Actions to create and approve pull requests". Until it is on, the `version` job of the Release workflow fails on `main`; re-run that job to open the version pull request.
-   3. On the day of the release, add a trusted publisher to the package on npmjs.com: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, no environment, with `npm publish` allowed. npm drops a new configuration that has not published within two days.
+   3. On the day of the release, add a trusted publisher to the package on npmjs.com: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, environment `npm`, with `npm publish` allowed. First, in the GitHub repository's settings, create the environment `npm` and limit it to the `main` branch, so a copy of the workflow on another branch can't publish. npm drops a new configuration that has not published within two days.
    4. Mark the version pull request ready for review and merge it.
 3. **MAR-298, next:** once `0.1.0` is on npm, switch the React items to the npm dependency, build the copied core files from the release tag, run the install check against the published version, and document both install modes.
 4. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
