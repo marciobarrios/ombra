@@ -38,7 +38,8 @@
  * own scroll from slides added around it (MAR-702) added 76. The slide track and the page zoom
  * guard followed, and added 66. Moving the viewer's keys, chrome and gesture wiring into the core's
  * `createViewer` (MAR-726) saved 212, and moving `OmbraRoot`'s parts registry and requests into
- * the core's `createGalleryRoot` (MAR-727) 76.
+ * the core's `createGalleryRoot` (MAR-727) 76. Moving the thumbnail strip, photo loading and the
+ * controls' focus rule there, for a page with no framework (MAR-728), added 109.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -46,19 +47,19 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_456;
+export const CORE_GZIP_MEASURED_BYTES = 34_565;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 40_950;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_065;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 30_376;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_114;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
  * here, so the two add up to more than the total.
  */
-export const REACT_LAYER_GZIP_MEASURED_BYTES = 13_315;
+export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_664;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

@@ -60,4 +60,53 @@ export function connectionHint(): ConnectionHint | null {
   return connection ?? null;
 }
 
+/** A photo's full-size file. */
+export type LoadablePhoto = { id: string; src: string; srcSet: string };
+
+/**
+ * Decodes the full-size file of the active photo off screen, then its neighbours', so they never
+ * compete with it. `decoded` hears of each once it can paint: a viewer that swaps it in only then
+ * never gives a thumbnail up for a blank box. Returns the stop.
+ */
+export function loadAhead(
+  items: readonly LoadablePhoto[],
+  active: number,
+  isDecoded: (id: string) => boolean,
+  decoded: (id: string) => void,
+): () => void {
+  let stopped = false;
+
+  const load = (item: LoadablePhoto): Promise<void> => {
+    if (isDecoded(item.id)) return Promise.resolve();
+
+    const loader = new Image();
+
+    loader.sizes = "100vw";
+    loader.srcset = item.srcSet;
+    loader.src = item.src;
+
+    return loader.decode().then(
+      () => {
+        if (!stopped) decoded(item.id);
+      },
+      // A file that fails keeps the thumbnail.
+      () => undefined,
+    );
+  };
+
+  const [current, ...neighbours] = loadOrder(items, active, loadReach(connectionHint()));
+
+  if (current) {
+    void load(current).then(() => {
+      if (stopped) return;
+
+      for (const item of neighbours) void load(item);
+    });
+  }
+
+  return () => {
+    stopped = true;
+  };
+}
+
 // From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading

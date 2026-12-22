@@ -4,7 +4,7 @@ import type { ChromeAction } from "../src/chrome-tap";
 import type { Cell } from "../src/live";
 import type { MorphSettings } from "../src/morph-driver";
 import type { SlidesHandle } from "../src/slide-track";
-import { createViewer, navigateTo, stepFrom } from "../src/viewer";
+import { createViewer, gestureReducer, initialGestures, navigateTo, stepFrom } from "../src/viewer";
 import type { NavigationParts, ViewerParts } from "../src/viewer";
 
 // The viewer's glue used to live in the React layer. In the core, a host with no framework gets
@@ -106,4 +106,18 @@ test("making a viewer touches nothing, and an opening shows the chrome again", (
 
   expect(sent).toEqual([{ type: "chrome-reset" }, { type: "chrome-reset" }]);
   expect(viewer.trackHold()).toBe("free");
+});
+
+test("the gesture state changes only as the zoom or the pull crosses its line", () => {
+  const zoomed = gestureReducer(initialGestures, { type: "zoom-entered" });
+
+  expect(zoomed).toEqual({ zoomed: true, pulling: false });
+  expect(gestureReducer(zoomed, { type: "zoom-entered" })).toBe(zoomed);
+  // A tap ends a pull that never started.
+  expect(gestureReducer(zoomed, { type: "pull-ended" })).toBe(zoomed);
+  expect(gestureReducer(zoomed, { type: "zoom-left" })).toEqual(initialGestures);
+  expect(gestureReducer(initialGestures, { type: "pull-started" })).toEqual({
+    zoomed: false,
+    pulling: true,
+  });
 });

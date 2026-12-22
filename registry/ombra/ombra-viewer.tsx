@@ -28,8 +28,8 @@ import {
 } from "@ombra/core/morph-fallback";
 import type { Cell } from "@ombra/core/live";
 import type { FrameSample, MorphEngine, MorphKind } from "@ombra/core/types";
-import { createViewer } from "@ombra/core/viewer";
-import type { Viewer } from "@ombra/core/viewer";
+import { createViewer, gestureReducer, initialGestures } from "@ombra/core/viewer";
+import type { GestureAction, Viewer } from "@ombra/core/viewer";
 
 import { useOmbraRoot } from "./ombra-root";
 import type { OmbraRootContextValue } from "./ombra-root";
@@ -68,26 +68,6 @@ type ViewerHandle = {
   /** Hands the viewer what this commit rendered, before anything reads it. */
   update: (root: OmbraRootContextValue, settings: MorphSettings, chrome: ChromeVisibility) => void;
 };
-
-type GestureState = { zoomed: boolean; pulling: boolean };
-
-type GestureAction =
-  | { type: "zoom-entered" }
-  | { type: "zoom-left" }
-  | { type: "pull-started" }
-  | { type: "pull-ended" };
-
-/**
- * Whether the photo rests above its fitted size, and whether a pull holds it. Only a crossing of
- * either line changes the state: the same object comes back otherwise.
- */
-function gestureReducer(state: GestureState, action: GestureAction): GestureState {
-  const zoomed = action.type === "zoom-entered" || (state.zoomed && action.type !== "zoom-left");
-
-  const pulling = action.type === "pull-started" || (state.pulling && action.type !== "pull-ended");
-
-  return zoomed === state.zoomed && pulling === state.pulling ? state : { zoomed, pulling };
-}
 
 /** The core's viewer over a root, committing with `flushSync` inside a view transition. */
 function createViewerHandle(
@@ -154,10 +134,7 @@ export function useOmbraViewer() {
   const [chrome, sendChrome] = useReducerWithBailout(chromeReducer, "shown");
 
   // Pan and pinch frames that stay on one side of the line are dropped before they render.
-  const [{ zoomed, pulling }, sendGesture] = useReducerWithBailout(gestureReducer, {
-    zoomed: false,
-    pulling: false,
-  });
+  const [{ zoomed, pulling }, sendGesture] = useReducerWithBailout(gestureReducer, initialGestures);
 
   // The viewer binds the gestures to the track, so it renders again when the track mounts.
   useSyncExternalStore(

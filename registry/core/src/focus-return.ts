@@ -48,4 +48,18 @@ export function focusReturn() {
   };
 }
 
+/**
+ * Call it when a control in the viewer loses focus. Disabling the focused control makes the
+ * browser drop focus on the page, and the viewer's keys stop working. The dialog takes it instead.
+ */
+export function keepFocusInDialog(control: HTMLButtonElement, next: EventTarget | null) {
+  if (!control.disabled || !control.isConnected) return;
+
+  const dialog = control.closest<HTMLElement>("[role=dialog]");
+
+  if (!dialog || (next instanceof Node && dialog.contains(next))) return;
+
+  dialog.focus({ preventScroll: true });
+}
+
 // From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading

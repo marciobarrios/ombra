@@ -2,6 +2,8 @@
 // the natural size it reported, which stands in for a `width` and `height` the caller left out.
 // Until the image reports one, the trigger's loaded thumbnail lends its size (MAR-390).
 
+import { imageIn } from "./geometry";
+
 export type MediaStatus = "loading" | "loaded" | "error";
 
 export type MediaSize = { width: number; height: number };
@@ -118,6 +120,45 @@ export function mediaSize(
   }
 
   return natural ?? thumbnail;
+}
+
+/**
+ * Watches the first image inside `element`: what it already shows, then its loads and errors.
+ * Returns the stop.
+ */
+export function watchImage(element: HTMLElement, send: (action: MediaAction) => void): () => void {
+  const report = (image: HTMLImageElement) => {
+    if (image.naturalWidth > 0 && showsStandIn(image)) {
+      send({ type: "thumbnail-shown" });
+    } else if (image.naturalWidth > 0) {
+      send({ type: "image-loaded", width: image.naturalWidth, height: image.naturalHeight });
+    } else if (image.getAttribute("src") || image.getAttribute("srcset")) {
+      send({ type: "image-failed" });
+    }
+  };
+
+  // A cached image can finish before this listens, and a node that replaces another
+  // may still be loading its own.
+  const image = imageIn(element);
+
+  if (image?.complete) report(image);
+  else if (image) send({ type: "image-pending" });
+
+  // Load and error do not bubble, so listen while they pass down to the image. A failed
+  // image has no natural width, so `report` tells the two apart.
+  const settled = (event: Event) => {
+    const target = imageIn(element);
+
+    if (target && event.target === target) report(target);
+  };
+
+  element.addEventListener("load", settled, true);
+  element.addEventListener("error", settled, true);
+
+  return () => {
+    element.removeEventListener("load", settled, true);
+    element.removeEventListener("error", settled, true);
+  };
 }
 
 // From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading
