@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleries } from "./galleries";
+import { describeGalleriesAndSvelte } from "./galleries";
 
 const photoCount = photos.length;
 
-describeGalleries("spike navigation", (gallery) => {
+describeGalleriesAndSvelte("spike navigation", (gallery) => {
   // Right to left (MAR-32), the keys mirror and the track runs the other way. The buttons
   // keep their names, so the keyboard run covers both directions' logic.
   for (const [input, dir] of [
@@ -382,7 +382,8 @@ describeGalleries("spike navigation", (gallery) => {
     const track = page.locator("[data-slot=ombra-track]");
 
     // Each frame of the jump: slides on screen with no image, and the most images in the track.
-    const sample = track.evaluate((node) => {
+    // The click comes from in here, so the jump cannot end before the sample listens for it.
+    const jump = await track.evaluate((node) => {
       let missing = 0;
       let images = 0;
 
@@ -417,13 +418,13 @@ describeGalleries("spike navigation", (gallery) => {
 
         node.addEventListener("scrollend", () => (node.dataset.settled = "true"));
         requestAnimationFrame(frame);
+
+        // Clicked where it is, far off the strip's start, so the strip has to follow it.
+        const all = document.querySelectorAll<HTMLElement>("[data-slot=ombra-thumbnail]");
+
+        all[all.length - 1]?.click();
       });
     });
-
-    // Clicked where it is, far off the strip's start, so the strip has to follow it.
-    await thumbnails.last().dispatchEvent("click");
-
-    const jump = await sample;
 
     expect(jump.missing).toBe(0);
     expect(jump.images).toBeLessThanOrEqual(14);
