@@ -61,7 +61,7 @@ Before 1.0, a breaking change raises the minor version and everything else raise
 
 Registry releases keep the process in the [README](README.md#releases).
 
-**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI must run the install check against the published version in the range, and also against a tarball of the same commit when the core changed. For the same reason, the copy-only item is built from the newest published core in the range, not from `main`, so the copied core always matches the layer next to it.
+**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI must run the install check against the published version in the range, and also against a tarball of the same commit when the core changed. For the same reason, the copied core files (`ombra-core` and `ombra-morph`) are the TypeScript source of the newest published core in the range, taken from its release tag rather than from `main`, so they always match the layer next to them.
 
 ## How registry items declare the core
 
@@ -84,7 +84,7 @@ An item that imports the core lists it in `dependencies` with a caret range, and
 2. In `components/ombra`, replace `@useombra/core/` with `./` in the imports.
 3. Uninstall `@useombra/core`.
 
-The cost is that fixes no longer arrive by themselves: they come from adding the item again and merging. Adding any other Ombra item again brings the package and its imports back, so steps 2 and 3 have to be repeated. A second set of React items with relative imports would avoid that, but it doubles what we build, test and document for a choice few people make.
+The cost is that fixes no longer arrive by themselves: they come from adding the item again and merging. Adding another Ombra item, or the same one again, brings the package and its imports back, so steps 2 and 3 have to be repeated. A second set of React items with relative imports would avoid that, but it doubles what we build, test and document for a choice few people make.
 
 ## Dependencies
 
