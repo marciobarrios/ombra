@@ -160,11 +160,9 @@ holds the rest of the track with spacers, and announces the slide it rests on.
       };
     });
 
-  // By content: a new array with the same IDs moves nothing.
-  const order = $derived(itemIds.join("\n"));
-
+  // The root keeps the array while the order is the same.
   $effect(() => {
-    void order;
+    void itemIds;
     untrack(() => controller?.reordered());
   });
 

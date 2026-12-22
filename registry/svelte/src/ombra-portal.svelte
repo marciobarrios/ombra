@@ -159,14 +159,18 @@ in the body while the viewer is open. One portal per root.
   $effect(() => () => {
     viewer.unbindGestures();
     driver.destroy();
-    context.viewer.current = null;
+
+    // A replacement portal has already set its own.
+    if (context.viewer.current === viewer) context.viewer.current = null;
   });
 </script>
 
 <!-- The element stays in the body while the viewer is closed. The parts would otherwise mount
 before it moved there, and a scroller that moves in the page loses its scroll position. -->
-<div data-slot="ombra-portal" {@attach portal}>
-  {#if viewing}
-    {@render children?.()}
-  {/if}
+<div hidden>
+  <div data-slot="ombra-portal" {@attach portal}>
+    {#if viewing}
+      {@render children?.()}
+    {/if}
+  </div>
 </div>
