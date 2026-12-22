@@ -61,7 +61,7 @@ Before 1.0, a breaking change raises the minor version and everything else raise
 
 Registry releases keep the process in the [README](README.md#releases).
 
-**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI must run the install check against the published version in the range, and also against a tarball of the same commit when the core changed.
+**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI must run the install check against the published version in the range, and also against a tarball of the same commit when the core changed. For the same reason, the copy-only item is built from the newest published core in the range, not from `main`, so the copied core always matches the layer next to it.
 
 ## How registry items declare the core
 
@@ -74,7 +74,7 @@ An item that imports the core lists it in `dependencies` with a caret range, and
 - `shadcn add` keeps the range in the project's `package.json`. Adding an item with a higher range raises it. (Checked with shadcn 4.23.0 and npm.)
 - Core fixes then arrive with a normal package update.
 - Every item that imports the core uses the same range, so a project gets one copy. The core keeps some state per module, such as the step down to a cheaper morph on slow devices, and two copies would not share it.
-- The range goes up only when the layer needs something newer.
+- The range goes up only when the layer needs something newer. When it crosses a breaking core version, every installed Ombra item that uses the core has to be updated together; the changelog says so.
 
 ## Copy-only option
 
@@ -84,7 +84,7 @@ An item that imports the core lists it in `dependencies` with a caret range, and
 2. In `components/ombra`, replace `@useombra/core/` with `./` in the imports.
 3. Uninstall `@useombra/core`.
 
-The cost is that fixes no longer arrive by themselves: they come from adding the item again and merging. Adding any other Ombra item again brings the package import back, so step 2 has to be repeated. A second set of React items with relative imports would avoid that, but it doubles what we build, test and document for a choice few people make.
+The cost is that fixes no longer arrive by themselves: they come from adding the item again and merging. Adding any other Ombra item again brings the package and its imports back, so steps 2 and 3 have to be repeated. A second set of React items with relative imports would avoid that, but it doubles what we build, test and document for a choice few people make.
 
 ## Dependencies
 
@@ -105,13 +105,13 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | ---------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
 | Core alone                   | every export of every core module the recipes load, first-use code included | exact size                                |
 | React layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
-| Core + React layer, up front | what a page loads with the recipes before any gesture                       | exact size, and the ceiling (34 KB today) |
-| Core + React layer, total    | the same, plus the zoom and pull code loaded on first use                   | exact size                                |
+| Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
+| Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
 
 The split changes none of this. The ceiling stays on core + React up front, because that is what a visitor downloads, whichever way the core was installed. The framework, the dialog library and `cn` stay outside every number. Each new framework layer adds its own "layer alone" line and leaves the core's line unchanged. Current sizes are in [PERFORMANCE.md](PERFORMANCE.md#size).
 
 ## Order of work
 
-1. **Reserve the name.** Create the npm organisation `useombra` and publish a `0.0.0` placeholder of `@useombra/core`. Leave trusted publishing for step 2: npm drops a new configuration that has not published within two days.
+1. **Reserve the name.** Create the npm organisation `useombra` and publish a public `0.0.0` placeholder of `@useombra/core` (`npm publish --access public`). Leave trusted publishing for step 2: npm drops a new configuration that has not published within two days.
 2. **MAR-298:** rename the workspace package, add the build and the release job, switch the React items to the npm dependency, and document both install modes.
 3. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
