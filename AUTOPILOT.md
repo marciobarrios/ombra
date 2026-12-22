@@ -105,8 +105,7 @@ pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
 Auto-merge allowed at **low** risk when all checks are green. Never auto-merge
 when the PR:
 
-- adds a runtime dependency to the registry (only React, `@base-ui/react` and
-  `cn` are allowed),
+- adds a runtime dependency to the registry, even one `AGENTS.md` allows,
 - changes `registry.json` item names or the public props/API of an `ombra-*`
   item (users copy these files, so a break can't be rolled back for them),
 - relaxes an Oxlint rule or touches `tools/oxlint/` or `oxlint.config.ts`,
