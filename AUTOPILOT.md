@@ -21,6 +21,8 @@ Match CI (`.github/workflows/ci.yml`). Run all of these before opening the PR:
 pnpm lint
 pnpm format:check   # fix with `pnpm format`
 pnpm typecheck
+pnpm budget
+pnpm registry:validate
 pnpm build
 pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
 ```
@@ -55,7 +57,9 @@ pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
 - Never add "confirm on a real iPhone" to the feature PR. Device-only checks
   (feel, frame time, VoiceOver, Low Power Mode) go on the milestone's gate
   issue (MAR-12 spike, MAR-81 v0.1, MAR-82 v1), related to this issue. List
-  them in the PR under **Verification gaps** with a link to the gate.
+  the checks in the PR under **Verification gaps** without naming or linking the
+  gate, since a mention moves it to In Progress in Linear. Note the PR in a
+  comment on the gate instead.
 
 ## Evidence
 
