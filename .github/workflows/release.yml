@@ -52,7 +52,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(jq -r .version registry/core/package.json)
-          pending=$(find .changeset -name '*.md' | grep -q . && echo true || echo false)
+          pending=false
+          if [ -n "$(find .changeset -name '*.md')" ]; then pending=true; fi
           tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/@useombra/core@$version" \
             --jq "map(select(.ref == \"refs/tags/@useombra/core@$version\")) | length")
           release=false
