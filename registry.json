@@ -276,6 +276,11 @@
           "target": "@components/ombra/focus-return.ts"
         },
         {
+          "path": "registry/core/src/gallery-root.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/gallery-root.ts"
+        },
+        {
           "path": "registry/core/src/gallery-state.ts",
           "type": "registry:lib",
           "target": "@components/ombra/gallery-state.ts"
