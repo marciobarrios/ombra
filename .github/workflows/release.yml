@@ -22,11 +22,11 @@ on:
       - pnpm-lock.yaml
       - .github/workflows/release.yml
 
-# Every push gets a run of its own: GitHub drops a queued run when a newer one joins its group, and
-# the dropped one could be the release.
+# One run at a time, and every push gets its turn. Without `queue: max` GitHub drops a waiting run
+# when a newer one joins, and the dropped one could be the release.
 concurrency:
-  group: release-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  group: release-${{ github.ref }}
+  queue: max
 
 permissions:
   contents: read
@@ -90,10 +90,6 @@ jobs:
     needs: pack
     if: github.event_name == 'push' && needs.pack.outputs.pending == 'true'
     runs-on: ubuntu-latest
-    # Two at once would overwrite each other's branch. Only the newest matters.
-    concurrency:
-      group: release-version
-      cancel-in-progress: true
     permissions:
       contents: write
       pull-requests: write
