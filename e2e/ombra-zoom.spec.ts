@@ -3,6 +3,9 @@ import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
+import { describeGalleries, triggersReady } from "./galleries";
+import type { Gallery } from "./galleries";
+
 // MAR-141: zoom is on only where OmbraZoom is rendered. The /spike/zoom bench renders every
 // slide with it, none (`?zoom=off`), or only the first (`?zoom=first`).
 
@@ -16,19 +19,10 @@ const viewer = (page: Page) => page.locator("[data-slot=ombra-viewer]");
 const activeSlide = (page: Page) => page.locator("[data-slot=ombra-slide][data-active=true]");
 const activeMedia = (page: Page) => activeSlide(page).locator("[data-slot=ombra-media]");
 
-async function openBench(page: Page, mode: "all" | "first" | "off") {
+async function openBench(page: Page, gallery: Gallery, mode: "all" | "first" | "off") {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(mode === "all" ? "/spike/zoom" : `/spike/zoom?zoom=${mode}`);
-  // A click before hydration does nothing.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const trigger = document.querySelector("[data-slot=ombra-trigger]");
-
-        return trigger ? Object.keys(trigger).some((key) => key.startsWith("__reactProps")) : false;
-      }),
-    )
-    .toBe(true);
+  await page.goto(gallery.zoomUrl(mode));
+  await triggersReady(page, gallery);
   await page.getByRole("button", { name: first?.alt, exact: true }).click();
   await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
   await expect(activeSlide(page)).toHaveAttribute("aria-label", first?.alt ?? "");
@@ -120,11 +114,11 @@ function pinch(
   );
 }
 
-test.describe("OmbraZoom", () => {
+describeGalleries("OmbraZoom", (gallery) => {
   test("a slide with OmbraZoom zooms by pinch, double-tap and the consumer's buttons", async ({
     page,
   }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
 
     const zoomIn = page.getByRole("button", { name: "Acercar" });
     const zoomOut = page.getByRole("button", { name: "Alejar" });
@@ -161,7 +155,7 @@ test.describe("OmbraZoom", () => {
   test("a zoomed photo hides its neighbours until a pan hands off to the next one", async ({
     page,
   }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
     // With motion, so the assertions wait through the fades.
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
@@ -196,7 +190,7 @@ test.describe("OmbraZoom", () => {
 
   // MAR-226: a pan let go with speed glides on, and a new press stops it where it is.
   test("a released pan glides on until a press stops it", async ({ page }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await doubleTap(activeMedia(page));
     await expect(viewer(page)).toHaveAttribute("data-zoomed", "true");
@@ -273,7 +267,7 @@ test.describe("OmbraZoom", () => {
 
   // MAR-21: without a `maxScale` hint, zoom stops where the photo shows at its natural width.
   test("zoom stops at the photo's natural size and asks for a sharper file", async ({ page }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
 
     const image = activeMedia(page).locator("img");
 
@@ -292,14 +286,14 @@ test.describe("OmbraZoom", () => {
   test("a pinch below fit closes the viewer and returns focus to the thumbnail", async ({
     page,
   }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
     await pinch(activeMedia(page), [110, 95, 80, 65, 50, 35, 20]);
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByRole("button", { name: first.alt, exact: true })).toBeFocused();
   });
 
   test("slides without OmbraZoom still pull to dismiss", async ({ page }) => {
-    await openBench(page, "off");
+    await openBench(page, gallery, "off");
     await pinch(activeMedia(page));
 
     const box = await page.locator("[data-slot=ombra-track]").boundingBox();
@@ -321,7 +315,7 @@ test.describe("OmbraZoom", () => {
   test("a pinch while the track glides never zooms a photo between two slides", async ({
     page,
   }) => {
-    await openBench(page, "all");
+    await openBench(page, gallery, "all");
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
     const track = page.locator("[data-slot=ombra-track]");

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
@@ -53,6 +53,15 @@ const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf8")) a
 const core = registry.items.find((item) => item.name === "ombra");
 
 const isExample = (item: RegistryItem) => item.type === "registry:example";
+
+/** Everything a source file imports or re-exports, types and `import()` included. */
+function importedSpecifiers(source: string): string[] {
+  const specifiers = source.matchAll(
+    /(?:^(?:import|export|\}).*\bfrom\s*|^import\s*|\b(?:import|require)\(\s*)["']([^"']+)["']/gm,
+  );
+
+  return [...specifiers].flatMap(([, specifier]) => specifier ?? []);
+}
 
 /** Where an import lands in the repo: a relative path, or a registry file by its `@/` alias. */
 function importedPath(file: string, specifier: string): string | undefined {
@@ -138,13 +147,7 @@ test.describe("registry items", () => {
       expect(name).toMatch(/\.ts$/);
       expect(shipped.has(path), path).toBe(true);
 
-      const source = readFileSync(join(root, path), "utf8");
-
-      const specifiers = source.matchAll(
-        /(?:^(?:import|export|\}).*\bfrom\s*|^import\s*|\b(?:import|require)\(\s*)["']([^"']+)["']/gm,
-      );
-
-      for (const [, specifier] of specifiers) {
+      for (const specifier of importedSpecifiers(readFileSync(join(root, path), "utf8"))) {
         expect(specifier, path).toMatch(/^\.\/[\w-]+$/);
       }
     }
@@ -157,6 +160,44 @@ test.describe("registry items", () => {
 
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
+  });
+
+  // MAR-299: the vanilla page stands in for a layer in any framework, so it may use the core, UI
+  // SDK's core and plain files, and nothing that brings a framework along.
+  test("the vanilla page imports no framework", () => {
+    const seen = new Set<string>();
+    const queue = ["apps/docs/app/spike/vanilla/page.tsx"];
+    const packages = new Set<string>();
+
+    for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
+      if (seen.has(path)) continue;
+
+      seen.add(path);
+
+      for (const specifier of importedSpecifiers(readFileSync(join(root, path), "utf8"))) {
+        const resolved = importedPath(path, specifier);
+
+        if (resolved === undefined) {
+          packages.add(specifier);
+          continue;
+        }
+
+        const file = [`${resolved}.ts`, `${resolved}.tsx`].find((name) =>
+          existsSync(join(root, name)),
+        );
+
+        expect(file, `${path} imports ${specifier}`).toBeDefined();
+
+        if (file) queue.push(file);
+      }
+    }
+
+    expect([...packages].sort()).toEqual(["@ui-sdk/core/dialog", "@ui-sdk/core/renderer"]);
+    // A React layer file can use React through JSX alone, with no import to catch, so allow only this one.
+    expect([...seen].filter((path) => path.startsWith("registry/ombra/"))).toEqual([
+      "registry/ombra/gallery-layout.ts",
+    ]);
+    expect(seen.has("registry/core/src/viewer.ts")).toBe(true);
   });
 
   // Two items shipping one file would make `shadcn add` of the second offer to overwrite the

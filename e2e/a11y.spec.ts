@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
+import { describeGalleries } from "./galleries";
+
 const count = photos.length;
 const [first, second, third, , far] = photos;
 
@@ -94,34 +96,19 @@ async function focusRing(page: Page, name: string) {
   });
 }
 
-test.describe("accessibility", () => {
+/** Whether the page behind the viewer is hidden from assistive tech, however the dialog does it. */
+function outOfReach(page: Page) {
+  return page
+    .locator("main")
+    .evaluate((node) => node.closest("[inert], [aria-hidden=true]") !== null);
+}
+
+test.describe("page accessibility", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`the open viewer has no axe violations in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto("/spike?engine=fade");
-      await page.getByRole("button", { name: first.alt }).click();
-
-      const dialog = page.getByRole("dialog", { name: first.alt });
-
-      await expect(dialog).toBeVisible();
-      await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
-      await expect(page.getByRole("status")).toContainText("1 of");
-      await settle(page);
-      await expectNoViolations(page, "[data-slot=ombra-viewer]");
-    });
-
-    test(`the gallery has no axe violations in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto("/spike?engine=fade");
-      await expect(page.locator("[data-slot=ombra-trigger]").first()).toBeVisible();
-      await settle(page);
-      await expectNoViolations(page, "[data-slot=ombra-root]");
-    });
-
     test(`the open album has no axe violations in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto("/spike/album");
@@ -168,9 +155,39 @@ test.describe("accessibility", () => {
       }
     });
   }
+});
+
+describeGalleries("accessibility", (gallery) => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`the open viewer has no axe violations in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(gallery.url("engine=fade"));
+      await page.getByRole("button", { name: first.alt }).click();
+
+      const dialog = page.getByRole("dialog", { name: first.alt });
+
+      await expect(dialog).toBeVisible();
+      await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+      await expect(page.getByRole("status")).toContainText("1 of");
+      await settle(page);
+      await expectNoViolations(page, "[data-slot=ombra-viewer]");
+    });
+
+    test(`the gallery has no axe violations in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(gallery.url("engine=fade"));
+      await expect(page.locator("[data-slot=ombra-trigger]").first()).toBeVisible();
+      await settle(page);
+      await expectNoViolations(page, "[data-slot=ombra-root]");
+    });
+  }
 
   test("the open dialog names itself, traps focus, and escape returns focus", async ({ page }) => {
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
 
     const trigger = page.getByRole("button", { name: first.alt });
 
@@ -181,7 +198,7 @@ test.describe("accessibility", () => {
 
     await expect(dialog).toBeVisible();
     await expect(close).toBeFocused();
-    await expect(page.locator("main")).toHaveAttribute("aria-hidden", "true");
+    await expect.poll(() => outOfReach(page)).toBe(true);
 
     const carousel = dialog.getByRole("region", { name: "Photographs" });
     const slide = dialog.getByRole("group");
@@ -222,11 +239,11 @@ test.describe("accessibility", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
-    await expect(page.locator("main")).not.toHaveAttribute("aria-hidden", "true");
+    await expect.poll(() => outOfReach(page)).toBe(false);
   });
 
   test("arrow keys move the photo while the track is focused", async ({ page }) => {
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
     await page.getByRole("button", { name: first.alt }).click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 
@@ -255,7 +272,7 @@ test.describe("accessibility", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
     await page.getByRole("button", { name: first.alt }).click();
     await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
 
@@ -319,7 +336,7 @@ test.describe("accessibility", () => {
       window.ombraMotion = { spatial, scrolls };
     })();`);
 
-    await page.goto("/spike?engine=flip");
+    await page.goto(gallery.url("engine=flip"));
     await page.getByRole("button", { name: first.alt }).click();
 
     const viewer = page.locator("[data-slot=ombra-viewer]");
@@ -395,7 +412,7 @@ test.describe("accessibility", () => {
     test.skip(browserName !== "chromium", "forced-colors emulation is Chromium's");
 
     await page.emulateMedia({ forcedColors: "active" });
-    await page.goto("/spike?engine=fade");
+    await page.goto(gallery.url("engine=fade"));
     await page.getByRole("button", { name: first.alt }).click();
 
     const close = page.getByRole("button", { name: "Close", exact: true });

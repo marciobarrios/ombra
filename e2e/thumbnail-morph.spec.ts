@@ -3,6 +3,9 @@ import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
+import { describeGalleries, triggersReady } from "./galleries";
+import type { Gallery } from "./galleries";
+
 // MAR-16: the open and close morph start and land on the thumbnail, follow it when
 // the layout moves mid-flight, and fade when there is no thumbnail to land on.
 
@@ -412,22 +415,13 @@ async function differingShare(page: Page, a: Buffer, b: Buffer): Promise<number>
 }
 
 // A wide, tall window keeps the first thumbnails in view, so no close needs to scroll.
-async function openSpike(page: Page, query: string) {
+async function openSpike(page: Page, gallery: Gallery, query: string) {
   await page.addInitScript(installProbe);
   await page.setViewportSize({ width: 900, height: 1100 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(`/spike?${query}`);
+  await page.goto(gallery.url(`${query}`));
 
-  // A click before hydration does nothing, and these tests click by coordinates.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const trigger = document.querySelector("[data-slot=ombra-trigger]");
-
-        return trigger ? Object.keys(trigger).some((key) => key.startsWith("__reactProps")) : false;
-      }),
-    )
-    .toBe(true);
+  await triggersReady(page, gallery);
 }
 
 const viewer = (page: Page) => page.locator("[data-slot=ombra-viewer]");
@@ -470,9 +464,9 @@ async function visibleTarget(page: Page): Promise<number> {
   return index;
 }
 
-test.describe("thumbnail morph", () => {
+describeGalleries("thumbnail morph", (gallery) => {
   test("opens from exactly the thumbnail's box", async ({ page }) => {
-    await openSpike(page, "engine=flip&slow=1");
+    await openSpike(page, gallery, "engine=flip&slow=1");
 
     await thumbImage(page, 0).scrollIntoViewIfNeeded();
 
@@ -498,7 +492,7 @@ test.describe("thumbnail morph", () => {
   test("closes onto the thumbnail of the slide it is on, not the one it opened", async ({
     page,
   }) => {
-    await openSpike(page, "engine=flip&slow=1");
+    await openSpike(page, gallery, "engine=flip&slow=1");
 
     const target = await visibleTarget(page);
     const thumb = await boxOf(thumbImage(page, target));
@@ -541,7 +535,7 @@ test.describe("thumbnail morph", () => {
   // MAR-153: a landed clone waits for the photo under it to decode. A resize or a
   // scroll in that wait moves it straight onto the new box, so the swap does not jump.
   test("a landed clone follows a resize and a scroll while the photo decodes", async ({ page }) => {
-    await openSpike(page, "engine=flip");
+    await openSpike(page, gallery, "engine=flip");
 
     const screenRect = (selector: string) =>
       page.evaluate((selector) => {
@@ -601,7 +595,7 @@ test.describe("thumbnail morph", () => {
   });
 
   test("opens from and closes onto a turned thumbnail", async ({ page }) => {
-    await openSpike(page, "engine=flip&slow=1&tilt=1");
+    await openSpike(page, gallery, "engine=flip&slow=1&tilt=1");
 
     // The tile's bounding rect, so the turned corners are in the comparison.
     const tile = await boxOf(triggers(page).first());
@@ -645,7 +639,7 @@ test.describe("thumbnail morph", () => {
   // MAR-598: the morph reads the thumbnail's `object-position`, so an off-centre crop shows
   // the same pixels on the first frame of the open and the last of the close.
   test("opens from and closes onto an off-centre crop", async ({ page }) => {
-    await openSpike(page, "engine=flip&slow=1");
+    await openSpike(page, gallery, "engine=flip&slow=1");
 
     const image = thumbImage(page, 0);
 
@@ -696,7 +690,7 @@ test.describe("thumbnail morph", () => {
 
   for (const engine of ["flip", "vt"] as const) {
     test(`fades when a scroll container clips the thumbnail: ${engine}`, async ({ page }) => {
-      await openSpike(page, `engine=${engine}&slow=1`);
+      await openSpike(page, gallery, `engine=${engine}&slow=1`);
 
       // The grid becomes one narrow column that shows only its first thumbnail and
       // cannot be scrolled to the rest.
@@ -757,6 +751,89 @@ test.describe("thumbnail morph", () => {
     });
   }
 
+  // MAR-73, MAR-230: the default grid's masonry reads in item order, and a close after a
+  // reflow lands on the tile's new box.
+  test("the masonry's tiles read in item order, and a close after a reflow lands on the moved tile", async ({
+    page,
+  }) => {
+    await openSpike(page, gallery, "");
+
+    const tiles = page.locator("[data-slot=ombra-gallery-grid] [data-slot=ombra-trigger]");
+    const tile = tiles.nth(4);
+
+    const tops = await tiles.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().top),
+    );
+
+    // Three columns, each tile starting no higher than the one before it.
+    for (const [index, top] of tops.entries()) {
+      expect(top).toBeGreaterThanOrEqual(tops[Math.max(0, index - 1)]! - 0.5);
+    }
+
+    expect(new Set(tops.slice(0, 3)).size).toBe(1);
+
+    await tile.scrollIntoViewIfNeeded();
+    await tap(page, tile);
+    await waitOpen(page);
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText(`5 / ${photos.length}`);
+
+    // Two columns from here: the tile moves while the viewer covers it.
+    const before = await boxOf(tile.locator("img"));
+
+    await page.setViewportSize({ width: 600, height: 1000 });
+    await expect.poll(async () => (await boxOf(tile.locator("img"))).width).not.toBe(before.width);
+
+    await page.evaluate(() => {
+      window.morphProbe?.freezeFrames();
+    });
+
+    const closed = page.evaluate(() => window.morphProbe?.pauseFlight("end"));
+
+    await page.keyboard.press("Escape");
+    await closed;
+    expectSameBox(await boxOf(page.locator(flightSelector)), await boxOf(tile.locator("img")), 0.5);
+    await page.evaluate(() => {
+      window.morphProbe?.resume("end");
+      window.morphProbe?.thawFrames();
+    });
+    await expect(viewer(page)).toHaveCount(0);
+    await expect(tile).toBeFocused();
+  });
+
+  test("fades and focuses the nearest thumbnail when the trigger unmounts", async ({ page }) => {
+    await openSpike(page, gallery, "engine=flip&slow=1");
+    await tap(page, triggers(page).first());
+    await waitOpen(page);
+    await page.locator("[data-slot=ombra-thumbnail]").nth(3).click();
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText(`4 / ${photos.length}`);
+    await page.evaluate(() => {
+      document.querySelectorAll("[data-slot=ombra-trigger]")[3]?.remove();
+      window.morphProbe?.record(3);
+    });
+
+    const started = Date.now();
+
+    await page.keyboard.press("Escape");
+    await expect(viewer(page)).toHaveCount(0, { timeout: 8_000 });
+
+    // A slow fade is 600ms. Waiting for the missing trigger used to take 30 frames.
+    expect(Date.now() - started).toBeLessThan(3_000);
+
+    const probe = await page.evaluate(() => ({
+      sawFlight: window.morphProbe?.sawFlight,
+      popup: (window.morphProbe?.frames ?? []).flatMap((frame) =>
+        frame.popup === null ? [] : [frame.popup],
+      ),
+    }));
+
+    expect(probe.sawFlight).toBe(false);
+    expectFadesOut(probe.popup);
+    // The fourth thumbnail is gone, so the third (now at index 2) takes focus.
+    await expect(triggers(page).nth(2)).toBeFocused();
+  });
+});
+
+test.describe("thumbnail morph in other layouts", () => {
   // MAR-26: the bento's "+N" tile opens the first photo without a tile, and takes the hidden
   // photo the viewer moves to, so the close lands on it.
   test("the bento's overflow tile opens from its box and takes the photo it closes on", async ({
@@ -817,60 +894,6 @@ test.describe("thumbnail morph", () => {
     await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 8");
   });
 
-  // MAR-73, MAR-230: the default grid's masonry reads in item order, and a close after a
-  // reflow lands on the tile's new box.
-  test("the masonry's tiles read in item order, and a close after a reflow lands on the moved tile", async ({
-    page,
-  }) => {
-    await openSpike(page, "");
-
-    const tiles = page.locator("[data-slot=ombra-gallery-grid] [data-slot=ombra-trigger]");
-    const tile = tiles.nth(4);
-
-    const tops = await tiles.evaluateAll((nodes) =>
-      nodes.map((node) => node.getBoundingClientRect().top),
-    );
-
-    // Three columns, each tile starting no higher than the one before it.
-    for (const [index, top] of tops.entries()) {
-      expect(top).toBeGreaterThanOrEqual(tops[Math.max(0, index - 1)]! - 0.5);
-    }
-
-    expect(new Set(tops.slice(0, 3)).size).toBe(1);
-
-    await tile.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() =>
-        tile.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))),
-      )
-      .toBe(true);
-    await tap(page, tile);
-    await waitOpen(page);
-    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText(`5 / ${photos.length}`);
-
-    // Two columns from here: the tile moves while the viewer covers it.
-    const before = await boxOf(tile.locator("img"));
-
-    await page.setViewportSize({ width: 600, height: 1000 });
-    await expect.poll(async () => (await boxOf(tile.locator("img"))).width).not.toBe(before.width);
-
-    await page.evaluate(() => {
-      window.morphProbe?.freezeFrames();
-    });
-
-    const closed = page.evaluate(() => window.morphProbe?.pauseFlight("end"));
-
-    await page.keyboard.press("Escape");
-    await closed;
-    expectSameBox(await boxOf(page.locator(flightSelector)), await boxOf(tile.locator("img")), 0.5);
-    await page.evaluate(() => {
-      window.morphProbe?.resume("end");
-      window.morphProbe?.thawFrames();
-    });
-    await expect(viewer(page)).toHaveCount(0);
-    await expect(tile).toBeFocused();
-  });
-
   // MAR-465: the feed mounts only the rows in view. The grid follows the viewer, and a close
   // whose tile has scrolled away asks the page to bring it back, then lands on it.
   test("a virtualized feed brings the tile back and the close lands on it", async ({ page }) => {
@@ -912,38 +935,6 @@ test.describe("thumbnail morph", () => {
       0.5,
     );
     await expect(tile(1200)).toBeFocused();
-  });
-
-  test("fades and focuses the nearest thumbnail when the trigger unmounts", async ({ page }) => {
-    await openSpike(page, "engine=flip&slow=1");
-    await tap(page, triggers(page).first());
-    await waitOpen(page);
-    await page.locator("[data-slot=ombra-thumbnail]").nth(3).click();
-    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText(`4 / ${photos.length}`);
-    await page.evaluate(() => {
-      document.querySelectorAll("[data-slot=ombra-trigger]")[3]?.remove();
-      window.morphProbe?.record(3);
-    });
-
-    const started = Date.now();
-
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0, { timeout: 8_000 });
-
-    // A slow fade is 600ms. Waiting for the missing trigger used to take 30 frames.
-    expect(Date.now() - started).toBeLessThan(3_000);
-
-    const probe = await page.evaluate(() => ({
-      sawFlight: window.morphProbe?.sawFlight,
-      popup: (window.morphProbe?.frames ?? []).flatMap((frame) =>
-        frame.popup === null ? [] : [frame.popup],
-      ),
-    }));
-
-    expect(probe.sawFlight).toBe(false);
-    expectFadesOut(probe.popup);
-    // The fourth thumbnail is gone, so the third (now at index 2) takes focus.
-    await expect(triggers(page).nth(2)).toBeFocused();
   });
 });
 

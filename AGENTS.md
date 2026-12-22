@@ -39,6 +39,7 @@ Ombra is a shadcn registry, not an npm component library. Users copy files. Do n
 - Put decision logic in a pure module and cover its cases in the `unit` project. A crucial feature may also get one new browser test, for the one behaviour a user would notice that a unit spec cannot show. Add it to the existing spec for its area, reuse that spec's helpers, and keep it short, with no case an existing test already covers. If a change needs more than that, say so in the PR instead of growing the suite.
 - Before handing off a change, run what CI runs (`.github/workflows/ci.yml`): `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm budget` and `pnpm registry:validate`, then `pnpm build` and the Playwright projects the change touches. `pnpm test:e2e` serves the last build, so rebuild first.
 - `pnpm budget` compares exact sizes, so any change to the size of the core or the recipes updates `tools/budget/limits.ts` and `PERFORMANCE.md` in the same PR.
+- The core behaviour specs run on two pages: the React bench and `/spike/vanilla`, the same viewer in plain DOM on `@ombra/core` and `@ui-sdk/core` (MAR-728). Wrap them in `describeGalleries` (`e2e/galleries.ts`) and open the page with `gallery.url(…)`. The vanilla page is a test bench, not a published variant: it imports no framework, and behaviour it lacks goes in the core. Specs for React-only parts (layouts, controlled props, recipes) stay on the React page alone.
 
 ## Registry
 
