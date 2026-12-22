@@ -1,0 +1,37 @@
+<!--
+@component
+The button that opens its item. The morph flies from the first image inside it.
+-->
+<script lang="ts">
+  import { DialogTrigger } from "@ui-sdk/svelte/dialog";
+  import type { Snippet } from "svelte";
+  import { untrack } from "svelte";
+  import type { HTMLButtonAttributes } from "svelte/elements";
+
+  import { useOmbraRoot } from "./ombra-context";
+
+  type Props = Omit<HTMLButtonAttributes, "children" | "disabled"> & {
+    /** The item this trigger opens: its stable ID, not its position. */
+    itemId: string;
+    disabled?: boolean;
+    children?: Snippet;
+  };
+
+  let { itemId, children: content, ...props }: Props = $props();
+
+  const { root } = useOmbraRoot();
+
+  const register = (element: HTMLElement) => {
+    const id = itemId;
+
+    return untrack(() => root.registerTrigger({ itemId: id, element }));
+  };
+</script>
+
+<DialogTrigger {...props}>
+  {#snippet render({ props: part })}
+    <button {...part} data-slot="ombra-trigger" {@attach register}>
+      {@render content?.()}
+    </button>
+  {/snippet}
+</DialogTrigger>

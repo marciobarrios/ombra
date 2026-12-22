@@ -1,0 +1,9 @@
+{
+  "extends": "../core/tsconfig.json",
+  "compilerOptions": {
+    // UI SDK's own .svelte files are checked by UI SDK.
+    "skipLibCheck": true
+  },
+  // The demo page is the only thing that renders the parts, so it is checked with them.
+  "include": ["src", "../../apps/docs/app/spike/svelte/**/*.svelte"]
+}
