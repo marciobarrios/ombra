@@ -48,7 +48,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { buildRegistry } from "../registry/build.ts";
-import { fixtures, isFixtureName } from "./fixtures.ts";
+import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
 
@@ -59,9 +59,6 @@ const snapshots = path.join(root, "tools/install-check/snapshots");
 
 /** Where the docs site serves the registry; items name each other by URLs under it. */
 const publishedRegistry = "https://www.useombra.dev/r/";
-
-/** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
-const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
 
 /**
  * The shadcn bases a consumer may start from, as `shadcn init -b <base> -p nova` sets them up:

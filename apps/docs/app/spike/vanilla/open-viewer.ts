@@ -1,13 +1,18 @@
-import type { ChromeVisibility } from "@ombra/core/chrome-tap";
-import { keepFocusInDialog } from "@ombra/core/focus-return";
-import type { GalleryRoot } from "@ombra/core/gallery-root";
-import type { GalleryState } from "@ombra/core/gallery-state";
-import type { Live } from "@ombra/core/live";
-import { announcementFor, createSlideTrack, trackReducer } from "@ombra/core/slide-track";
-import type { TrackAction, TrackGallery, TrackSettings, TrackState } from "@ombra/core/slide-track";
-import type { MorphEngine } from "@ombra/core/types";
-import { navigateTo, stepFrom } from "@ombra/core/viewer";
-import type { GestureState, Viewer } from "@ombra/core/viewer";
+import type { ChromeVisibility } from "@useombra/core/chrome-tap";
+import { keepFocusInDialog } from "@useombra/core/focus-return";
+import type { GalleryRoot } from "@useombra/core/gallery-root";
+import type { GalleryState } from "@useombra/core/gallery-state";
+import type { Live } from "@useombra/core/live";
+import { announcementFor, createSlideTrack, trackReducer } from "@useombra/core/slide-track";
+import type {
+  TrackAction,
+  TrackGallery,
+  TrackSettings,
+  TrackState,
+} from "@useombra/core/slide-track";
+import type { MorphEngine } from "@useombra/core/types";
+import { navigateTo, stepFrom } from "@useombra/core/viewer";
+import type { GestureState, Viewer } from "@useombra/core/viewer";
 
 import type { GalleryDialog } from "./dialog";
 import { setAttributes } from "./dom";

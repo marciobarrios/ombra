@@ -1,4 +1,4 @@
-import { parseMorphEngine } from "@ombra/core/types";
+import { parseMorphEngine } from "@useombra/core/types";
 import { flushSync, mount, unmount } from "svelte";
 
 import { photos, spikePhotos } from "../photos";

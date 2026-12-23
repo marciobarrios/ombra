@@ -28,6 +28,11 @@ export function versionLine(item: string, version: string): string {
   return `${PREFIX}${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
 }
 
+/** Whether a line is a version line, of any release. */
+export function isVersionLine(line: string): boolean {
+  return line.startsWith(PREFIX);
+}
+
 /**
  * The files that carry the line, by item. The docs examples are starting points to edit, not
  * files to upgrade, so they carry none.
@@ -47,7 +52,7 @@ export function stampedFiles(): { item: string; file: string }[] {
 export function withVersionLine(source: string, line: string): string {
   const lines = source.trimEnd().split("\n");
 
-  if (lines.at(-1)?.startsWith(PREFIX)) lines.pop();
+  if (isVersionLine(lines.at(-1) ?? "")) lines.pop();
 
   return `${lines.join("\n").trimEnd()}\n\n${line}\n`;
 }

@@ -83,6 +83,8 @@ Copied source has no package version, so every library file (not the examples) e
 
 The `unit` project fails while a version line or the changelog's newest release names another version.
 
+The behaviour core has its own version and releases to npm through `.github/workflows/release.yml`: a change to it adds a changeset with `pnpm changeset`. See [DISTRIBUTION.md](DISTRIBUTION.md#release-process).
+
 ## Deploying the docs app
 
 One Vercel project, rooted at the docs app. Do not create the project from this repo automatically.
@@ -97,7 +99,8 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 
 - `apps/docs` — Next.js App Router docs shell and the `/spike` page
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
-- `registry/core` — `@ombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Private for now; the `ombra-core` and `ombra-morph` items ship its files.
+- `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Built for npm, but not on it yet; the `ombra-core` and `ombra-morph` items ship its files.
+- `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
 - `tools/oxlint/anti-slop` — vendored [anti-slop](https://github.com/dmmulroy/anti-slop) plugin (see `UPSTREAM`)
 - `e2e` — Playwright tests
 

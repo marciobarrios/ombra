@@ -18,7 +18,7 @@ import {
   activeFor,
   collectionOf,
   createGalleryRoot,
-} from "@ombra/core/gallery-root";
+} from "@useombra/core/gallery-root";
 import type {
   GalleryRoot,
   LastSeen,
@@ -28,14 +28,19 @@ import type {
   TriggerRegistration,
   TriggerSource,
   ZoomRegistration,
-} from "@ombra/core/gallery-root";
-import { activeIndex, createGalleryState, galleryReducer, isOpen } from "@ombra/core/gallery-state";
-import type { GalleryAction, GalleryState, Phase } from "@ombra/core/gallery-state";
-import type { OpenIntent } from "@ombra/core/morph-driver";
-import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
-import type { RevealResult } from "@ombra/core/reveal-wait";
-import type { SlidesHandle, TrackHold } from "@ombra/core/slide-track";
-import type { MorphEngine } from "@ombra/core/types";
+} from "@useombra/core/gallery-root";
+import {
+  activeIndex,
+  createGalleryState,
+  galleryReducer,
+  isOpen,
+} from "@useombra/core/gallery-state";
+import type { GalleryAction, GalleryState, Phase } from "@useombra/core/gallery-state";
+import type { OpenIntent } from "@useombra/core/morph-driver";
+import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+import type { RevealResult } from "@useombra/core/reveal-wait";
+import type { SlidesHandle, TrackHold } from "@useombra/core/slide-track";
+import type { MorphEngine } from "@useombra/core/types";
 
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
 

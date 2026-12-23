@@ -1,4 +1,4 @@
-import { parseMorphEngine } from "@ombra/core/types";
+import { parseMorphEngine } from "@useombra/core/types";
 
 import { photos, spikePhotos } from "../photos";
 import type { SpikePhoto } from "../photos";

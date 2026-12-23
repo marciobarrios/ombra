@@ -1,20 +1,25 @@
-import { chromeReducer } from "@ombra/core/chrome-tap";
-import type { ChromeVisibility } from "@ombra/core/chrome-tap";
-import { createGalleryRoot } from "@ombra/core/gallery-root";
-import { activeIndex, createGalleryState, galleryReducer, isOpen } from "@ombra/core/gallery-state";
-import type { GalleryState } from "@ombra/core/gallery-state";
-import type { Cell } from "@ombra/core/live";
-import { loadAhead } from "@ombra/core/load-window";
-import type { MorphSettings } from "@ombra/core/morph-driver";
+import { chromeReducer } from "@useombra/core/chrome-tap";
+import type { ChromeVisibility } from "@useombra/core/chrome-tap";
+import { createGalleryRoot } from "@useombra/core/gallery-root";
+import {
+  activeIndex,
+  createGalleryState,
+  galleryReducer,
+  isOpen,
+} from "@useombra/core/gallery-state";
+import type { GalleryState } from "@useombra/core/gallery-state";
+import type { Cell } from "@useombra/core/live";
+import { loadAhead } from "@useombra/core/load-window";
+import type { MorphSettings } from "@useombra/core/morph-driver";
 import {
   morphFallbackSnapshot,
   sessionMorphEngine,
   subscribeMorphFallback,
-} from "@ombra/core/morph-fallback";
-import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
-import type { TrackGallery, TrackSettings } from "@ombra/core/slide-track";
-import type { MorphEngine } from "@ombra/core/types";
-import { createViewer, gestureReducer, initialGestures } from "@ombra/core/viewer";
+} from "@useombra/core/morph-fallback";
+import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+import type { TrackGallery, TrackSettings } from "@useombra/core/slide-track";
+import type { MorphEngine } from "@useombra/core/types";
+import { createViewer, gestureReducer, initialGestures } from "@useombra/core/viewer";
 
 // Plain class strings with no import of their own, kept in the registry for Tailwind to find.
 import {

@@ -1,4 +1,4 @@
-import { spacerWidth } from "@ombra/core/slide-track";
+import { spacerWidth } from "@useombra/core/slide-track";
 
 import type { SpikePhoto } from "../photos";
 import { create, icon, setAttributes } from "./dom";

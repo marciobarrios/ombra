@@ -2,7 +2,7 @@
 
 Decision record for MAR-295, approved on 22 December 2026. It says what ships on npm, what ships on a registry, and which dependencies are allowed. MAR-298 carries it out.
 
-**Today:** nothing is on npm. The registry copies every file, the core's included, and the React viewer uses Base UI. The sections below describe the target, and [Order of work](#order-of-work) lists what is left.
+**Today:** the core builds as a package and has a release job, but its first version is not on npm yet. The registry copies every file, the core's included, and the React viewer uses Base UI. The sections below describe the target, and [Order of work](#order-of-work) lists what is left.
 
 ## Decision
 
@@ -29,13 +29,13 @@ Other frameworks follow the same split. A layer uses its framework's shadcn-styl
 
 `@useombra/core`. The npm scope matches the site, useombra.dev, and leaves room for packages such as `@useombra/web`.
 
-The working name was `@ombra/core`, but npm already has an `@ombra` scope that isn't known to be ours, and the unscoped `ombra` package belongs to someone else. The workspace package keeps the name `@ombra/core` until MAR-298 renames it and its imports in one change. The shadcn namespace `@ombra/<item>` is unrelated to npm and stays.
+The working name was `@ombra/core`, but npm already has an `@ombra` scope that isn't known to be ours, and the unscoped `ombra` package belongs to someone else. The shadcn namespace `@ombra/<item>` is unrelated to npm and stays.
 
 ## What the package contains
 
 - ES modules and type declarations, one file per module and not bundled, so an `import()` of the zoom and pull engines still loads them on first use.
 - Relative imports in the built files carry the `.js` extension, because servers that leave packages unbundled load them with Node's own ESM loader.
-- One subpath per module that a layer imports, such as `@useombra/core/viewer`. The `exports` map lists them one by one; a module that is not listed is private. There is no root export.
+- One subpath per module that a layer imports, such as `@useombra/core/viewer`. The `exports` map lists them one by one; a module that is not listed is private. There is no root export. In `registry/core/package.json`, `exports` points at the source for this repo, and `publishConfig.exports` at the built files; the `unit` project keeps the two lists the same.
 - The same compatibility floor as registry code: TypeScript 5, 6 and 7, no `@types/node`, no library API newer than ES2022.
 
 ## Versioning
@@ -56,8 +56,10 @@ Before 1.0, a breaking change raises the minor version and everything else raise
 ## Release process
 
 1. A pull request that changes the core adds a [Changesets](https://github.com/changesets/changesets) entry, which holds the version bump and the changelog line.
-2. Changesets keeps a version pull request open. Merging it is the decision to release.
-3. A GitHub Actions job packs the core with pnpm and publishes the tarball with the npm CLI, through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers). That needs no stored npm token and adds provenance by itself. Pull requests run the same job as a dry run.
+2. Changesets keeps a version pull request open, as a draft. Mark it ready for review to start its checks: GitHub starts none for a pull request that a workflow opened. Merging it is the decision to release.
+3. A GitHub Actions job packs the core with pnpm and publishes the tarball with the npm CLI, through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers). That needs no stored npm token and adds provenance by itself. It then tags the commit `@useombra/core@<version>`, with the changelog entry as a GitHub release. Pull requests that touch the package run the same checks and an `npm publish --dry-run`.
+
+The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the core and checks the tarball: every module typechecks with TypeScript 5, 6 and 7 and loads in Node.
 
 Registry releases keep the process in the [README](README.md#releases).
 
@@ -112,6 +114,11 @@ The split changes none of this. The ceiling stays on core + React up front, beca
 
 ## Order of work
 
-1. **Reserve the name.** Create the npm organisation `useombra` and publish a public `0.0.0` placeholder of `@useombra/core` (`npm publish --access public`). Leave trusted publishing for step 2: npm drops a new configuration that has not published within two days.
-2. **MAR-298:** rename the workspace package, add the build and the release job, switch the React items to the npm dependency, and document both install modes.
-3. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
+1. **MAR-298, done:** the workspace package is renamed, and has its build and release job.
+2. **First release, by hand once:**
+   1. Create the npm organisation `useombra`. Run `pnpm core:check release`, then `npm publish ./release/useombra-core-0.0.0.tgz --access public`, which reserves the name with a placeholder.
+   2. In the GitHub repository's settings, under Actions > General, turn on "Allow GitHub Actions to create and approve pull requests". Until it is on, the `version` job of the Release workflow fails on `main`; re-run that job to open the version pull request.
+   3. On the day of the release, add a trusted publisher to the package on npmjs.com: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, environment `npm`, with `npm publish` allowed. First, in the GitHub repository's settings, create the environment `npm` and limit it to the `main` branch, so a copy of the workflow on another branch can't publish. npm drops a new configuration that has not published within two days.
+   4. Mark the version pull request ready for review and merge it.
+3. **MAR-298, next:** once `0.1.0` is on npm, switch the React items to the npm dependency, build the copied core files from the release tag, run the install check against the published version, and document both install modes.
+4. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.

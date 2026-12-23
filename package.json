@@ -14,12 +14,14 @@
     "budget": "node --test tools/budget/core-size.test.ts && node tools/budget/core-size.ts",
     "test:e2e": "playwright test",
     "test:install": "node tools/install-check/install-check.ts",
+    "core:check": "node tools/core-package/check.ts",
     "registry:build": "node tools/registry/build.ts apps/docs/public/r",
     "registry:stamp": "node tools/registry/version-line.ts",
     "registry:validate": "shadcn registry validate registry.json"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
+    "@changesets/cli": "3.2.0",
     "@oxlint/plugins": "1.91.0",
     "@playwright/test": "1.64.1",
     "@types/node": "26.6.11",

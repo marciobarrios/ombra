@@ -3,14 +3,14 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The React layer imports the behaviour core as `@ombra/core/<module>`. The package is not on
+// The React layer imports the behaviour core as `@useombra/core/<module>`. The package is not on
 // npm yet, so the registry ships the core's files next to the parts that use them (the
 // `ombra-core` and `ombra-morph` items), and the built items import them relatively. Once the
 // core is published, the items depend on it and this rewrite goes.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const CORE_IMPORT = /(["'])@ombra\/core\/([\w-]+)\1/g;
+const CORE_IMPORT = /(["'])@useombra\/core\/([\w-]+)\1/g;
 
 /** The source as `shadcn add` writes it, with the core's modules in the same folder. */
 export function inlineCoreImports(source: string): string {

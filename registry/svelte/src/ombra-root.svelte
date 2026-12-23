@@ -4,14 +4,14 @@ Holds the gallery's state and the items its parts register, and opens and closes
 Renders no element of its own.
 -->
 <script lang="ts">
-  import { createGalleryRoot } from "@ombra/core/gallery-root";
-  import { createGalleryState, galleryReducer, isOpen } from "@ombra/core/gallery-state";
-  import type { GalleryAction } from "@ombra/core/gallery-state";
-  import type { Cell } from "@ombra/core/live";
-  import type { OmbraMorphFallback } from "@ombra/core/morph-fallback";
-  import type { MorphEngine } from "@ombra/core/types";
-  import { navigateTo, stepFrom } from "@ombra/core/viewer";
-  import type { Viewer } from "@ombra/core/viewer";
+  import { createGalleryRoot } from "@useombra/core/gallery-root";
+  import { createGalleryState, galleryReducer, isOpen } from "@useombra/core/gallery-state";
+  import type { GalleryAction } from "@useombra/core/gallery-state";
+  import type { Cell } from "@useombra/core/live";
+  import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+  import type { MorphEngine } from "@useombra/core/types";
+  import { navigateTo, stepFrom } from "@useombra/core/viewer";
+  import type { Viewer } from "@useombra/core/viewer";
   import { Dialog } from "@ui-sdk/svelte/dialog";
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";

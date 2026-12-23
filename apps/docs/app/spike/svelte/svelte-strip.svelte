@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createThumbnailStrip } from "@ombra/core/thumbnail-strip";
+  import { createThumbnailStrip } from "@useombra/core/thumbnail-strip";
   import { useOmbraRoot } from "@ombra/svelte/ombra-context";
   import { onMount, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";

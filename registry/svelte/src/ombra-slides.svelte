@@ -4,22 +4,22 @@ The native scroll-snap track, run by the core's `createSlideTrack`. It renders t
 holds the rest of the track with spacers, and announces the slide it rests on.
 -->
 <script lang="ts">
-  import type { Cell } from "@ombra/core/live";
+  import type { Cell } from "@useombra/core/live";
   import {
     announcementFor,
     createSlideTrack,
     defaultAnnouncement,
     spacerWidth,
     trackReducer,
-  } from "@ombra/core/slide-track";
+  } from "@useombra/core/slide-track";
   import type {
     SlideTrackController,
     TrackAction,
     TrackGallery,
     TrackSettings,
     TrackState,
-  } from "@ombra/core/slide-track";
-  import { slideRuns, slideSpan } from "@ombra/core/slide-window";
+  } from "@useombra/core/slide-track";
+  import { slideRuns, slideSpan } from "@useombra/core/slide-window";
   import { cn } from "cn";
   import type { Snippet } from "svelte";
   import { flushSync, untrack } from "svelte";

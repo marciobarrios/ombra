@@ -4,9 +4,9 @@ The full-size media a morph lands on. It takes the largest box of its ratio that
 Without `width` and `height`, it uses the thumbnail's size, then the image's own once it loads.
 -->
 <script lang="ts">
-  import { imageIn } from "@ombra/core/geometry";
-  import { initialMediaState, mediaReducer, mediaSize, watchImage } from "@ombra/core/media-status";
-  import type { MediaAction } from "@ombra/core/media-status";
+  import { imageIn } from "@useombra/core/geometry";
+  import { initialMediaState, mediaReducer, mediaSize, watchImage } from "@useombra/core/media-status";
+  import type { MediaAction } from "@useombra/core/media-status";
   import { cn } from "cn";
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";
