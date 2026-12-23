@@ -1,6 +1,6 @@
 {
   "name": "@useombra/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The framework-free behaviour behind Ombra's lightbox: gestures, morphs, zoom, pull to dismiss, the slide track and gallery state.",
   "keywords": [
     "gallery",
