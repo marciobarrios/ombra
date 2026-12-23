@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
@@ -158,7 +159,21 @@ export default async function ItemDocsPage({ params }: ItemPageProps) {
       <Section
         id="installation"
         title="Installation"
-        intro="The shadcn CLI copies the source into your project. There is no package to update."
+        intro={
+          // The one item here that is the core's own source, so nothing of it comes from npm.
+          doc.name === "ombra-morph" ? (
+            "The shadcn CLI copies the source into your project. There is no package to update."
+          ) : (
+            <>
+              The shadcn CLI copies the React files into your project and installs{" "}
+              <code>@useombra/core</code>, the behaviour under them, from npm. See{" "}
+              <Link className={linkClassName} href="/docs/upgrading#core">
+                how it updates
+              </Link>
+              .
+            </>
+          )
+        }
       >
         <ItemInstall item={doc.name} />
       </Section>
