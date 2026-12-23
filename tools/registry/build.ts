@@ -1,26 +1,30 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The React layer imports the behaviour core as `@useombra/core/<module>`. The package is not on
-// npm yet, so the registry ships the core's files next to the parts that use them (the
-// `ombra-core` and `ombra-morph` items), and the built items import them relatively. Once the
-// core is published, the items depend on it and this rewrite goes.
+import { checkOutCore, COPIED_CORE_ITEMS } from "./core-source.ts";
+import type { CoreSource } from "./core-source.ts";
+import { coreVersionLine, withVersionLine } from "./version-line.ts";
+
+// Builds the registry's JSON. The items import the behaviour core from npm, so `shadcn build`
+// does most of it; what it cannot do is take the copied core files from a release of the core
+// rather than from this checkout.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const CORE_IMPORT = /(["'])@useombra\/core\/([\w-]+)\1/g;
+type RegistryFile = { path: string; content?: string };
 
-/** The source as `shadcn add` writes it, with the core's modules in the same folder. */
-export function inlineCoreImports(source: string): string {
-  return source.replace(CORE_IMPORT, "$1./$2$1");
+type RegistryItem = { name: string; files: RegistryFile[] };
+
+function readJson<T>(file: string): T {
+  // SAFETY: callers read registry.json, or what `shadcn build` made from it, both validated
+  // against shadcn's schema, which holds every field of the types above.
+  return JSON.parse(readFileSync(file, "utf8")) as T;
 }
 
-type BuiltItem = { files?: { content?: string }[] };
-
-/** Runs `shadcn build` into `out`, then points the core's imports at the copied files. */
-export function buildRegistry(out: string): void {
+/** Runs `shadcn build` into `out`, with the copied core files from `core`. */
+export function buildRegistry(out: string, core: CoreSource): void {
   const directory = path.resolve(root, out);
 
   execFileSync(
@@ -29,19 +33,38 @@ export function buildRegistry(out: string): void {
     { cwd: root, stdio: "pipe" },
   );
 
-  for (const name of readdirSync(directory)) {
-    if (!name.endsWith(".json")) continue;
+  const checkout = checkOutCore(core);
 
-    const file = path.join(directory, name);
-    // SAFETY: `shadcn build` writes one item per file with these fields of the item schema. Its
-    // index, `registry.json`, has no `files` of its own.
-    const item = JSON.parse(readFileSync(file, "utf8")) as BuiltItem;
+  try {
+    // The list of files comes with the source: a release may lack a module added since.
+    const { items } = readJson<{ items: RegistryItem[] }>(path.join(checkout.dir, "registry.json"));
+    const indexFile = path.join(directory, "registry.json");
+    const index = readJson<{ items: RegistryItem[] }>(indexFile);
 
-    for (const entry of item.files ?? []) {
-      if (entry.content !== undefined) entry.content = inlineCoreImports(entry.content);
+    for (const name of COPIED_CORE_ITEMS) {
+      const files = items.find((item) => item.name === name)?.files;
+      const listed = index.items.find((item) => item.name === name);
+
+      if (!files || !listed) throw new Error(`registry.json has no ${name} item.`);
+
+      const file = path.join(directory, `${name}.json`);
+      const line = coreVersionLine(name, checkout.version);
+
+      const built = files.map((entry) => ({
+        ...entry,
+        content: withVersionLine(readFileSync(path.join(checkout.dir, entry.path), "utf8"), line),
+      }));
+
+      writeFileSync(
+        file,
+        JSON.stringify({ ...readJson<RegistryItem>(file), files: built }, null, 2),
+      );
+      listed.files = files;
     }
 
-    writeFileSync(file, JSON.stringify(item, null, 2));
+    writeFileSync(indexFile, JSON.stringify(index, null, 2));
+  } finally {
+    checkout.dispose();
   }
 }
 
@@ -50,6 +73,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (!out) throw new Error("Usage: node tools/registry/build.ts <output folder>");
 
-  buildRegistry(out);
+  buildRegistry(out, "released");
   console.log(`Built the registry into ${out}.`);
 }

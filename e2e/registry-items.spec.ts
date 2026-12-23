@@ -14,6 +14,7 @@ import {
   VIEW_TRANSITION_NAME,
 } from "../registry/core/src/morph.ts";
 import { buildRegistry } from "../tools/registry/build.ts";
+import { COPIED_CORE_ITEMS, coreDependency, newestInRange } from "../tools/registry/core-source.ts";
 import {
   lastLine,
   ombraVersion,
@@ -39,7 +40,7 @@ const constraints = [
   "The trigger image needs a laid-out size and object-fit so the morph has a box.",
   "Do not clip or skew the trigger or its ancestors. A rotated trigger is fine.",
   "flip is the default engine, and reduced motion forces fade.",
-  "Dependencies are React, @base-ui/react, and cn. Do not add an animation library.",
+  "Dependencies are React, @base-ui/react, @useombra/core, and cn. Do not add an animation library.",
 ];
 
 const root = join(import.meta.dirname, "..");
@@ -121,19 +122,55 @@ test.describe("registry items", () => {
         for (const [, specifier] of source.matchAll(/from "([^"]+)"/g)) {
           const resolved = importedPath(file.path, specifier!);
 
-          if (resolved === undefined) continue;
+          // The core comes from npm, which the test below covers.
+          if (resolved === undefined || specifier!.startsWith("@useombra/core/")) continue;
 
-          // The `@/components/ombra/` folder holds the core's files too.
-          const inCore = resolved.replace(/^registry\/ombra\//, "registry/core/src/");
-
-          const found = [`${resolved}.ts`, `${resolved}.tsx`, `${inCore}.ts`].some((path) =>
-            shipped.has(path),
-          );
+          const found = [`${resolved}.ts`, `${resolved}.tsx`].some((path) => shipped.has(path));
 
           expect(found, `${item.name}: ${file.path} imports ${specifier}`).toBe(true);
         }
       }
     }
+  });
+
+  // MAR-298: the range is one for every item, so a project gets one copy of the core, and an item
+  // that lists the core only through another item would break if that one stopped needing it.
+  test("the items that import the core, and only those, depend on its npm package", () => {
+    const range = coreDependency();
+
+    for (const item of registry.items) {
+      const imports = item.files.some((file) =>
+        readFileSync(join(root, file.path), "utf8").includes('"@useombra/core/'),
+      );
+
+      expect(item.dependencies?.includes(range) ?? false, item.name).toBe(imports);
+
+      if (COPIED_CORE_ITEMS.includes(item.name)) continue;
+
+      expect(item.registryDependencies ?? [], item.name).not.toContain(
+        "https://www.useombra.dev/r/ombra-core.json",
+      );
+    }
+  });
+
+  test("the copied core comes from the newest release in the range", () => {
+    const versions = [
+      "0.0.0",
+      "0.1.0",
+      "0.1.9",
+      "0.1.10",
+      "0.2.0",
+      "0.1.11-beta.1",
+      "1.0.0",
+      "1.4.2",
+    ];
+
+    expect(newestInRange(versions, "^0.1.0")).toBe("0.1.10");
+    expect(newestInRange(versions, "^0.1.10")).toBe("0.1.10");
+    expect(newestInRange(versions, "^0.2.0")).toBe("0.2.0");
+    expect(newestInRange(versions, "^1.0.0")).toBe("1.4.2");
+    expect(newestInRange(versions, "^0.3.0")).toBeUndefined();
+    expect(() => newestInRange(versions, "0.1.0")).toThrow("caret");
   });
 
   // The core has no framework, so a Vue or Svelte layer can run on it (MAR-297). It ships whole:
@@ -243,11 +280,13 @@ test.describe("registry items", () => {
 
   // The docs examples draw their icons with lucide-react, one renders Next.js Image, and the
   // virtualized feed renders its rows with TanStack Virtual.
-  test("npm dependencies stay Base UI and cn", () => {
+  test("npm dependencies stay Base UI, the core and cn", () => {
+    const layer = ["@base-ui/react", coreDependency(), "cn"];
+
     for (const item of registry.items) {
       const allowed = isExample(item)
-        ? ["@base-ui/react", "cn", "lucide-react", "next", "@tanstack/react-virtual"]
-        : ["@base-ui/react", "cn"];
+        ? [...layer, "lucide-react", "next", "@tanstack/react-virtual"]
+        : layer;
 
       for (const dependency of item.dependencies ?? []) {
         expect(allowed, item.name).toContain(dependency);
@@ -397,7 +436,8 @@ test.describe("install docs", () => {
     const out = mkdtempSync(join(tmpdir(), "ombra-built-registry-"));
 
     try {
-      buildRegistry(out);
+      // The docs list this checkout's files; the site's build takes the core's from its release.
+      buildRegistry(out, "checkout");
 
       // `shadcn search @ombra` and `shadcn list @ombra` read the index next to the items.
       // SAFETY: `shadcn build` writes the index with the item schema's fields.
@@ -415,10 +455,15 @@ test.describe("install docs", () => {
         // SAFETY: `shadcn build` writes one item per file with these fields of the item schema.
         const built = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8")) as RegistryItem;
 
-        // `@useombra/core` is not on npm yet, so a consumer could not resolve it.
         for (const file of built.files) {
           expect(file.content, `${name}: ${file.path}`).toBeTruthy();
-          expect(file.content, `${name}: ${file.path}`).not.toContain('"@useombra/core/');
+
+          // A copied core file names the core's version, which is not a registry release.
+          if (COPIED_CORE_ITEMS.includes(name)) {
+            expect(lastLine(file.content!), file.path).toMatch(
+              new RegExp(`^// From @useombra/core \\d+\\.\\d+\\.\\d+, item @ombra/${name}\\.`),
+            );
+          }
         }
 
         // `@components/` lands under the project's components alias; the docs name that folder
@@ -475,9 +520,13 @@ test.describe("install docs", () => {
           `${files.length} ${files.length === 1 ? "file" : "files"} in \`${directory}\`.`,
         );
         expect(
-          adds.find((line) => line.startsWith("The npm packages")),
+          adds.find((line) => line.startsWith("The npm package")),
           name,
-        ).toBe(dependencies.length > 0 ? `The npm packages ${listed(dependencies)}.` : undefined);
+        ).toBe(
+          dependencies.length > 0
+            ? `The npm package${dependencies.length > 1 ? "s" : ""} ${listed(dependencies)}.`
+            : undefined,
+        );
         expect(shared === undefined, name).toBe(!dependsOn.includes("utils"));
         expect(
           adds.some((line) => line.includes("global CSS")),

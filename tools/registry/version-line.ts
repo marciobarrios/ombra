@@ -28,6 +28,14 @@ export function versionLine(item: string, version: string): string {
   return `${PREFIX}${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
 }
 
+/**
+ * The line of a copied core file in the built registry. Those files come from a release of the
+ * core, which has a version of its own.
+ */
+export function coreVersionLine(item: string, version: string): string {
+  return `// From @useombra/core ${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
+}
+
 /** Whether a line is a version line, of any release. */
 export function isVersionLine(line: string): boolean {
   return line.startsWith(PREFIX);
