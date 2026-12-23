@@ -99,7 +99,7 @@ export const upgrading: Guide = {
         },
         {
           kind: "text",
-          text: "If you installed Ombra before the core was on npm, its files are in your `components/ombra` folder. Add your items again, as described below, and the parts import the package instead. `shadcn add` deletes nothing, so then remove the core's files, listed under [`ombra-core`](/docs/installation#ombra-core) and [`ombra-morph`](/docs/installation#ombra-morph), unless your own code imports one.",
+          text: "If you installed Ombra before the core was on npm, its files are in your `components/ombra` folder. Add your items again, as described below, and the parts import the package instead. `shadcn add` deletes nothing, so then remove the core's files, listed under [`ombra-core`](/docs/installation#ombra-core) and [`ombra-morph`](/docs/installation#ombra-morph), unless your own code imports one. The parts no longer use those files, so any edits you made to them stop applying. To keep them, [copy the core](/docs/installation#core) and merge your edits in.",
         },
       ],
     },
