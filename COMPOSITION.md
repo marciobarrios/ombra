@@ -371,7 +371,7 @@ recipe and edit it, or compose the parts directly.
 
 ## Architecture decision — 6 November 2026
 
-Use three layers, all distributed as copied registry source:
+Use three layers, all distributed as copied registry source (since 22 December 2026 the framework-free behaviour ships on npm instead: [DISTRIBUTION.md](DISTRIBUTION.md)):
 
 1. **Behavior primitives.** Coordinate state, registration, dialog accessibility, native slide navigation, media sizing, zoom, pull, and morphing. Retain Base UI Dialog for the modal shell and Base UI's composition conventions. Keep structural styles required for correct interaction with the implementation that owns them.
 2. **Editable styled parts.** Supply useful Tailwind defaults with `cn()`, `data-slot`, state attributes, CSS variables, native props, refs, and `className` overrides. Support `render` where consumers need to substitute a host element or their own component. Keep cosmetics separate from interaction mechanics so styling edits do not require rewriting gestures or accessibility.

@@ -51,10 +51,13 @@ function fileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-/** The library's files, split into those you style and compose, and the behaviour under them. */
-const libraryFiles = registryItems().flatMap((item) =>
-  item.files.map((file) => fileName(file.path)),
-);
+/** The items that hold the core's own files, which a project has only if it copies the core. */
+const COPIED_CORE = new Set(["ombra-core", "ombra-morph"]);
+
+/** The React layer's files, split into those you style and compose, and the wiring under them. */
+const libraryFiles = registryItems()
+  .filter((item) => !COPIED_CORE.has(item.name))
+  .flatMap((item) => item.files.map((file) => fileName(file.path)));
 
 const editable = libraryFiles.filter((file) => file.endsWith(".tsx") && !BEHAVIOUR_TSX.has(file));
 const behaviourFiles = libraryFiles.filter((file) => !editable.includes(file));
@@ -70,15 +73,43 @@ export const upgrading: Guide = {
   slug: "upgrading",
   title: "Upgrading",
   description:
-    "Find out which Ombra release your copied files came from, review what a newer one changes, and take it into files you have edited.",
+    "Update the behaviour core from npm, find out which Ombra release your copied files came from, and take a newer one into files you have edited.",
   sections: [
     {
-      id: "version",
-      title: "Which release you have",
+      id: "core",
+      title: "Update the behaviour core",
       blocks: [
         {
           kind: "text",
-          text: "Ombra is copied source, so there is no package version to read. Instead, every library file ends with one line that names the release and the item it came from:",
+          text: "The gestures, the morphs, zoom and the gallery's state are the npm package `@useombra/core`, with a version of its own. Update it like any other package:",
+        },
+        {
+          kind: "code",
+          lang: "bash",
+          title: "Terminal",
+          text: "npm update @useombra/core",
+        },
+        {
+          kind: "list",
+          items: [
+            "`shadcn add` writes a caret range, such as `^0.1.0`, so an update takes fixes and never a breaking version. The [release notes](https://github.com/marciobarrios/ombra/releases) say what each version changed.",
+            "A breaking version arrives with the copied files that need it: adding an item again raises the range. Add every Ombra item you use in the same go, so they all match it.",
+            "If you [copied the core](/docs/installation#core), there is no package to update. Add `ombra-core` again and merge, as with the other files. Their last line names the core's version instead of an Ombra release.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "If you installed Ombra before the core was on npm, its files are in your `components/ombra` folder. Add your items again, as described below, and the parts import the package instead. `shadcn add` deletes nothing, so then remove the core's files, listed under [`ombra-core`](/docs/installation#ombra-core) and [`ombra-morph`](/docs/installation#ombra-morph), unless your own code imports one.",
+        },
+      ],
+    },
+    {
+      id: "version",
+      title: "Which release your files are",
+      blocks: [
+        {
+          kind: "text",
+          text: "The React files are copied source, so there is no package version to read. Instead, every library file ends with one line that names the release and the item it came from:",
         },
         {
           kind: "code",
@@ -115,7 +146,7 @@ export const upgrading: Guide = {
           items: [
             "`--diff` alone prints the first five files the item installs, its dependencies first, and says how many more there are. To see any other file, name it: `--diff ombra-viewer.tsx`.",
             "The [changelog](/docs/changelog) names the files each release changed, so run `--diff` on each of those. A file whose only change is its version line has nothing else waiting.",
-            "Use the item your project started from. An item's dependencies come with it, so `@ombra/ombra-gallery` also covers the files of `ombra`, `ombra-core`, `ombra-morph` and `ombra-zoom`.",
+            "Use the item your project started from. An item's dependencies come with it, so `@ombra/ombra-gallery` also covers the files of `ombra` and `ombra-zoom`.",
           ],
         },
       ],
@@ -147,7 +178,7 @@ export const upgrading: Guide = {
           kind: "list",
           items: [
             `**Edit freely**: the styled parts and the recipes, ${code(editable)}. Their markup, classes and copy are where a design changes, and a release seldom touches the same lines.`,
-            `**Keep unchanged**: the behaviour under the parts, ${code(behaviourFiles)}. They run the state, the morphs, the gestures and zoom; a change there is easier to take from a release than to merge by hand. When you need different behaviour, [open an issue](https://github.com/marciobarrios/ombra/issues) or wrap the part instead.`,
+            `**Keep unchanged**: the files that connect the parts to the core, ${code(behaviourFiles)}. They wire up the state, the morphs, the gestures and zoom; a change there is easier to take from a release than to merge by hand. When you need different behaviour, [open an issue](https://github.com/marciobarrios/ombra/issues) or wrap the part instead.`,
           ],
         },
       ],
