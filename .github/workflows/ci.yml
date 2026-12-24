@@ -140,12 +140,20 @@ jobs:
       - name: pnpm test:e2e
         env:
           PROJECT: ${{ matrix.name }}
+          EVENT: ${{ github.event_name }}
         run: |
           case "$PROJECT" in
             chromium) args="--project=unit --project=chromium" ;;
             frame-budget) args="--project=frame-budget --no-deps" ;;
             webkit-mobile-1) args="--project=webkit-mobile --shard=1/2" ;;
             webkit-mobile-2) args="--project=webkit-mobile --shard=2/2" ;;
+            # A pull request runs the framework layers' pages (`e2e/galleries.ts`) in desktop Chromium
+            # and mobile WebKit, which between them cover the engine and the touch layout. Pushes to
+            # main run them here too.
+            chromium-mobile)
+              args="--project=chromium-mobile"
+              if [ "$EVENT" = pull_request ]; then args="$args --grep-invert=@layer"; fi
+              ;;
             *) args="--project=$PROJECT" ;;
           esac
           pnpm test:e2e $args

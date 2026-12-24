@@ -63,9 +63,17 @@ const started: readonly Gallery[] = [
   },
 ];
 
+/**
+ * On the pages of the framework layers, which CI leaves out of `chromium-mobile` on a pull request.
+ * React and the vanilla page keep every project.
+ */
+const LAYER_TAG = "@layer";
+
 function describeEach(pages: readonly Gallery[], title: string, tests: (gallery: Gallery) => void) {
   for (const gallery of pages) {
-    test.describe(`${title} (${gallery.name})`, () => {
+    const tag = gallery.name === "React" || gallery.name === "vanilla" ? [] : [LAYER_TAG];
+
+    test.describe(`${title} (${gallery.name})`, { tag }, () => {
       tests(gallery);
     });
   }
