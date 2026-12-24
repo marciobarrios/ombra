@@ -201,30 +201,37 @@ test.describe("OmbraMedia around a Next.js Image", () => {
 
 // MAR-63: a video item morphs from its poster, plays once open, and pauses when it leaves.
 test.describe("video items", () => {
-  test("a video plays once the viewer opens and pauses on a swipe away", async ({ page }) => {
-    await page.goto("/docs/examples/video");
-    await page.getByRole("button", { name: /^Play video: A girl leaps/ }).click();
+  for (const [name, url] of [
+    ["React", "/docs/examples/video"],
+    ["Svelte", "/spike/svelte?bench=video"],
+  ] as const) {
+    test(`a video plays once the viewer opens and pauses on a swipe away (${name})`, async ({
+      page,
+    }) => {
+      await page.goto(url);
+      await page.getByRole("button", { name: /^Play video: A girl leaps/ }).click();
 
-    const dialog = page.getByRole("dialog");
-    const video = page.locator("[data-slot=ombra-slide][data-active=true] video");
+      const dialog = page.getByRole("dialog");
+      const video = page.locator("[data-slot=ombra-slide][data-active=true] video");
 
-    await expect(video).toHaveAttribute("data-shown", "true");
-    await expect
-      .poll(() =>
-        video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0),
-      )
-      .toBe(true);
-    // A video slide has no zoom surface.
-    await expect(dialog.getByRole("button", { name: "Zoom in" })).toBeDisabled();
+      await expect(video).toHaveAttribute("data-shown", "true");
+      await expect
+        .poll(() =>
+          video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0),
+        )
+        .toBe(true);
+      // A video slide has no zoom surface.
+      await expect(dialog.getByRole("button", { name: "Zoom in" })).toBeDisabled();
 
-    const first = page.locator("[data-slot=ombra-slide]").first().locator("video");
+      const first = page.locator("[data-slot=ombra-slide]").first().locator("video");
 
-    await dialog.getByRole("button", { name: "Next photo" }).click();
-    await expect
-      .poll(() => first.evaluate((element: HTMLVideoElement) => element.paused))
-      .toBe(true);
+      await dialog.getByRole("button", { name: "Next photo" }).click();
+      await expect
+        .poll(() => first.evaluate((element: HTMLVideoElement) => element.paused))
+        .toBe(true);
 
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-  });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
+  }
 });

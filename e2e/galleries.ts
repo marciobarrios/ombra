@@ -25,19 +25,16 @@ const galleries: readonly Gallery[] = [
     url: (query = "") => `/spike/vanilla?${query}`,
     zoomUrl: (mode) => `/spike/vanilla?bench=zoom&zoom=${mode}`,
   },
+  // Ombra's Svelte layer (MAR-742).
+  {
+    name: "Svelte",
+    pathname: "/spike/svelte",
+    url: (query = "") => `/spike/svelte?${query}`,
+    zoomUrl: (mode) => `/spike/svelte?bench=zoom&zoom=${mode}`,
+  },
 ];
 
-// Ombra's Svelte layer (MAR-742). It has no zoom, controls or captions of its own yet (MAR-743).
-const svelte: Gallery = {
-  name: "Svelte",
-  pathname: "/spike/svelte",
-  url: (query = "") => `/spike/svelte?${query}`,
-  zoomUrl: () => {
-    throw new Error("The Svelte page has no zoom bench yet.");
-  },
-};
-
-// Ombra's Vue layer (MAR-772), with the same parts as the Svelte one so far (MAR-773).
+// Ombra's Vue layer (MAR-772). It has no zoom, controls or captions of its own yet (MAR-773).
 const vue: Gallery = {
   name: "Vue",
   pathname: "/spike/vue",
@@ -78,7 +75,7 @@ export function describeGalleries(title: string, tests: (gallery: Gallery) => vo
   describeEach(galleries, title, tests);
 }
 
-/** The same with the Svelte and Vue pages too, for the open, close and navigation specs. */
-export function describeGalleriesAndLayers(title: string, tests: (gallery: Gallery) => void) {
-  describeEach([...galleries, svelte, vue], title, tests);
+/** The same with the Vue page too, for the open, close and navigation specs. */
+export function describeGalleriesAndVue(title: string, tests: (gallery: Gallery) => void) {
+  describeEach([...galleries, vue], title, tests);
 }

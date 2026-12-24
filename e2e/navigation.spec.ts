@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleriesAndLayers } from "./galleries";
+import { describeGalleriesAndVue } from "./galleries";
 
 const photoCount = photos.length;
 
-describeGalleriesAndLayers("spike navigation", (gallery) => {
+describeGalleriesAndVue("spike navigation", (gallery) => {
   // Right to left (MAR-32), the keys mirror and the track runs the other way. The buttons
   // keep their names, so the keyboard run covers both directions' logic.
   for (const [input, dir] of [
