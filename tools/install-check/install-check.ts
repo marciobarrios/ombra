@@ -37,11 +37,15 @@
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
  * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
  *
+ * The items check installs the consumer's own packages once per base, copies that project for each
+ * item, and checks two items at a time.
+ *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  constants,
   cpSync,
   existsSync,
   mkdirSync,
@@ -65,6 +69,7 @@ import { buildLayerRegistry } from "../registry/layers.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./layer-check.ts";
+import { runPool } from "./pool.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
 
@@ -264,12 +269,40 @@ async function copyCoreInstead(dir: string, origin: string): Promise<void> {
   }
 }
 
-async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
+/**
+ * A consumer on each base with its packages installed and no item added. The project is the same for
+ * every item, so npm installs it once and each item's check starts from a copy.
+ */
+async function installConsumers(): Promise<Record<Base, string>> {
+  const install = async (base: Base) => {
+    const dir = path.join(out, "consumers", base);
+
+    mkdirSync(dir, { recursive: true });
+    writeConsumer(dir, base);
+    await run("npm", ["install", "--no-audit", "--no-fund"], dir);
+
+    return dir;
+  };
+
+  return { base: await install("base"), "ui-sdk": await install("ui-sdk") };
+}
+
+async function checkItem(
+  item: RegistryItem,
+  base: Base,
+  origin: string,
+  consumer: string,
+): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
   try {
-    writeConsumer(dir, base);
-    await run("npm", ["install", "--no-audit", "--no-fund"], dir);
+    // The links in `node_modules/.bin` are relative, and must stay so to point into the copy. The
+    // file system shares the copied blocks where it can (Btrfs, XFS, APFS).
+    cpSync(consumer, dir, {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
 
     const url = `${origin}/r/${item.name}.json`;
     // The spinner writes to stderr, so the report is stdout alone.
@@ -566,13 +599,18 @@ try {
       continue;
     }
 
-    for (const item of registry.items) {
-      if (options.item !== undefined && item.name !== options.item) continue;
+    const consumers = await installConsumers();
 
-      await checkItem(item, "base", origin);
+    const checks = registry.items
+      .filter((item) => options.item === undefined || item.name === options.item)
+      .flatMap((item) => {
+        const on = (base: Base) => () => checkItem(item, base, origin, consumers[base]);
 
-      if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
-    }
+        return item.type === "registry:example" ? [on("base")] : [on("base"), on("ui-sdk")];
+      });
+
+    // A check mostly waits for the network, so two keep a 4-core CI runner busy.
+    await runPool(checks, 2);
 
     // A snapshot whose item is gone would never be compared again.
     const names = new Set(registry.items.map((item) => `${item.name}.txt`));
