@@ -138,8 +138,9 @@ export default function PerformancePage() {
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
         31,126 bytes gzipped, with every export of every module the recipes load. The React layer
-        alone is 12,667 bytes, with the core left external. Each half compresses separately there,
-        so they add up to more than the total.
+        alone is 12,667 bytes, with the core left external, and the Svelte layer alone is 15,150
+        bytes, measured the same way. Each part compresses separately there, so a layer and the core
+        add up to more than their total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}
