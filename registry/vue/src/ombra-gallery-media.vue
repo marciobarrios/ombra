@@ -1,15 +1,18 @@
+<!--
+One photo or video of `OmbraGallery`'s viewer. It shows the thumbnail until the full-size file has
+decoded.
+-->
 <script setup lang="ts">
-import OmbraMedia from "@ombra/vue/ombra-media.vue";
-import OmbraVideo from "@ombra/vue/ombra-video.vue";
+import type { OmbraGalleryItem } from "@useombra/core/types";
 
-import type { SpikePhoto } from "../photos";
+import OmbraMedia from "./ombra-media.vue";
+import OmbraVideo from "./ombra-video.vue";
 
 defineProps<{
-  item: SpikePhoto;
+  item: OmbraGalleryItem;
   active: boolean;
-  /** Shows the full-size file, not the thumbnail. */
-  full: boolean;
-  sizes: string;
+  /** The full-size file can paint. */
+  decoded: boolean;
 }>();
 </script>
 
@@ -22,9 +25,9 @@ defineProps<{
     <img
       data-slot="ombra-image"
       :data-active="active ? 'true' : 'false'"
-      :sizes="sizes"
-      :srcset="full ? item.srcSet : undefined"
-      :src="full ? item.src : item.thumbSrc"
+      sizes="100vw"
+      :srcset="decoded ? item.srcSet : undefined"
+      :src="decoded ? item.src : item.thumbSrc"
       :alt="active ? item.alt : ''"
       :fetchpriority="active ? 'high' : 'low'"
       :width="item.width"
@@ -32,12 +35,14 @@ defineProps<{
       draggable="false"
       class="rounded-[inherit] group-data-[status=error]/media:opacity-0"
     />
+    <!-- A failed photo keeps its box, and the viewer stays usable around it. -->
     <span
       data-slot="ombra-media-fallback"
       class="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex"
     >
       This photo could not load.
     </span>
+    <!-- A video plays over its poster, which is what the morph flies. -->
     <OmbraVideo v-if="item.video">
       <source
         v-for="source in item.video"

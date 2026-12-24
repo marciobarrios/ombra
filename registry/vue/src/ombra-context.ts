@@ -3,10 +3,10 @@ import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
 import type { Cell } from "@useombra/core/live";
 import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
 import type { ThumbnailStrip } from "@useombra/core/thumbnail-strip";
-import type { MorphEngine } from "@useombra/core/types";
+import type { MorphEngine, OmbraGalleryItem } from "@useombra/core/types";
 import type { Viewer } from "@useombra/core/viewer";
 import { inject, onUnmounted, shallowRef, watch } from "vue";
-import type { ComponentPublicInstance, InjectionKey } from "vue";
+import type { ComponentPublicInstance, InjectionKey, Ref } from "vue";
 
 /** What Vue hands a template ref callback. */
 export type RefNode = Element | ComponentPublicInstance | null;
@@ -56,6 +56,10 @@ export const TrackKey: InjectionKey<OmbraTrackContext> = Symbol("ombra-track");
 /** The item of the `OmbraSlide` a part renders in. */
 export const SlideKey: InjectionKey<() => string> = Symbol("ombra-slide");
 
+/** Set by `OmbraGallery`, for the layout inside it. */
+export const GalleryItemsKey: InjectionKey<Readonly<Ref<readonly OmbraGalleryItem[]>>> =
+  Symbol("ombra-gallery-items");
+
 /** Set by `OmbraThumbnails`. Reports whether a thumbnail is near the strip's view. */
 export const StripKey: InjectionKey<ThumbnailStrip["watch"]> = Symbol("ombra-strip");
 
@@ -71,6 +75,9 @@ export const useOmbraRoot = () => required(RootKey, "OmbraRoot");
 export const useOmbraViewer = () => required(ViewerKey, "OmbraPortal");
 export const useOmbraTrack = () => required(TrackKey, "OmbraSlides");
 export const useOmbraSlide = () => required(SlideKey, "OmbraSlide");
+
+/** The items of the `OmbraGallery` a layout renders in, such as `OmbraBento` or your own. */
+export const useOmbraGalleryItems = () => required(GalleryItemsKey, "OmbraGallery");
 
 /** The element a template ref callback receives: its own, or the one a component renders. */
 export function elementOf(node: RefNode): HTMLElement | null {
