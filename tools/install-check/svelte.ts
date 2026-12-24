@@ -1,43 +1,36 @@
 /**
- * The Svelte half of the install matrix. Each project mirrors a pinned scaffold after
- * `shadcn-svelte init`, with exact versions, as `fixtures.ts` does for React. The check adds the
- * recipes and layouts (their dependencies bring every other item), renders them with the docs'
- * Svelte examples, runs `svelte-check` and the production build, then the browser smoke test.
+ * The Svelte projects of the install matrix. Each mirrors a pinned scaffold after
+ * `shadcn-svelte init`, with exact versions, as `fixtures.ts` does for React. `layer-check.ts` checks them.
  */
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { shadcnTheme, strict, writer } from "./fixtures.ts";
+import { vitePreview } from "./layer-fixture.ts";
+import type { LayerFixture } from "./layer-fixture.ts";
+import { PAGE_READY, smokeGalleryLabel } from "./smoke.ts";
 
-import { svelteRegistry } from "../registry/svelte.ts";
-import { npmInstall, shadcnTheme, strict, writer } from "./fixtures.ts";
-import { changedFiles, run, snapshot } from "./project.ts";
-import { smokeGalleryLabel, smokeTest, SVELTE_READY } from "./smoke.ts";
+/** The smoke gallery, then the docs' Svelte examples, which the page imports from `src/lib`. */
+function page(lib: "$lib" | "#lib"): string {
+  // `#lib/*` is a package.json import, which names a file with its extension.
+  const photos = `${lib}/examples/photos${lib === "#lib" ? ".ts" : ""}`;
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const shadcnSvelte = path.join(root, "node_modules/.bin/shadcn-svelte");
+  return `<script lang="ts">
+  import { onMount } from "svelte";
+  import OmbraGallery from "${lib}/components/ombra/ombra-gallery.svelte";
+  import Gallery from "${lib}/examples/gallery.svelte";
+  import Layouts from "${lib}/examples/layouts.svelte";
+  import Lightbox from "${lib}/examples/lightbox.svelte";
+  import { photos } from "${photos}";
 
-type SvelteFixture = {
-  label: string;
-  /** The alias of `src/lib`: `$lib`, or `#lib` in a SvelteKit 3 project. */
-  lib: "$lib" | "#lib";
-  /** The page that renders the galleries. */
-  entry: string;
-  /** The folder the site serves files from. */
-  assets: string;
-  write: (dir: string) => void;
-  /** Typecheck, then production build. */
-  commands: readonly (readonly string[])[];
-};
+  onMount(() => document.documentElement.setAttribute("${PAGE_READY}", ""));
+</script>
+
+<main>
+  <section aria-label="${smokeGalleryLabel}"><OmbraGallery items={photos} /></section>
+  <Gallery />
+  <Layouts />
+  <Lightbox />
+</main>
+`;
+}
 
 /** `shadcn-svelte init --preset nova`, without the Geist font and the icons Ombra does not use. */
 const shadcnPackages = {
@@ -59,7 +52,7 @@ const shadcnCss = shadcnTheme.replace(
 );
 
 /** The `components.json` that `shadcn-svelte init` writes. */
-function componentsJson(css: string, lib: SvelteFixture["lib"]) {
+function componentsJson(css: string, lib: "$lib" | "#lib") {
   return {
     $schema: "https://shadcn-svelte.com/schema.json",
     tailwind: { css, baseColor: "neutral" },
@@ -80,10 +73,13 @@ function componentsJson(css: string, lib: SvelteFixture["lib"]) {
 }
 
 /** create-vite 9.4.2's `svelte-ts` template, with Tailwind and the `$lib` alias of the docs' guide. */
-const vite: SvelteFixture = {
+const vite: LayerFixture = {
   label: "Vite + Svelte 5",
-  lib: "$lib",
+  source: "src",
+  components: "src/lib/components",
+  examples: "src/lib/examples",
   entry: "src/App.svelte",
+  page: page("$lib"),
   assets: "public",
   write(dir) {
     const { text, json } = writer(dir);
@@ -179,13 +175,18 @@ export default mount(App, { target: document.getElementById("app")! });
     ["npx", "svelte-check", "--tsconfig", "./tsconfig.app.json", "--fail-on-warnings"],
     ["npx", "vite", "build"],
   ],
+  serve: vitePreview,
 };
 
 /** sv 1.12.1's `minimal` template with its Tailwind add-on: SvelteKit 3, which renders on a server. */
-const kit: SvelteFixture = {
+const kit: LayerFixture = {
   label: "SvelteKit 3",
-  lib: "#lib",
+  source: "src",
+  components: "src/lib/components",
+  examples: "src/lib/examples",
   entry: "src/routes/+page.svelte",
+  page: page("#lib"),
+  example: (source) => source.replaceAll("$lib/", "#lib/"),
   assets: "static",
   write(dir) {
     const { text, json } = writer(dir);
@@ -264,136 +265,7 @@ export default defineConfig({
     ["npx", "svelte-check", "--tsconfig", "./tsconfig.json", "--fail-on-warnings"],
     ["npx", "vite", "build"],
   ],
+  serve: vitePreview,
 };
 
-const svelteFixtures = { "svelte-vite": vite, sveltekit: kit } as const;
-
-type SvelteFixtureName = keyof typeof svelteFixtures;
-
-export function isSvelteFixtureName(name: string): name is SvelteFixtureName {
-  return Object.hasOwn(svelteFixtures, name);
-}
-
-export const svelteFixtureNames = Object.keys(svelteFixtures).filter(isSvelteFixtureName);
-
-/** The smoke gallery, then the docs' Svelte examples, which the page imports from `src/lib`. */
-function page(lib: SvelteFixture["lib"]): string {
-  // `#lib/*` is a package.json import, which names a file with its extension.
-  const photos = `${lib}/examples/photos${lib === "#lib" ? ".ts" : ""}`;
-
-  return `<script lang="ts">
-  import { onMount } from "svelte";
-  import OmbraGallery from "${lib}/components/ombra/ombra-gallery.svelte";
-  import Gallery from "${lib}/examples/gallery.svelte";
-  import Layouts from "${lib}/examples/layouts.svelte";
-  import Lightbox from "${lib}/examples/lightbox.svelte";
-  import { photos } from "${photos}";
-
-  onMount(() => document.documentElement.setAttribute("${SVELTE_READY}", ""));
-</script>
-
-<main>
-  <section aria-label="${smokeGalleryLabel}"><OmbraGallery items={photos} /></section>
-  <Gallery />
-  <Layouts />
-  <Lightbox />
-</main>
-`;
-}
-
-/** Installs the items from the registry at `registryUrl` and checks the project they land in. */
-export async function checkSvelteFixture(
-  name: SvelteFixtureName,
-  registryUrl: string,
-): Promise<void> {
-  const fixture = svelteFixtures[name];
-  const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
-  const { items } = svelteRegistry();
-  const needed = new Set(items.flatMap((item) => item.registryDependencies));
-
-  // Only the items no other item brings, so a missing registry dependency fails here.
-  const added = items
-    .filter((item) => !needed.has(`local:${item.name}`))
-    .map((item) => `${registryUrl}/${item.name}.json`);
-
-  const step = async (args: readonly string[]) => {
-    console.log(`  ${name}: ${args.join(" ")}`);
-
-    const [command = "", ...rest] = args;
-
-    await run(command, rest, dir);
-  };
-
-  // `--overwrite` also answers the question about the global CSS, which has no other flag.
-  const add = () => run(shadcnSvelte, ["add", ...added, "--yes", "--overwrite"], dir);
-
-  try {
-    fixture.write(dir);
-    await step(npmInstall);
-    console.log(`  ${name}: shadcn-svelte add (${added.length} items, ${items.length} in all)`);
-    await add();
-
-    const installed = snapshot(dir);
-
-    for (const file of items.flatMap((item) => item.files)) {
-      if (!existsSync(path.join(dir, "src/lib/components", file.target))) {
-        throw new Error(`${file.target} was not installed`);
-      }
-    }
-
-    // Without these, photos still open and close, but pull to dismiss and the morphs break.
-    const css = [...installed].filter(([file]) => file.endsWith(".css")).join("\n");
-
-    for (const rule of ["--ombra-pull-live", "::view-transition-", "@keyframes ombra-edge-fade"]) {
-      if (!css.includes(rule)) throw new Error(`The global CSS has no ${rule}`);
-    }
-
-    await add();
-
-    const changed = changedFiles(installed, snapshot(dir));
-
-    if (changed.length > 0) {
-      throw new Error(`Adding the items again changed ${changed.join(", ")}`);
-    }
-
-    const examples = path.join(root, "apps/docs/examples/svelte");
-
-    mkdirSync(path.join(dir, "src/lib/examples"), { recursive: true });
-
-    for (const file of readdirSync(examples)) {
-      writeFileSync(
-        path.join(dir, "src/lib/examples", file),
-        readFileSync(path.join(examples, file), "utf8").replaceAll("$lib/", `${fixture.lib}/`),
-      );
-    }
-
-    writeFileSync(path.join(dir, fixture.entry), page(fixture.lib));
-    cpSync(path.join(root, "apps/docs/public/photos"), path.join(dir, fixture.assets, "photos"), {
-      recursive: true,
-    });
-
-    for (const command of fixture.commands) await step(command);
-
-    await smokeTest(
-      dir,
-      (port) => [
-        "npx",
-        "vite",
-        "preview",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        String(port),
-        "--strictPort",
-      ],
-      (line) => console.log(`  ${name}: ${line}`),
-    );
-
-    rmSync(dir, { recursive: true, force: true });
-    console.log(
-      `✔ ${fixture.label}: ${items.length} items install, pass svelte-check, build, and open, browse and close on Chromium and WebKit`,
-    );
-  } catch (error) {
-    throw new Error(`${fixture.label} (project kept at ${dir})`, { cause: error });
-  }
-}
+export const svelteFixtures = { "svelte-vite": vite, sveltekit: kit } as const;

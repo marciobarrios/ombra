@@ -1,4 +1,4 @@
-/** What the React and the Svelte install checks share: running commands and comparing a project. */
+/** What the React install check and the other layers' share: running commands and comparing a project. */
 import { spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -30,9 +30,9 @@ export function run(
   });
 }
 
-/** Every file under the consumer's `src` and its package.json, by path, with its contents. */
-export function snapshot(dir: string): Map<string, string> {
-  const files = readdirSync(path.join(dir, "src"), { recursive: true, withFileTypes: true })
+/** Every file under the consumer's source folder and its package.json, by path, with its contents. */
+export function snapshot(dir: string, source = "src"): Map<string, string> {
+  const files = readdirSync(path.join(dir, source), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
 
@@ -46,8 +46,8 @@ export function snapshot(dir: string): Map<string, string> {
 }
 
 /**
- * The CSS with each `@property` rule kept once. shadcn 4.23 and shadcn-svelte 1.8 do not recognise an `@property`
- * rule they wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
+ * The CSS with each `@property` rule kept once. shadcn 4.23, shadcn-svelte 1.8 and shadcn-vue 2.9 do
+ * not recognise an `@property` rule they wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
  * still counts as a change.
  */
 function withoutRepeatedProperties(css: string): string {

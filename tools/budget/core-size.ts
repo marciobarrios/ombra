@@ -1,10 +1,12 @@
 import { build } from "esbuild";
 import type { Plugin } from "esbuild";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { compile } from "svelte/compiler";
+import { compileScript, parse, registerTS } from "vue/compiler-sfc";
 
 import { CORE_GZIP_LIMIT_BYTES } from "./limits.ts";
 
@@ -15,6 +17,8 @@ const registryDir = path.join(root, "registry/ombra");
 const coreDir = path.join(root, "registry/core/src");
 
 const svelteDir = path.join(root, "registry/svelte/src");
+
+const vueDir = path.join(root, "registry/vue/src");
 
 /**
  * The two recipes are the public entry of the `ombra` item. Bundling them pulls in the
@@ -43,6 +47,38 @@ const sveltePlugin: Plugin = {
   },
 };
 
+/** The same two recipes in the Vue layer. */
+const VUE_ENTRY = `import OmbraGallery from "./ombra-gallery.vue";
+import OmbraAlbum from "./ombra-album.vue";
+export { OmbraGallery, OmbraAlbum };
+`;
+
+// Vue reads props typed in another file with TypeScript. TypeScript 7.0 has no API for that, so
+// this takes the TypeScript 6 the Vue layer type-checks with.
+registerTS(() => createRequire(path.join(vueDir, "../package.json"))("typescript"));
+
+/** Compiles `.vue` files as a production build does, the template inside the script. */
+const vuePlugin: Plugin = {
+  name: "vue",
+  setup({ onLoad }) {
+    onLoad({ filter: /\.vue$/ }, ({ path: file }) => {
+      const { descriptor, errors } = parse(readFileSync(file, "utf8"), { filename: file });
+
+      if (errors[0]) throw errors[0];
+
+      const { content } = compileScript(descriptor, {
+        // Only scoped styles use it, and the layer has none.
+        id: "ombra",
+        inlineTemplate: true,
+        isProd: true,
+        fs: { fileExists: existsSync, readFile: (name) => readFileSync(name, "utf8") },
+      });
+
+      return { contents: content, loader: "ts" };
+    });
+  },
+};
+
 export type CoreMeasurement = {
   /** Gzip of the chunks a page loads with the gallery, before any gesture. The budget's number. */
   gzipBytes: number;
@@ -58,6 +94,8 @@ export type CoreMeasurement = {
   reactGzipBytes: number;
   /** Gzip of the Svelte layer alone: its gallery and album, with `@useombra/core` left external. */
   svelteGzipBytes: number;
+  /** Gzip of the Vue layer alone: its gallery and album, with `@useombra/core` left external. */
+  vueGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
   eagerLazyFiles: readonly string[];
   limitBytes: number;
@@ -99,9 +137,9 @@ function specifiersIn(source: string): string[] {
 function bannedInRegistry(): string[] {
   const banned: string[] = [];
 
-  for (const directory of [registryDir, coreDir, svelteDir]) {
+  for (const directory of [registryDir, coreDir, svelteDir, vueDir]) {
     for (const file of readdirSync(directory)) {
-      if (!/\.(tsx?|svelte)$/.test(file)) continue;
+      if (!/\.(tsx?|svelte|vue)$/.test(file)) continue;
 
       for (const specifier of specifiersIn(readFileSync(path.join(directory, file), "utf8"))) {
         if (isBannedSpecifier(specifier)) banned.push(specifier);
@@ -109,7 +147,11 @@ function bannedInRegistry(): string[] {
     }
   }
 
-  for (const file of ["registry.json", "registry/svelte/registry.json"]) {
+  for (const file of [
+    "registry.json",
+    "registry/svelte/registry.json",
+    "registry/vue/registry.json",
+  ]) {
     for (const specifier of dependencySpecifiers(readFileSync(path.join(root, file), "utf8"))) {
       if (isBannedSpecifier(specifier)) banned.push(specifier);
     }
@@ -155,7 +197,7 @@ function bundle(contents: string, core: "bundled" | "external", resolveDir = reg
     alias: core === "bundled" ? { "@useombra/core": coreDir } : {},
     write: false,
     jsx: "automatic",
-    plugins: [sveltePlugin],
+    plugins: [sveltePlugin, vuePlugin],
     legalComments: "none",
     metafile: true,
     absWorkingDir: root,
@@ -220,6 +262,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
 
   const react = await bundle(ENTRY, "external");
   const svelte = await bundle(SVELTE_ENTRY, "external", svelteDir);
+  const vue = await bundle(VUE_ENTRY, "external", vueDir);
 
   const eagerLazyFiles = inputsOf(upFront)
     .map((file) => path.basename(file))
@@ -256,6 +299,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
     coreGzipBytes: gzipOf(core.outputFiles ?? []),
     reactGzipBytes: gzipOf(react.outputFiles ?? []),
     svelteGzipBytes: gzipOf(svelte.outputFiles ?? []),
+    vueGzipBytes: gzipOf(vue.outputFiles ?? []),
     eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
     banned: [...new Set(banned)],
@@ -295,6 +339,7 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  core      ${formatBytes(measurement.coreGzipBytes)} bytes gzip, @useombra/core alone`,
     `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
     `  svelte    ${formatBytes(measurement.svelteGzipBytes)} bytes gzip, the Svelte layer alone`,
+    `  vue       ${formatBytes(measurement.vueGzipBytes)} bytes gzip, the Vue layer alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,
     `  status    ${status}`,

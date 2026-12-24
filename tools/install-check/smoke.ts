@@ -49,8 +49,8 @@ async function waitForPage(url: string, server: { exited: boolean; output: () =>
   throw new Error(`${url} did not answer within 60 seconds\n${server.output()}`);
 }
 
-/** Set on `<html>` by a Svelte fixture's page once it runs in the browser. */
-export const SVELTE_READY = "data-svelte-ready";
+/** Set on `<html>` by a Svelte or Vue fixture's page once it runs in the browser. */
+export const PAGE_READY = "data-page-ready";
 
 /** Serves the built fixture with `serve(port)` and runs the smoke test against it. */
 export async function smokeTest(
@@ -101,7 +101,7 @@ export async function smokeTest(
                 (tile, ready) =>
                   document.documentElement.hasAttribute(ready) ||
                   Object.keys(tile).some((key) => key.startsWith("__reactProps")),
-                SVELTE_READY,
+                PAGE_READY,
               ),
           )
           .toBe(true);
