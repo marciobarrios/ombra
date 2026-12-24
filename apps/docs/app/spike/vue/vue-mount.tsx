@@ -2,7 +2,7 @@
 
 /**
  * Hands the page's element to the gallery, and takes it back as the page leaves. The import waits
- * for the browser: the gallery does not render on the server yet (MAR-775).
+ * for the browser: Next.js compiles the gallery only for it. `apps/nuxt` renders it on a server.
  */
 function mount(host: HTMLDivElement | null) {
   if (!host) return;

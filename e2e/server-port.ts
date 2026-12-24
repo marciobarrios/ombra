@@ -28,3 +28,8 @@ export function serverPort(checkoutPath: string, override?: string): number {
 export function svelteKitPort(docsPort: number): number {
   return docsPort + 2000;
 }
+
+/** The port of the Nuxt app (`apps/nuxt`). Browsers refuse a few ports from 6000 to 6999. */
+export function nuxtPort(docsPort: number): number {
+  return docsPort + 4000;
+}

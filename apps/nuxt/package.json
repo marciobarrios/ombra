@@ -1,0 +1,23 @@
+{
+  "name": "nuxt-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "preview": "node .output/server/index.mjs",
+    "typecheck": "nuxt prepare && vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@ombra/vue": "workspace:*",
+    "@useombra/core": "workspace:*",
+    "nuxt": "4.7.1",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "typescript": "6.0.3",
+    "vue-tsc": "3.4.4"
+  }
+}
