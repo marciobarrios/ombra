@@ -5,6 +5,7 @@ packages:
   - "registry/solid"
   - "registry/svelte"
   - "registry/vue"
+  - "registry/web"
 
 allowBuilds:
   esbuild: false

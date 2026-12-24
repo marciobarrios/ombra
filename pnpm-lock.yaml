@@ -248,6 +248,9 @@ importers:
       '@ombra/vue':
         specifier: workspace:*
         version: link:../../registry/vue
+      '@ombra/web':
+        specifier: workspace:*
+        version: link:../../registry/web
       '@solidjs/web':
         specifier: 2.0.6
         version: 2.0.6(solid-js@2.0.6)
@@ -494,6 +497,22 @@ importers:
       vue-tsc:
         specifier: 3.4.4
         version: 3.4.4(typescript@6.0.3)
+
+  registry/web:
+    dependencies:
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
+      '@useombra/core':
+        specifier: workspace:*
+        version: link:../core
+      cn:
+        specifier: ^0.5.2
+        version: 0.5.2
+    devDependencies:
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
 
 packages:
 

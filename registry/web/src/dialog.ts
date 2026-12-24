@@ -2,14 +2,6 @@ import { dialog } from "@ui-sdk/core/dialog";
 // UI SDK's own entry for writing a renderer. It is not a public API, so the version is pinned.
 import { applyAttrs, attrs, bind, subscribe } from "@ui-sdk/core/renderer";
 
-export type DialogElements = {
-  backdrop: HTMLElement;
-  content: HTMLElement;
-  title: HTMLElement;
-  description: HTMLElement;
-  close: HTMLElement;
-};
-
 export type GalleryDialogOptions = {
   id: string;
   /** A press on a trigger asks to open. */
@@ -18,7 +10,7 @@ export type GalleryDialogOptions = {
   closeRequested: () => void;
 };
 
-type Slot = keyof DialogElements | "trigger";
+export type DialogSlot = "trigger" | "backdrop" | "content" | "title" | "description" | "close";
 
 type PartProps = Parameters<ReturnType<typeof dialog>["part"]>[1];
 
@@ -48,7 +40,7 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
 
   const instance = dialog(settings(false));
 
-  const attach = (slot: Slot, element: HTMLElement, props: PartProps = {}) => {
+  const attach = (slot: DialogSlot, element: HTMLElement, props: PartProps = {}) => {
     const part = instance.part(slot, props);
 
     const sync = () => {
@@ -70,43 +62,33 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
   };
 
   return {
+    /**
+     * Makes an element of the page a part of the dialog. Returns the stop, which gives the page back
+     * at once, so the element can go.
+     */
+    attach,
+
     /** Makes a button open the dialog. Returns the stop. */
     trigger: (element: HTMLElement, itemId: string) => attach("trigger", element, { id: itemId }),
 
-    /**
-     * Opens the dialog on elements already in the page. Returns `close`, which gives the page back
-     * at once, so the elements can go.
-     */
-    show(elements: DialogElements) {
-      instance.setOptions(settings(true));
-
-      const content = {
+    /** The viewer's element. `focused` is what takes the focus as the dialog opens. */
+    content: (element: HTMLElement, focused: () => HTMLElement | null) =>
+      attach("content", element, {
         // In the top layer, where UI SDK puts a dialog by default, the photo in flight would pass
         // under it: the flight is an element of the body.
         inline: true,
-        initialFocus: () => elements.close,
+        initialFocus: focused,
         // The core returns focus: it knows whether the close was a keyboard one, so the thumbnail
         // never shows a ring after a swipe.
         finalFocus: "none",
-      };
+      }),
 
-      const stops = [
-        attach("title", elements.title),
-        attach("description", elements.description),
-        attach("close", elements.close, { id: "close" }),
-        attach("backdrop", elements.backdrop),
-        attach("content", elements.content, content),
-      ];
-
-      return {
-        close() {
-          instance.setOptions(settings(false));
-
-          // Unbinding ends any exit UI SDK still waits for. The core ran the close already, and a
-          // view transition needs the dialog gone by the time its update returns.
-          for (const stop of stops) stop();
-        },
-      };
+    /**
+     * Call it before the parts attach, and again before they stop. Stopping them ends any exit UI
+     * SDK still waits for: a view transition needs the dialog gone by the time its update returns.
+     */
+    setOpen(open: boolean) {
+      instance.setOptions(settings(open));
     },
 
     destroy: () => instance.destroy(),
@@ -114,5 +96,3 @@ export function createGalleryDialog(options: GalleryDialogOptions) {
 }
 
 export type GalleryDialog = ReturnType<typeof createGalleryDialog>;
-
-export type ShownDialog = ReturnType<GalleryDialog["show"]>;

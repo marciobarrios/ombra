@@ -3,9 +3,9 @@ import { initialMediaState, mediaReducer, watchImage } from "@useombra/core/medi
 import { slideRuns, slideSpan } from "@useombra/core/slide-window";
 
 import type { SpikePhoto } from "../photos";
-import { setAttributes } from "./dom";
-import { onChange } from "./on-change";
-import type { ChangeEffect } from "./on-change";
+import { setAttributes } from "../../../../../registry/web/src/attributes";
+import { onChange } from "../../../../../registry/web/src/on-change";
+import type { ChangeEffect } from "../../../../../registry/web/src/on-change";
 import type { GalleryRecipe } from "./recipe";
 import { createPhoto, createSlide, createSpacer, sizeSpacer } from "./viewer-elements";
 

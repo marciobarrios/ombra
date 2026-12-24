@@ -1,0 +1,9 @@
+{
+  "extends": "../core/tsconfig.json",
+  "compilerOptions": {
+    // UI SDK's declarations are checked by their own project.
+    "skipLibCheck": true
+  },
+  // The demo page is the only thing that uses the elements, so their types are checked with it.
+  "include": ["src", "../../apps/docs/app/spike/web/web-*.ts"]
+}

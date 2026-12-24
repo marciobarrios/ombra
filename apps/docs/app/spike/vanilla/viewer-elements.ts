@@ -1,7 +1,8 @@
 import { spacerWidth } from "@useombra/core/slide-track";
 
 import type { SpikePhoto } from "../photos";
-import { create, icon, setAttributes } from "./dom";
+import { setAttributes } from "../../../../../registry/web/src/attributes";
+import { create, icon } from "./dom";
 import type { GalleryRecipe } from "./recipe";
 
 // The markup of the `ombra-gallery` recipe. Its classes are the React parts' own: the ones Ombra's

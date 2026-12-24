@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleriesAndSolid, triggersReady } from "./galleries";
+import { describeStartedGalleries, triggersReady } from "./galleries";
 import type { Gallery } from "./galleries";
 
 // MAR-16: the open and close morph start and land on the thumbnail, follow it when
@@ -488,7 +488,7 @@ async function visibleTarget(page: Page): Promise<number> {
   return index;
 }
 
-describeGalleriesAndSolid("thumbnail morph", (gallery) => {
+describeStartedGalleries("thumbnail morph", (gallery) => {
   test("opens from exactly the thumbnail's box", async ({ page }) => {
     await openSpike(page, gallery, "engine=flip&slow=1");
 
@@ -729,7 +729,7 @@ describeGalleriesAndSolid("thumbnail morph", (gallery) => {
       // cannot be scrolled to the rest.
       const target = await page.evaluate(() => {
         const first = document.querySelector("[data-slot=ombra-trigger]");
-        const grid = first?.parentElement;
+        const grid = first?.closest("[data-slot=ombra-gallery-grid]");
 
         if (!(grid instanceof HTMLElement) || !first) return -1;
 
