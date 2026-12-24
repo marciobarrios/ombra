@@ -151,7 +151,14 @@ export function createGallery(morph: () => GalleryMorph, rendered: () => void) {
 
   const dialog = createGalleryDialog({
     id: `ombra-${galleries}`,
-    triggerPressed: root.triggerPressed,
+    triggerPressed: (trigger) => {
+      // A trigger can be pressed in the task that added it, before the queued render.
+      root.flush();
+
+      if (queued) render();
+
+      root.triggerPressed(trigger);
+    },
     closeRequested: root.requestClose,
   });
 
@@ -239,6 +246,7 @@ export function createGallery(morph: () => GalleryMorph, rendered: () => void) {
     pageZoomGuarded.set(viewing);
     viewer.rendered(activeId);
     morphed.set(phase, epoch);
+    root.flush();
 
     if (!viewing && viewerParts) {
       hideViewer();
