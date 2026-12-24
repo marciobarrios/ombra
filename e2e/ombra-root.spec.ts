@@ -106,257 +106,279 @@ async function asks(page: Page, readout: string, kind: "open" | "active") {
   return JSON.parse(value ?? "[]") as unknown[];
 }
 
-test.describe("OmbraRoot", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/spike/root");
-  });
+// The same parents and test IDs around the React root and the Svelte one (MAR-743).
+const benches = [
+  { name: "React", url: "/spike/root" },
+  { name: "Svelte", url: "/spike/svelte?bench=root" },
+] as const;
 
-  test("uncontrolled: a trigger opens its own item and reports it", async ({ page }) => {
-    await openFrom(page, "free", fourth.alt);
-    await expectActive(page, fourth.alt, "4 / 5");
-
-    expect(await asks(page, "free-readout", "open")).toEqual([true]);
-    expect(await asks(page, "free-readout", "active")).toEqual([fourth.id]);
-
-    await page.keyboard.press("ArrowRight");
-    await expectActive(page, fifth.alt, "5 / 5");
-    await expect.poll(() => asks(page, "free-readout", "active")).toContain(fifth.id);
-
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0);
-    expect(await asks(page, "free-readout", "open")).toEqual([true, false]);
-  });
-
-  test("removing the active item selects a neighbour, and closes when none remain", async ({
-    page,
-  }) => {
-    await openFrom(page, "free", third.alt);
-
-    await harness(page, { type: "item-removed", section: "free", itemId: third.id });
-    await expectActive(page, fourth.alt, "3 / 4");
-
-    await harness(page, { type: "item-removed", section: "free", itemId: fifth.id });
-    await harness(page, { type: "item-removed", section: "free", itemId: fourth.id });
-    await expectActive(page, second.alt, "2 / 2");
-
-    await harness(page, { type: "items-cleared", section: "free" });
-    await expect(viewer(page)).toHaveCount(0);
-  });
-
-  test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
-    page,
-  }) => {
-    await openFrom(page, "free", third.alt);
-    await expectActive(page, third.alt, "3 / 5");
-
-    const atRest = await slideMotion(page, async () => {
-      await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
-      await harness(page, { type: "items-added", section: "free", at: "end", count: 2 });
+for (const { name, url } of benches) {
+  test.describe(`OmbraRoot (${name})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(url);
     });
 
-    expect(atRest.travel).toBeLessThan(0.01);
-    await expectActive(page, third.alt, "5 / 9");
+    test("uncontrolled: a trigger opens its own item and reports it", async ({ page }) => {
+      await openFrom(page, "free", fourth.alt);
+      await expectActive(page, fourth.alt, "4 / 5");
 
-    // Mid-swipe: photos arrive while the track still glides to the next one (MAR-582). The page is
-    // busy just before, and WebKit scrolls on meanwhile, past half a slide with no event (MAR-702).
-    const midGlide = await slideMotion(page, async () => {
-      await viewer(page)
-        .locator("[data-slot=ombra-track]")
-        .evaluate((track) => {
-          const addPhotos = () => {
-            const start = performance.now();
+      expect(await asks(page, "free-readout", "open")).toEqual([true]);
+      expect(await asks(page, "free-readout", "active")).toEqual([fourth.id]);
 
-            while (performance.now() - start < 120);
-
-            window.ombraHarness?.dispatch({
-              type: "items-added",
-              section: "free",
-              at: "start",
-              count: 2,
-            });
-          };
-
-          track.addEventListener("scroll", addPhotos, { once: true });
-        });
       await page.keyboard.press("ArrowRight");
+      await expectActive(page, fifth.alt, "5 / 5");
+      await expect.poll(() => asks(page, "free-readout", "active")).toContain(fifth.id);
+
+      await page.keyboard.press("Escape");
+      await expect(viewer(page)).toHaveCount(0);
+      expect(await asks(page, "free-readout", "open")).toEqual([true, false]);
     });
 
-    expect(midGlide.back).toBeLessThan(0.05);
-    expect(midGlide.travel).toBeLessThan(1.05);
-    await expectActive(page, fourth.alt, "8 / 11");
-  });
+    test("removing the active item selects a neighbour, and closes when none remain", async ({
+      page,
+    }) => {
+      await openFrom(page, "free", third.alt);
 
-  test("controlled: a refused open leaves the viewer closed", async ({ page }) => {
-    await harness(page, { type: "policy-changed", allowOpen: false });
-    await page.getByTestId("controlled").getByRole("button", { name: third.alt }).click();
+      await harness(page, { type: "item-removed", section: "free", itemId: third.id });
+      await expectActive(page, fourth.alt, "3 / 4");
 
-    await expect.poll(() => asks(page, "controlled-readout", "open")).toEqual([true]);
-    await expect(page.getByTestId("controlled-readout")).toHaveAttribute("data-open", "false");
-    await expect(viewer(page)).toHaveCount(0);
+      await harness(page, { type: "item-removed", section: "free", itemId: fifth.id });
+      await harness(page, { type: "item-removed", section: "free", itemId: fourth.id });
+      await expectActive(page, second.alt, "2 / 2");
 
-    // Nothing was left pending: allowing it later does not open by itself.
-    await harness(page, { type: "policy-changed", allowOpen: true });
-    await expect(viewer(page)).toHaveCount(0);
+      await harness(page, { type: "items-cleared", section: "free" });
+      await expect(viewer(page)).toHaveCount(0);
+    });
 
-    await openFrom(page, "controlled", third.alt);
-    await expectActive(page, third.alt, "3 / 5");
-  });
+    test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
+      page,
+    }) => {
+      await openFrom(page, "free", third.alt);
+      await expectActive(page, third.alt, "3 / 5");
 
-  test("controlled: the parent opens, navigates, and closes the viewer", async ({ page }) => {
-    await harness(page, { type: "parent-opened", activeId: fourth.id });
-    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
-    await expectActive(page, fourth.alt, "4 / 5");
-
-    await harness(page, { type: "parent-selected", activeId: first.id });
-    await expectActive(page, first.alt, "1 / 5");
-
-    // A second choice while the track still glides to the first one turns it around.
-    await harness(page, { type: "parent-selected", activeId: fifth.id });
-    await harness(page, { type: "parent-selected", activeId: third.id });
-    await expectActive(page, third.alt, "3 / 5");
-
-    await harness(page, { type: "parent-closed" });
-    await expect(viewer(page)).toHaveCount(0);
-  });
-
-  test("a parent that answers later keeps the photo a swipe landed on", async ({ page }) => {
-    await openFrom(page, "active-only", first.alt);
-
-    // Two instant moves, like quick flicks, settle before the parent's answers land, and the
-    // first answer arrives while the second is still owed (MAR-33).
-    const lowest = await viewer(page)
-      .locator("[data-slot=ombra-track]")
-      .evaluate(async (track) => {
-        const [from, to] = track.querySelectorAll("[data-slot=ombra-slide]");
-        const step = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
-
-        const frames = async (ms: number, sample: () => void) => {
-          const start = performance.now();
-
-          while (performance.now() - start < ms) {
-            await new Promise(requestAnimationFrame);
-            sample();
-          }
-        };
-
-        let least = 2;
-
-        track.scrollTo({ left: step, behavior: "instant" });
-        await frames(100, () => {});
-        track.scrollTo({ left: 2 * step, behavior: "instant" });
-        await frames(700, () => {
-          least = Math.min(least, track.scrollLeft / step);
-        });
-
-        return least;
+      const atRest = await slideMotion(page, async () => {
+        await harness(page, { type: "items-added", section: "free", at: "start", count: 2 });
+        await harness(page, { type: "items-added", section: "free", at: "end", count: 2 });
       });
 
-    expect(lowest).toBeGreaterThan(1.95);
-    await expect(page.getByTestId("active-only-readout")).toHaveAttribute("data-active", third.id);
-    await expectActive(page, third.alt, "3 / 5");
-  });
+      expect(atRest.travel).toBeLessThan(0.01);
+      await expectActive(page, third.alt, "5 / 9");
 
-  test("history: Back closes the viewer, and a linked photo opens on itself", async ({ page }) => {
-    await openFrom(page, "history", second.alt);
-    await expect(page).toHaveURL(new RegExp(`[?&]photo=${second.id}$`));
+      // Mid-swipe: photos arrive while the track still glides to the next one (MAR-582). The page is
+      // busy just before, and WebKit scrolls on meanwhile, past half a slide with no event (MAR-702).
+      const midGlide = await slideMotion(page, async () => {
+        await viewer(page)
+          .locator("[data-slot=ombra-track]")
+          .evaluate((track) => {
+            const addPhotos = () => {
+              const start = performance.now();
 
-    const entries = await page.evaluate(() => window.history.length);
+              while (performance.now() - start < 120);
 
-    // Moving to another photo rewrites the entry rather than adding one.
-    await page.keyboard.press("ArrowRight");
-    await expectActive(page, third.alt, "3 / 5");
-    await expect(page).toHaveURL(new RegExp(`[?&]photo=${third.id}$`));
-    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+              window.ombraHarness?.dispatch({
+                type: "items-added",
+                section: "free",
+                at: "start",
+                count: 2,
+              });
+            };
 
-    await page.goBack();
-    await expect(viewer(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/spike\/root$/);
-    await expect(
-      page.getByTestId("history").getByRole("button", { name: third.alt, exact: true }),
-    ).toBeFocused();
+            track.addEventListener("scroll", addPhotos, { once: true });
+          });
+        await page.keyboard.press("ArrowRight");
+      });
 
-    // A shared link opens on its photo in place, and a close removes the photo from the URL.
-    await page.goto(`/spike/root?photo=${fourth.id}`);
-    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
-    await expectActive(page, fourth.alt, "4 / 5");
-
-    // The page's own entry is the viewer's: browsers skip one a page adds before any input.
-    expect(await page.evaluate(() => window.history.state?.ombra)).toMatchObject({
-      itemId: fourth.id,
-      inPlace: true,
+      expect(midGlide.back).toBeLessThan(0.05);
+      expect(midGlide.travel).toBeLessThan(1.05);
+      await expectActive(page, fourth.alt, "8 / 11");
     });
 
-    const linked = await page.evaluate(() => window.history.length);
+    test("controlled: a refused open leaves the viewer closed", async ({ page }) => {
+      await harness(page, { type: "policy-changed", allowOpen: false });
+      await page.getByTestId("controlled").getByRole("button", { name: third.alt }).click();
 
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/spike\/root$/);
-    expect(await page.evaluate(() => window.history.length)).toBe(linked);
+      await expect.poll(() => asks(page, "controlled-readout", "open")).toEqual([true]);
+      await expect(page.getByTestId("controlled-readout")).toHaveAttribute("data-open", "false");
+      await expect(viewer(page)).toHaveCount(0);
+
+      // Nothing was left pending: allowing it later does not open by itself.
+      await harness(page, { type: "policy-changed", allowOpen: true });
+      await expect(viewer(page)).toHaveCount(0);
+
+      await openFrom(page, "controlled", third.alt);
+      await expectActive(page, third.alt, "3 / 5");
+    });
+
+    test("controlled: the parent opens, navigates, and closes the viewer", async ({ page }) => {
+      await harness(page, { type: "parent-opened", activeId: fourth.id });
+      await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+      await expectActive(page, fourth.alt, "4 / 5");
+
+      await harness(page, { type: "parent-selected", activeId: first.id });
+      await expectActive(page, first.alt, "1 / 5");
+
+      // A second choice while the track still glides to the first one turns it around.
+      await harness(page, { type: "parent-selected", activeId: fifth.id });
+      await harness(page, { type: "parent-selected", activeId: third.id });
+      await expectActive(page, third.alt, "3 / 5");
+
+      await harness(page, { type: "parent-closed" });
+      await expect(viewer(page)).toHaveCount(0);
+    });
+
+    test("a parent that answers later keeps the photo a swipe landed on", async ({ page }) => {
+      await openFrom(page, "active-only", first.alt);
+
+      // Two instant moves, like quick flicks, settle before the parent's answers land, and the
+      // first answer arrives while the second is still owed (MAR-33).
+      const lowest = await viewer(page)
+        .locator("[data-slot=ombra-track]")
+        .evaluate(async (track) => {
+          const [from, to] = track.querySelectorAll("[data-slot=ombra-slide]");
+          const step = to!.getBoundingClientRect().left - from!.getBoundingClientRect().left;
+
+          const frames = async (ms: number, sample: () => void) => {
+            const start = performance.now();
+
+            while (performance.now() - start < ms) {
+              await new Promise(requestAnimationFrame);
+              sample();
+            }
+          };
+
+          let least = 2;
+
+          track.scrollTo({ left: step, behavior: "instant" });
+          await frames(100, () => {});
+          track.scrollTo({ left: 2 * step, behavior: "instant" });
+          await frames(700, () => {
+            least = Math.min(least, track.scrollLeft / step);
+          });
+
+          return least;
+        });
+
+      expect(lowest).toBeGreaterThan(1.95);
+      await expect(page.getByTestId("active-only-readout")).toHaveAttribute(
+        "data-active",
+        third.id,
+      );
+      await expectActive(page, third.alt, "3 / 5");
+    });
+
+    test("history: Back closes the viewer, and a linked photo opens on itself", async ({
+      page,
+    }) => {
+      test.skip(name !== "React", "OmbraHistory is a React part");
+
+      await openFrom(page, "history", second.alt);
+      await expect(page).toHaveURL(new RegExp(`[?&]photo=${second.id}$`));
+
+      const entries = await page.evaluate(() => window.history.length);
+
+      // Moving to another photo rewrites the entry rather than adding one.
+      await page.keyboard.press("ArrowRight");
+      await expectActive(page, third.alt, "3 / 5");
+      await expect(page).toHaveURL(new RegExp(`[?&]photo=${third.id}$`));
+      expect(await page.evaluate(() => window.history.length)).toBe(entries);
+
+      await page.goBack();
+      await expect(viewer(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/spike\/root$/);
+      await expect(
+        page.getByTestId("history").getByRole("button", { name: third.alt, exact: true }),
+      ).toBeFocused();
+
+      // A shared link opens on its photo in place, and a close removes the photo from the URL.
+      await page.goto(`/spike/root?photo=${fourth.id}`);
+      await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+      await expectActive(page, fourth.alt, "4 / 5");
+
+      // The page's own entry is the viewer's: browsers skip one a page adds before any input.
+      expect(await page.evaluate(() => window.history.state?.ombra)).toMatchObject({
+        itemId: fourth.id,
+        inPlace: true,
+      });
+
+      const linked = await page.evaluate(() => window.history.length);
+
+      await page.keyboard.press("Escape");
+      await expect(viewer(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/spike\/root$/);
+      expect(await page.evaluate(() => window.history.length)).toBe(linked);
+    });
+
+    test("several roots on one page keep their own state", async ({ page }) => {
+      await openFrom(page, "free", fifth.alt);
+      await expect(viewer(page)).toHaveCount(1);
+      await expect(page.getByTestId("controlled-readout")).toHaveAttribute("data-open", "false");
+      expect(await asks(page, "controlled-readout", "open")).toEqual([]);
+
+      await page.keyboard.press("Escape");
+      await expect(viewer(page)).toHaveCount(0);
+
+      // The same photo IDs in the other root open their own viewer, on their own item.
+      await openFrom(page, "controlled", fifth.alt);
+      await expectActive(page, fifth.alt, "5 / 5");
+      expect(await asks(page, "free-readout", "open")).toEqual([true, false]);
+    });
+
+    test("a trigger's payload picks its gallery, and the feed never renders again", async ({
+      page,
+    }) => {
+      // Only React components render again. The Svelte bench counts nothing.
+      const counts = name === "React";
+      const renders = () => page.evaluate(() => ({ ...window.ombraRenders }));
+      const others = [first.id, second.id, fifth.id];
+
+      if (counts) {
+        await page.waitForFunction(() => window.ombraRenders?.["row:m2"] !== undefined);
+      }
+
+      const before = await renders();
+
+      // The second message holds the third to fifth photos: its gallery has three.
+      await openFrom(page, "payload", third.alt);
+      await expectActive(page, third.alt, "1 / 3");
+      const opened = await renders();
+
+      await page.keyboard.press("ArrowRight");
+      await expectActive(page, fourth.alt, "2 / 3");
+      const swiped = await renders();
+
+      await page.keyboard.press("Escape");
+      await expect(viewer(page)).toHaveCount(0);
+      await expect(
+        page.getByTestId("payload").getByRole("button", { name: fourth.alt, exact: true }),
+      ).toBeFocused();
+      const closed = await renders();
+
+      if (counts) {
+        // The rows never render again, and a swipe renders only the triggers whose
+        // `aria-expanded` changes. Base UI hands every trigger new props once as the dialog
+        // opens and once as it closes.
+        expect(closed["row:m1"]).toBe(before["row:m1"]);
+        expect(closed["row:m2"]).toBe(before["row:m2"]);
+
+        for (const key of others) {
+          expect(swiped[key], key).toBe(opened[key]);
+          expect(closed[key]! - before[key]!, key).toBeLessThanOrEqual(2);
+        }
+      }
+
+      // Another message's second photo opens on itself, and is the last item reported: the
+      // switch of gallery is not a removal that hands over to the first photo.
+      await openFrom(page, "payload", second.alt);
+      await expectActive(page, second.alt, "2 / 2");
+      expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(second.id);
+
+      // Back to the first message: its first photo is reported too, though the switch made it
+      // the default.
+      await page.keyboard.press("Escape");
+      await expect(viewer(page)).toHaveCount(0);
+      await openFrom(page, "payload", third.alt);
+      expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(third.id);
+    });
   });
-
-  test("several roots on one page keep their own state", async ({ page }) => {
-    await openFrom(page, "free", fifth.alt);
-    await expect(viewer(page)).toHaveCount(1);
-    await expect(page.getByTestId("controlled-readout")).toHaveAttribute("data-open", "false");
-    expect(await asks(page, "controlled-readout", "open")).toEqual([]);
-
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0);
-
-    // The same photo IDs in the other root open their own viewer, on their own item.
-    await openFrom(page, "controlled", fifth.alt);
-    await expectActive(page, fifth.alt, "5 / 5");
-    expect(await asks(page, "free-readout", "open")).toEqual([true, false]);
-  });
-
-  test("a trigger's payload picks its gallery, and the feed never renders again", async ({
-    page,
-  }) => {
-    const renders = () => page.evaluate(() => ({ ...window.ombraRenders }));
-    const others = [first.id, second.id, fifth.id];
-
-    await page.waitForFunction(() => window.ombraRenders?.["row:m2"] !== undefined);
-    const before = await renders();
-
-    // The second message holds the third to fifth photos: its gallery has three.
-    await openFrom(page, "payload", third.alt);
-    await expectActive(page, third.alt, "1 / 3");
-    const opened = await renders();
-
-    await page.keyboard.press("ArrowRight");
-    await expectActive(page, fourth.alt, "2 / 3");
-    const swiped = await renders();
-
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0);
-    await expect(
-      page.getByTestId("payload").getByRole("button", { name: fourth.alt, exact: true }),
-    ).toBeFocused();
-    const closed = await renders();
-
-    // The rows never render again, and a swipe renders only the triggers whose
-    // `aria-expanded` changes. Base UI hands every trigger new props once as the dialog
-    // opens and once as it closes.
-    expect(closed["row:m1"]).toBe(before["row:m1"]);
-    expect(closed["row:m2"]).toBe(before["row:m2"]);
-
-    for (const key of others) {
-      expect(swiped[key], key).toBe(opened[key]);
-      expect(closed[key]! - before[key]!, key).toBeLessThanOrEqual(2);
-    }
-
-    // Another message's second photo opens on itself, and is the last item reported: the
-    // switch of gallery is not a removal that hands over to the first photo.
-    await openFrom(page, "payload", second.alt);
-    await expectActive(page, second.alt, "2 / 2");
-    expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(second.id);
-
-    // Back to the first message: its first photo is reported too, though the switch made it
-    // the default.
-    await page.keyboard.press("Escape");
-    await expect(viewer(page)).toHaveCount(0);
-    await openFrom(page, "payload", third.alt);
-    expect((await page.evaluate(() => window.ombraActiveAsks))?.at(-1)).toBe(third.id);
-  });
-});
+}
