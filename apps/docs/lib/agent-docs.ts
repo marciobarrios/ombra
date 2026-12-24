@@ -23,7 +23,7 @@ const AFTER_INSTALL =
   "After installing, read the files under the installed `ombra` directory before writing code.";
 
 export const DOCS_INTRO =
-  "Ombra is a lightbox for React and Svelte 5. You copy the React version into your app with the shadcn CLI, and the Svelte version with the shadcn-svelte CLI (see Svelte and SvelteKit). There is no animation library. Each React item page has a Copy prompt button. The prompt is built from the registry entry, the props, and the usage example the project typechecks.";
+  "Ombra is a lightbox for React, Svelte 5 and Vue 3. You copy the React version into your app with the shadcn CLI, the Svelte version with the shadcn-svelte CLI (see Svelte and SvelteKit), and the Vue version with the shadcn-vue CLI (see Vue and Nuxt). There is no animation library. Each React item page has a Copy prompt button. The prompt is built from the registry entry, the props, and the usage example the project typechecks.";
 
 type PageMeta = {
   goal: string;
@@ -242,7 +242,7 @@ export function llmsTxt(): string {
   const lines = [
     "# Ombra",
     "",
-    `> Ombra is a lightbox for React and Svelte 5. You copy the React version into your app with the shadcn CLI. For Svelte, do not use the React items: follow ${DOCS_ORIGIN}/docs/svelte.md. There is no animation library.`,
+    `> Ombra is a lightbox for React, Svelte 5 and Vue 3. You copy the React version into your app with the shadcn CLI. For Svelte or Vue, do not use the React items: follow ${DOCS_ORIGIN}/docs/svelte.md or ${DOCS_ORIGIN}/docs/vue.md. There is no animation library.`,
     "",
     AFTER_INSTALL,
     "",

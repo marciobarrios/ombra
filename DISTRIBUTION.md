@@ -19,6 +19,7 @@ The reason is who edits what. Nobody wants to edit gesture arbitration, wheel mo
 | Gallery state, geometry, gesture arbitration, morph engines, and the viewer, track, pull and zoom controllers | `registry/core/src`, every file    | `@useombra/core`         |
 | React parts, recipes (gallery, album, bento, mosaic) and hooks (`use-zoom`, `use-pull`, `use-reduced-motion`) | `registry/ombra`, every file       | shadcn registry items    |
 | Svelte parts and recipes                                                                                      | `registry/svelte/src`, every file  | shadcn-svelte items      |
+| Vue parts and recipes                                                                                         | `registry/vue/src`, every file     | shadcn-vue items         |
 | `gallery-layout.ts`                                                                                           | `registry/ombra`                   | the `ombra-gallery` item |
 | Global CSS the viewer needs                                                                                   | the `css` field in `registry.json` | the `ombra` item         |
 
@@ -27,6 +28,8 @@ The test for a new file: if it needs a framework, a Tailwind class or markup, it
 Other frameworks follow the same split. A layer uses its framework's shadcn-style registry where the format fits, and an npm package under `@useombra` where it doesn't. Each variant's issue records its choice.
 
 **Svelte (MAR-746): a shadcn-svelte registry.** Its CLI installs plain JSON items like shadcn's, with npm dependencies, files in a folder of their own, dependencies between items and global CSS, so the format fits and no npm package is needed. The items are in `registry/svelte/registry.json` and build to `/r/svelte/<item>.json`. They take their global CSS from the React `ombra` item, so there is one copy to maintain. Two things differ from shadcn: there are no registry names, so people install by URL, and no `--diff`. npm also saves the exact UI SDK version an item asks for with a caret, so the docs tell people to pin it.
+
+**Vue (MAR-776): a shadcn-vue registry.** It fits for the same reasons, and it has registry names. The items are in `registry/vue/registry.json`, build to `/r/vue/<item>.json` and take their global CSS from the React `ombra` item too. A shadcn-vue target is a path from the project's root, which would put the files outside a Nuxt project's `app/components`, so the items have none: without a target, the CLI copies `ombra/<file>` into the folder of the `components` alias. It has no `--diff` yet, and npm saves UI SDK's version with a caret here as well.
 
 ## Package name
 
@@ -111,6 +114,7 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | Core alone                   | every export of every core module the recipes load, first-use code included | exact size                                |
 | React layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
 | Svelte layer alone           | the gallery and album recipes, with the core left external                  | exact size                                |
+| Vue layer alone              | the gallery and album recipes, with the core left external                  | exact size                                |
 | Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
 | Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
 
@@ -126,4 +130,5 @@ The split changes none of this. The ceiling stays on core + React up front, beca
    4. Mark the version pull request ready for review and merge it.
 3. **MAR-298, done:** the React items depend on the published core, the copied core files come from its release tag, and the install check covers both install modes.
 4. **MAR-746, done:** the Svelte layer ships as shadcn-svelte items on the published core.
-5. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
+5. **MAR-776, done:** the Vue layer ships as shadcn-vue items on the published core.
+6. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.

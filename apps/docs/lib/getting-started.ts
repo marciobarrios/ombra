@@ -30,7 +30,7 @@ export const introduction: Guide = {
   slug: "introduction",
   title: "Introduction",
   description:
-    "Ombra is a lightbox for React and Svelte you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
+    "Ombra is a lightbox for React, Svelte and Vue you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
   sections: [
     {
       id: "what-it-is",
@@ -42,7 +42,7 @@ export const introduction: Guide = {
         },
         {
           kind: "text",
-          text: "This page and most of the docs show the React version. In a Svelte 5 project, start with [Svelte and SvelteKit](/docs/svelte): it installs with a different command and has its own dependencies.",
+          text: "This page and most of the docs show the React version. In a Svelte 5 project, start with [Svelte and SvelteKit](/docs/svelte), and in a Vue 3 project with [Vue and Nuxt](/docs/vue): each installs with a different command and has its own dependencies.",
         },
         {
           kind: "text",
@@ -102,6 +102,7 @@ export const introduction: Guide = {
           items: [
             "[Installation](/docs/installation): the command for each registry item and the files it adds.",
             "[Svelte and SvelteKit](/docs/svelte): the same lightbox in Svelte 5 components.",
+            "[Vue and Nuxt](/docs/vue): the same lightbox in Vue 3 components.",
             "[Quick start](/docs/quick-start): a prompt that sets Ombra up through your coding agent, and the smallest working lightbox, built from the parts.",
           ],
         },
@@ -204,7 +205,7 @@ export const installation: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "This page is for React. For Svelte 5, see [Svelte and SvelteKit](/docs/svelte).",
+          text: "This page is for React. For Svelte 5, see [Svelte and SvelteKit](/docs/svelte), and for Vue 3, [Vue and Nuxt](/docs/vue).",
         },
         {
           kind: "list",
@@ -299,7 +300,7 @@ export const quickStart: Guide = {
         { kind: "prompt", prompt: examplePrompt },
         {
           kind: "text",
-          text: "The steps below are what the agent writes in a React project, if you would rather do it by hand. For Svelte, follow [Svelte and SvelteKit](/docs/svelte) instead.",
+          text: "The steps below are what the agent writes in a React project, if you would rather do it by hand. For Svelte or Vue, follow [Svelte and SvelteKit](/docs/svelte) or [Vue and Nuxt](/docs/vue) instead.",
         },
       ],
     },

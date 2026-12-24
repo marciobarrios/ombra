@@ -13,11 +13,17 @@ import { PageActions } from "./page-actions";
 import { PromptPanel } from "./prompt-panel";
 
 /** An example file's name and text. TSX highlighting covers plain TypeScript too. */
+function fileLanguage(file: string) {
+  if (file.endsWith(".svelte")) return "svelte";
+
+  return file.endsWith(".vue") ? "vue" : "tsx";
+}
+
 function fileCode(block: FileBlock) {
   return {
     title: block.title ?? block.file,
     code: exampleSource(block.file),
-    lang: block.file.endsWith(".svelte") ? "svelte" : "tsx",
+    lang: fileLanguage(block.file),
   } as const;
 }
 

@@ -10,8 +10,9 @@ import {
   installCommand,
   itemContents,
   registryItem,
-  svelteInstallCommands,
+  layerInstallCommands,
 } from "./install";
+import type { Layer } from "./install";
 import { apiGroups } from "./item-surface";
 import type { ApiPart } from "./item-surface";
 import { DOCS_ORIGIN } from "./origin";
@@ -20,6 +21,7 @@ import { behaviour, styling } from "./styling-behaviour";
 import { partMarkdown } from "./surface-markdown";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
+import { vue } from "./vue";
 
 /**
  * Docs pages that are not one registry item: getting started, the anatomy, the composition
@@ -36,8 +38,8 @@ export type GuideBlock =
    * at. A route file the docs frame is a path from there into `apps/docs/app`.
    */
   | { kind: "file"; file: string; title?: string }
-  /** The command that installs a registry item: shadcn's, or shadcn-svelte's for a Svelte one. */
-  | { kind: "install"; item: string; layer?: "svelte" }
+  /** The command that installs a registry item: shadcn's, or its layer's CLI's. */
+  | { kind: "install"; item: string; layer?: Layer }
   /** A prompt to copy into a coding agent, with a variant per framework. */
   | { kind: "prompt"; prompt: AgentPrompt }
   /** One public part's API section, from `item-surface.ts`. */
@@ -1131,6 +1133,7 @@ const guides: readonly Guide[] = [
   installation,
   quickStart,
   svelte,
+  vue,
   upgrading,
   changelog,
   anatomy,
@@ -1225,10 +1228,10 @@ function blockMarkdown(block: GuideBlock): string {
     }
 
     case "install": {
-      const command =
-        block.layer === "svelte"
-          ? svelteInstallCommands(block.item).find((entry) => entry.manager === "npm")?.command
-          : installCommand(block.item);
+      const command = block.layer
+        ? layerInstallCommands(block.layer, block.item).find((entry) => entry.manager === "npm")
+            ?.command
+        : installCommand(block.item);
 
       return `\`\`\`bash\n${command}\n\`\`\``;
     }
