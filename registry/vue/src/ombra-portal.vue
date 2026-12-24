@@ -48,6 +48,26 @@ const engine = computed(() => {
     : sessionMorphEngine(context.morph, morphFallbackSnapshot(), context.morphFallback);
 });
 
+// Bumped as a zoom surface mounts or leaves, so `surface` looks for it again.
+const zooms = shallowRef(0);
+
+onMounted(() => {
+  const stop = root.subscribeZoom(() => {
+    zooms.value += 1;
+  });
+
+  onUnmounted(stop);
+});
+
+// The active slide's zoom surface. It mounts after its slide, and a slide can lose it.
+const surface = computed(() => {
+  void zooms.value;
+
+  const { activeId } = context.gallery;
+
+  return activeId === null ? null : root.zoomFor(activeId);
+});
+
 const viewing = computed(() => isOpen(context.gallery));
 const phase = computed(() => context.gallery.phase);
 
@@ -117,6 +137,12 @@ provide(ViewerKey, {
       "data-pulling": gestures.value.pulling ? "true" : "false",
     };
   },
+  get zoomable() {
+    return surface.value !== null;
+  },
+  get zoomed() {
+    return gestures.value.zoomed;
+  },
 });
 
 // These run in this order after each render, once the parts' own have run. It is the order
@@ -126,8 +152,9 @@ effect(
   () => (viewing.value ? viewer.guardPageZoom() : undefined),
 );
 
+// A zoom ends with the surface it was on.
 effect(
-  () => [context.gallery.activeId],
+  () => [context.gallery.activeId, surface.value],
   () => {
     viewer.rendered(context.gallery.activeId);
   },

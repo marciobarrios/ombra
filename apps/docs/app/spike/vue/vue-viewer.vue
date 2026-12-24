@@ -1,26 +1,38 @@
 <script setup lang="ts">
 import OmbraBackdrop from "@ombra/vue/ombra-backdrop.vue";
+import OmbraCaption from "@ombra/vue/ombra-caption.vue";
+import OmbraChrome from "@ombra/vue/ombra-chrome.vue";
 import OmbraClose from "@ombra/vue/ombra-close.vue";
 import OmbraContent from "@ombra/vue/ombra-content.vue";
 import { useOmbraRoot } from "@ombra/vue/ombra-context";
-import OmbraMedia from "@ombra/vue/ombra-media.vue";
+import OmbraCounter from "@ombra/vue/ombra-counter.vue";
+import OmbraNext from "@ombra/vue/ombra-next.vue";
 import OmbraPortal from "@ombra/vue/ombra-portal.vue";
+import OmbraPrevious from "@ombra/vue/ombra-previous.vue";
 import OmbraSlide from "@ombra/vue/ombra-slide.vue";
 import OmbraSlides from "@ombra/vue/ombra-slides.vue";
+import OmbraThumbnail from "@ombra/vue/ombra-thumbnail.vue";
+import OmbraThumbnails from "@ombra/vue/ombra-thumbnails.vue";
 import OmbraTitle from "@ombra/vue/ombra-title.vue";
+import OmbraZoomIn from "@ombra/vue/ombra-zoom-in.vue";
+import OmbraZoomOut from "@ombra/vue/ombra-zoom-out.vue";
+import OmbraZoomReset from "@ombra/vue/ombra-zoom-reset.vue";
+import OmbraZoom from "@ombra/vue/ombra-zoom.vue";
 import { activeIndex, isOpen } from "@useombra/core/gallery-state";
 import { loadAhead } from "@useombra/core/load-window";
 import { computed, shallowReactive, watch } from "vue";
 
-import type { SpikePhoto } from "../photos";
-import VueStrip from "./vue-strip.vue";
+import type { GalleryRecipe } from "../vanilla/recipe";
+import VueIcon from "./vue-icon.vue";
+import VueMedia from "./vue-media.vue";
 
-const props = defineProps<{ items: readonly SpikePhoto[] }>();
+const props = defineProps<{ recipe: GalleryRecipe }>();
 
 const context = useOmbraRoot();
+const items = computed(() => props.recipe.items);
 const index = computed(() => Math.max(0, activeIndex(context.gallery)));
 const viewing = computed(() => isOpen(context.gallery));
-const active = computed(() => props.items[index.value]);
+const active = computed(() => items.value[index.value]);
 
 // Photos whose full-size file can paint.
 const sharp = shallowReactive(new Set<string>());
@@ -28,11 +40,11 @@ const sharp = shallowReactive(new Set<string>());
 watch(
   [viewing, index],
   ([open, at], _, onCleanup) => {
-    if (!open) return;
+    if (!open || !props.recipe.decodesAhead) return;
 
     onCleanup(
       loadAhead(
-        props.items,
+        items.value,
         at,
         (itemId) => sharp.has(itemId),
         (itemId) => sharp.add(itemId),
@@ -43,127 +55,113 @@ watch(
 );
 
 function announce(_itemId: string, position: number, count: number) {
-  const caption = props.items[position - 1]?.caption;
+  const item = items.value[position - 1];
+  const slide = `${item?.video ? "Video" : "Image"} ${position} of ${count}`;
 
-  return `Image ${position} of ${count}${caption ? `. ${caption}` : ""}`;
+  return item?.caption ? `${slide}. ${item.caption}` : slide;
 }
 
-const arrows = [
-  {
-    by: -1,
-    label: "Previous photo",
-    slot: "ombra-previous",
-    path: "M12 4 L6 10 L12 16",
-    side: "start-2",
-  },
-  { by: 1, label: "Next photo", slot: "ombra-next", path: "M8 4 L14 10 L8 16", side: "end-2" },
-] as const;
+const media = (at: number) => {
+  const item = items.value[at];
+
+  return item
+    ? {
+        item,
+        active: at === index.value,
+        full: !props.recipe.decodesAhead || sharp.has(item.id),
+        sizes: props.recipe.sizes,
+      }
+    : null;
+};
 </script>
 
-<!-- The counter, arrows, caption and strip are the bench's own until they are parts (MAR-773). -->
 <template>
   <OmbraPortal>
     <OmbraBackdrop />
     <OmbraContent data-slot="ombra-viewer">
       <OmbraTitle class="sr-only">{{ active?.alt }}</OmbraTitle>
       <div data-slot="ombra-sheet" class="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div data-slot="ombra-chrome">
+        <OmbraChrome>
           <header
             class="flex touch-none items-start justify-between gap-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]"
           >
-            <span
-              data-slot="ombra-counter"
+            <OmbraCounter
               class="font-mono text-xs tracking-wide whitespace-nowrap text-(--ombra-ink)/80 tabular-nums"
-              >{{ index + 1 }} / {{ items.length }}</span
-            >
-            <OmbraClose aria-label="Close">
-              <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
-                <path
-                  d="M5 5 L15 15 M15 5 L5 15"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </OmbraClose>
+            />
+            <div class="flex items-center gap-1">
+              <OmbraZoomOut :aria-label="recipe.labels.zoomOut">
+                <VueIcon path="M4 10 H16" />
+              </OmbraZoomOut>
+              <OmbraZoomReset :aria-label="recipe.labels.zoomReset">
+                <VueIcon path="M5 5 H15 V15 H5 Z" />
+              </OmbraZoomReset>
+              <OmbraZoomIn :aria-label="recipe.labels.zoomIn">
+                <VueIcon path="M10 4 V16 M4 10 H16" />
+              </OmbraZoomIn>
+              <OmbraClose :aria-label="recipe.labels.close">
+                <VueIcon path="M5 5 L15 15 M15 5 L5 15" />
+              </OmbraClose>
+            </div>
           </header>
-        </div>
+        </OmbraChrome>
         <div class="relative min-h-0 min-w-0 flex-1">
           <OmbraSlides v-slot="{ index: at, itemId }" aria-label="Photographs" :announce="announce">
             <OmbraSlide
               v-if="items[at]"
               :item-id="itemId"
-              :aria-label="`${at + 1} of ${items.length}`"
+              :aria-label="recipe.slideLabel(items[at], at + 1, items.length)"
             >
-              <OmbraMedia
-                :width="items[at].width"
-                :height="items[at].height"
-                class="group/media rounded-[6px] outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10 data-[status=error]:bg-(--ombra-ink)/5"
-              >
-                <img
-                  data-slot="ombra-image"
-                  :data-active="at === index ? 'true' : 'false'"
-                  sizes="100vw"
-                  :srcset="sharp.has(itemId) ? items[at].srcSet : undefined"
-                  :src="sharp.has(itemId) ? items[at].src : items[at].thumbSrc"
-                  :alt="at === index ? items[at].alt : ''"
-                  :fetchpriority="at === index ? 'high' : 'low'"
-                  :width="items[at].width"
-                  :height="items[at].height"
-                  draggable="false"
-                  class="rounded-[inherit] group-data-[status=error]/media:opacity-0"
-                />
-                <span
-                  data-slot="ombra-media-fallback"
-                  class="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex"
-                >
-                  This photo could not load.
-                </span>
-              </OmbraMedia>
+              <OmbraZoom v-if="!items[at].video && recipe.zooms(at)">
+                <VueMedia v-bind="media(at)!" />
+              </OmbraZoom>
+              <VueMedia v-else v-bind="media(at)!" />
             </OmbraSlide>
           </OmbraSlides>
-          <div
-            v-for="arrow in arrows"
-            :key="arrow.slot"
-            data-slot="ombra-chrome"
-            :class="['pointer-events-none absolute inset-y-0 flex items-center', arrow.side]"
-          >
-            <button
-              type="button"
-              :data-slot="arrow.slot"
-              :aria-label="arrow.label"
-              :disabled="!items[index + arrow.by]"
-              class="pointer-events-auto inline-flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-(--ombra-surface)/40 text-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-current disabled:opacity-30"
-              @click="context.step(arrow.by)"
+          <OmbraChrome class="pointer-events-none absolute inset-y-0 start-2 flex items-center">
+            <OmbraPrevious
+              :aria-label="recipe.labels.previous"
+              class="pointer-events-auto bg-(--ombra-surface)/40"
             >
-              <svg viewBox="0 0 20 20" class="size-5 rtl:-scale-x-100" aria-hidden="true">
-                <path
-                  :d="arrow.path"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-          </div>
+              <VueIcon path="M12 4 L6 10 L12 16" class="rtl:-scale-x-100" />
+            </OmbraPrevious>
+          </OmbraChrome>
+          <OmbraChrome class="pointer-events-none absolute inset-y-0 end-2 flex items-center">
+            <OmbraNext
+              :aria-label="recipe.labels.next"
+              class="pointer-events-auto bg-(--ombra-surface)/40"
+            >
+              <VueIcon path="M8 4 L14 10 L8 16" class="rtl:-scale-x-100" />
+            </OmbraNext>
+          </OmbraChrome>
         </div>
-        <div data-slot="ombra-chrome">
+        <OmbraChrome>
           <footer
             class="pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]"
           >
-            <div
-              data-slot="ombra-caption"
-              class="mb-3 box-border h-5 touch-none overflow-hidden px-1 text-center text-sm leading-5 text-ellipsis whitespace-nowrap text-(--ombra-ink)/80 [@media(max-height:30rem)]:mb-0"
+            <OmbraCaption class="mb-3 [@media(max-height:30rem)]:mb-0">{{
+              active?.caption
+            }}</OmbraCaption>
+            <OmbraThumbnails
+              v-if="recipe.thumbnails"
+              aria-label="Thumbnails"
+              class="[@media(max-height:30rem)]:hidden"
             >
-              {{ active?.caption }}
-            </div>
-            <VueStrip v-if="items.length > 1" :items="items" :index="index" />
+              <OmbraThumbnail
+                v-for="item in items"
+                :key="item.id"
+                :item-id="item.id"
+                :aria-label="item.alt"
+                class="relative"
+              >
+                <img
+                  :src="item.thumbSrc"
+                  alt=""
+                  class="h-full w-full rounded-[6px] object-cover outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10"
+                />
+              </OmbraThumbnail>
+            </OmbraThumbnails>
           </footer>
-        </div>
+        </OmbraChrome>
       </div>
     </OmbraContent>
   </OmbraPortal>

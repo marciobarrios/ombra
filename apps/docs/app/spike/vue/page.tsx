@@ -2,7 +2,9 @@ import { VueMount } from "./vue-mount";
 
 /**
  * Test bench for Ombra's Vue layer (MAR-772): the spike's gallery on `@ombra/vue`. It takes
- * `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`.
+ * `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`. `?bench=zoom` is the
+ * `/spike/zoom` bench with its `?zoom=`, `?bench=root` the `/spike/root` one, and `?bench=video`
+ * opens on a video.
  */
 export default function VuePage() {
   return (
