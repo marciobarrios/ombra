@@ -1,18 +1,6 @@
 import { OmbraAlbum } from "../../../../../registry/ombra/ombra-album";
-import type { OmbraAlbumPhoto } from "../../../../../registry/ombra/ombra-album";
 
-import { photos } from "../photos";
-
-// The `<picture>` offers each photo's WebP set; the image keeps the 1600px file.
-const album: OmbraAlbumPhoto[] = photos.slice(0, 5).map((photo) => ({
-  id: photo.id,
-  alt: photo.alt,
-  caption: photo.caption,
-  width: photo.width,
-  height: photo.height,
-  src: photo.src,
-  sources: [{ srcSet: photo.srcSet, type: "image/webp" }],
-}));
+import { album } from "../recipes/recipe-items";
 
 /**
  * Test bench for the album recipe: a standalone trigger, a custom header holding every

@@ -16,9 +16,9 @@ Without `width` and `height`, it uses the thumbnail's size, then the image's own
 
   type Props = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
     /** Intrinsic width. With `height`, it reserves the box before the image loads. */
-    width?: number;
+    width?: number | undefined;
     /** Intrinsic height. */
-    height?: number;
+    height?: number | undefined;
     children?: Snippet;
   };
 

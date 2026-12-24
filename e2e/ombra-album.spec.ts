@@ -43,3 +43,63 @@ test.describe("album recipe", () => {
     await expect(activeSlide(page)).toHaveAttribute("aria-label", first.alt);
   });
 });
+
+/**
+ * Every element of each recipe on the page as text: its tag, attributes and box, relative to the
+ * recipe. React and UI SDK add their own IDs and dialog attributes to the triggers, so only those
+ * Ombra sets are here, and any inline style.
+ */
+function recipeLayouts(page: Page) {
+  return page.locator("main section[data-testid]").evaluateAll((sections) => {
+    const names = [
+      "data-slot",
+      "data-tiles",
+      "data-overflow",
+      "aria-label",
+      "alt",
+      "sizes",
+      "style",
+    ];
+
+    return sections.map((section) => {
+      const origin = section.getBoundingClientRect();
+
+      return {
+        recipe: section.getAttribute("data-testid"),
+        // The Svelte layer keeps a hidden, empty element for its portal.
+        elements: Array.from(section.querySelectorAll(":not([hidden], [hidden] *)"), (element) =>
+          [
+            element.localName,
+            [...element.classList].toSorted().join(" "),
+            ...names.map((name) => `${name}=${element.getAttribute(name)}`),
+            // `<picture>` has no box of its own.
+            ...Array.from(element.getClientRects(), ({ x, y, width, height }) =>
+              [x - origin.x, y - origin.y, width, height].map(Math.round).join(" "),
+            ),
+          ].join(" | "),
+        ),
+      };
+    });
+  });
+}
+
+// MAR-744: the projects cover the phone and desktop widths.
+test("the Svelte recipes render the React recipes' layout, with no inline styles", async ({
+  page,
+}) => {
+  const recipes = ["masonry", "squares", "bento", "mosaic", "album"];
+
+  await page.goto("/spike/recipes");
+  await expect(cover(page).last()).toBeVisible();
+
+  const react = await recipeLayouts(page);
+
+  await page.goto("/spike/svelte?bench=recipes");
+  await expect(cover(page).last()).toBeVisible();
+
+  const svelte = await recipeLayouts(page);
+
+  expect(react.map(({ recipe }) => recipe)).toEqual(recipes);
+  expect(svelte).toEqual(react);
+  expect(JSON.stringify(svelte)).not.toMatch(/style=(?!null)/);
+});
