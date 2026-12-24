@@ -14,7 +14,7 @@ export function registryItems(): readonly RegistryItem[] {
   return registry.items.filter((item) => item.type !== "registry:example");
 }
 
-/** The items with a page of their own. The core only ever installs with another item. */
+/** The items with a page of their own. The installation guide covers the copied core. */
 export function documentedItems(): readonly RegistryItem[] {
   return registryItems().filter((item) => item.name !== "ombra-core");
 }
@@ -75,3 +75,9 @@ export function itemContents(item: RegistryItem): ItemContents {
     css: "css" in item,
   };
 }
+
+/** The core with the range the items declare, such as `@useombra/core@^0.1.0`. */
+export const coreDependency =
+  registry.items
+    .flatMap((item) => itemContents(item).dependencies)
+    .find((dependency) => dependency.startsWith("@useombra/core@")) ?? "@useombra/core";

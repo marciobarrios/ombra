@@ -52,12 +52,17 @@ export const introduction: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Ombra is a shadcn registry, not an npm package. The shadcn CLI copies its files into an `ombra` folder inside your `components` folder (the one your `components` alias points at), and from then on they are your code: change the markup, the classes or the behaviour as you would any other component.",
+          text: "Ombra's React files come from a shadcn registry. The shadcn CLI copies them into an `ombra` folder inside your `components` folder (the one your `components` alias points at), and from then on they are your code: change the markup, the classes or the composition as you would any other component.",
+        },
+        {
+          kind: "text",
+          text: "The behaviour under them (the gestures, the morphs, zoom and the gallery's state) is an npm package, `@useombra/core`, so a fix to it reaches you as a package update.",
         },
         {
           kind: "list",
           items: [
-            "There is no package to update and no version to pin. Each file's last line names the Ombra release it came from, and the [upgrade guide](/docs/upgrading) shows how to review and take a newer one.",
+            "Each copied file's last line names the Ombra release it came from. The [upgrade guide](/docs/upgrading) shows how to review and take a newer one, and how to update the core.",
+            "If you would rather own every line, you can [copy the core too](/docs/installation#core).",
             "The files import each other by relative path, so keep them together in one directory.",
             "The styles are Tailwind CSS classes, merged through `cn()`, so a `className` you pass wins over the default.",
           ],
@@ -73,6 +78,7 @@ export const introduction: Guide = {
           items: [
             "**React 19.**",
             "**`@base-ui/react`** for the dialog: focus trapping, the inert page behind it, scroll locking and the accessible name.",
+            "**`@useombra/core`** for the behaviour. It has no dependencies of its own.",
             "**`cn`** to merge class names.",
           ],
         },
@@ -125,7 +131,9 @@ function itemSection(item: RegistryItem): Guide["sections"][number] {
   const adds = [
     `${contents.files.length} ${contents.files.length === 1 ? "file" : "files"} in \`${contents.directory}\`.`,
     ...(contents.dependencies.length > 0
-      ? [`The npm packages ${code(contents.dependencies)}.`]
+      ? [
+          `The npm ${contents.dependencies.length > 1 ? "packages" : "package"} ${code(contents.dependencies)}.`,
+        ]
       : []),
     ...(contents.registryDependencies.includes("utils")
       ? ["shadcn's `utils` item (`lib/utils.ts`), when your project does not have it yet."]
@@ -151,11 +159,39 @@ function itemSection(item: RegistryItem): Guide["sections"][number] {
   return { id: item.name, title: item.name, blocks };
 }
 
+/** The two ways to have the behaviour in a project: from npm, or copied (MAR-298). */
+const behaviourCore: GuideSection = {
+  id: "core",
+  title: "The behaviour core: from npm or copied",
+  blocks: [
+    {
+      kind: "text",
+      text: "**From npm** is the default, and the commands on this page set it up. `shadcn add` copies the React files and adds `@useombra/core` to your `package.json` with a caret range. Fixes to gestures, morphs and zoom then arrive with a normal package update, and leave the files you have edited alone. See [Update the behaviour core](/docs/upgrading#core).",
+    },
+    {
+      kind: "text",
+      text: "**Copied** puts the core's TypeScript source in your project too, so you own every line. The cost is that fixes no longer arrive by themselves: you add `ombra-core` again and merge. To switch a project over:",
+    },
+    {
+      kind: "list",
+      items: [
+        "Add `ombra-core` with the command [below](#ombra-core). Its files go next to the React parts.",
+        "In the files in `components/ombra`, replace `@useombra/core/` with `./` in the imports.",
+        "Uninstall the package: `npm uninstall @useombra/core`.",
+      ],
+    },
+    {
+      kind: "text",
+      text: "Adding any other Ombra item later, or the same one again, brings the package and its imports back, so repeat the last two steps after it.",
+    },
+  ],
+};
+
 export const installation: Guide = {
   slug: "installation",
   title: "Installation",
   description:
-    "Add Ombra with the shadcn CLI. Each registry item has one command, and copies its files into your project.",
+    "Add Ombra with the shadcn CLI. Each registry item has one command, which copies its React files into your project and installs the behaviour under them from npm.",
   sections: [
     {
       id: "requirements",
@@ -171,7 +207,7 @@ export const installation: Guide = {
         },
         {
           kind: "text",
-          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-core`, `ombra-morph` and `ombra-zoom` with it. `ombra-core` is the behaviour every part runs on, with no React in it, and you never add it yourself. Install `ombra-morph` or `ombra-zoom` alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
+          text: "`ombra` holds the parts you compose a lightbox from. It installs `ombra-zoom` and the npm package `@useombra/core`, the behaviour every part runs on, with it. Install `ombra-morph` or `ombra-zoom` alone only to use a helper without the lightbox. The recipes, lightboxes already written from the parts, are items of their own: `ombra-gallery` and `ombra-album` each install `ombra` with them. `ombra-bento` and `ombra-mosaic` are gallery layouts; each installs `ombra-gallery`. Each example, from the [minimal lightbox](/docs/examples/minimal) on, installs from its own page.",
         },
       ],
     },
@@ -210,6 +246,7 @@ export const installation: Guide = {
         },
       ],
     },
+    behaviourCore,
     ...registryItems().map(itemSection),
     {
       id: "upgrading",
@@ -217,7 +254,7 @@ export const installation: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "Every library file ends with a line naming the Ombra release and the item it came from. The [changelog](/docs/changelog) lists what each release changed, and the [upgrade guide](/docs/upgrading) shows how to review a newer release with `--diff` and take it into files you have edited.",
+          text: "Fixes to the behaviour arrive with `npm update @useombra/core`. For the copied files, every library file ends with a line naming the Ombra release and the item it came from. The [changelog](/docs/changelog) lists what each release changed, and the [upgrade guide](/docs/upgrading) shows how to review a newer release with `--diff` and take it into files you have edited.",
         },
       ],
     },

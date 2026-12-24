@@ -31,12 +31,12 @@ Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or
 
 ${installLines}
 
-   It copies the files into an ombra folder in the components directory (components/ombra, or src/components/ombra in a src layout), installs @base-ui/react and cn, and adds a few rules to the global CSS file.
+   It copies the files into an ombra folder in the components directory (components/ombra, or src/components/ombra in a src layout), installs @base-ui/react, @useombra/core and cn, and adds a few rules to the global CSS file.
 4. Read ombra-root.tsx and ombra-dialog.tsx in the installed ombra folder. Read the other files there only when you need them. A finished grid gallery and a single-cover album install as their own items, ombra-gallery and ombra-album; add one only when I ask for it.
 5. Add this note to AGENTS.md, creating the file if there is none, with the path where the files landed in place of components/ombra:
 
    ## Ombra
-   Ombra is the lightbox in components/ombra, copied from ${DOCS_ORIGIN}. The files are ours to edit. Before changing or using it, read the docs for agents at ${DOCS_ORIGIN}/llms.txt. Each file ends with a line naming the Ombra release it came from; keep it. To take a newer version, follow ${DOCS_ORIGIN}/docs/upgrading.md.
+   Ombra is the lightbox in components/ombra, copied from ${DOCS_ORIGIN}. The files are ours to edit; the behaviour under them is the npm package @useombra/core. Before changing or using it, read the docs for agents at ${DOCS_ORIGIN}/llms.txt. Each file ends with a line naming the Ombra release it came from; keep it. To take a newer version, follow ${DOCS_ORIGIN}/docs/upgrading.md.
 
 Do not build a lightbox yet. Tell me what you installed and changed.`;
 

@@ -54,7 +54,7 @@ jobs:
           fi
           changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
             apps/docs/examples apps/docs/app/examples apps/docs/public/photos \
-            apps/docs/public/videos tools/install-check package.json \
+            apps/docs/public/videos tools/install-check tools/registry tools/core-package package.json \
             pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml)
           if [ -n "$changed" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -66,6 +66,8 @@ jobs:
   # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
   # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
   # and runs its typecheck, build and lint. It needs the network (npm and shadcn's registry).
+  # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
+  # tarball of this commit's core instead, to check it before a release.
   install:
     name: install (${{ matrix.target }})
     needs: install-changes
@@ -74,7 +76,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [items, next, next-src, vite, custom-aliases, radix, react-router, monorepo]
+        target:
+          - items
+          - next
+          - next-src
+          - vite
+          - custom-aliases
+          - radix
+          - react-router
+          - monorepo
+          - items --core checkout
+          - next --core checkout
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -88,7 +100,7 @@ jobs:
           restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       # Each fixture ends with a browser smoke test of its production build.
-      - if: matrix.target != 'items'
+      - if: ${{ !startsWith(matrix.target, 'items') }}
         run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 

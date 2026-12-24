@@ -12,6 +12,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { CORE_PACKAGE } from "../registry/core-source.ts";
+
 /** The compilers a consumer may have: create-vite ships 7, and older projects are on 5 or 6. */
 export const compilers = { ts5: "5.9.3", ts6: "6.0.3", ts7: "7.0.2" } as const;
 
@@ -637,9 +639,9 @@ export default function Home() {
  * a Next.js app in `apps/web` and the shared `@workspace/ui` package in `packages/ui`. `shadcn add`
  * runs in the app: items land in `apps/web/components/ombra` and their CSS in `packages/ui`'s
  * globals.css, but their packages go to `packages/ui`, where pnpm keeps them from the app. So the
- * first command adds them to the app, as the troubleshooting guide tells users to: Base UI and `cn`,
- * and the virtualized feed example's `@tanstack/react-virtual`. The app already has `lucide-react`
- * and `next`.
+ * first command adds them to the app, as the troubleshooting guide tells users to: Base UI, the core
+ * (`install-check.ts` fills in its version) and `cn`, and the virtualized feed example's
+ * `@tanstack/react-virtual`. The app already has `lucide-react` and `next`.
  *
  * Its shared TypeScript config types against ES2022, so Ombra cannot use newer library APIs. The
  * template's lint is left out: its ESLint config matches no `.ts` or `.tsx` file, so it checks
@@ -850,7 +852,14 @@ export default function Home() {
       );
     },
     commands: [
-      ["pnpm", "add", "@base-ui/react@1.9.0", "cn@0.5.2", "@tanstack/react-virtual@3.15.0"],
+      [
+        "pnpm",
+        "add",
+        "@base-ui/react@1.9.0",
+        CORE_PACKAGE,
+        "cn@0.5.2",
+        "@tanstack/react-virtual@3.15.0",
+      ],
       ["npx", "next", "typegen"],
       ["npx", "tsc", "--noEmit"],
       ["npx", "next", "build"],

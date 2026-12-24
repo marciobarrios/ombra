@@ -1,49 +1,12 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-custom-chrome.json (dry run)
 │
-├ Files (55) +55 new
+├ Files (18) +18 new
 │ + src/lib/utils.ts                                  create
-│ + src/components/ombra/types.ts                     create
-│ + src/components/ombra/geometry.ts                  create
-│ + src/components/ombra/morph.ts                     create
-│ + src/components/ombra/frame-sampler.ts             create
-│ + src/components/ombra/examples/photos.ts           create
-│ + src/components/ombra/examples/landscapes.ts       create
-│ + src/components/ombra/chrome-tap.ts                create
-│ + src/components/ombra/close-input.ts               create
-│ + src/components/ombra/focus-return.ts              create
-│ + src/components/ombra/gallery-root.ts              create
-│ + src/components/ombra/gallery-state.ts             create
-│ + src/components/ombra/gesture-arbitration.ts       create
-│ + src/components/ombra/history-entry.ts             create
-│ + src/components/ombra/lazy-module.ts               create
-│ + src/components/ombra/live.ts                      create
-│ + src/components/ombra/load-window.ts               create
-│ + src/components/ombra/media-status.ts              create
-│ + src/components/ombra/morph-driver.ts              create
-│ + src/components/ombra/morph-fades.ts               create
-│ + src/components/ombra/morph-fallback.ts            create
-│ + src/components/ombra/morph-parts.ts               create
-│ + src/components/ombra/morph-sample.ts              create
-│ + src/components/ombra/page-zoom-guard.ts           create
-│ + src/components/ombra/pan-glide.ts                 create
-│ + src/components/ombra/pull-engine.ts               create
-│ + src/components/ombra/pull.ts                      create
-│ + src/components/ombra/reveal-wait.ts               create
-│ + src/components/ombra/scroll-range.ts              create
-│ + src/components/ombra/slide-track.ts               create
-│ + src/components/ombra/slide-window.ts              create
-│ + src/components/ombra/spring.ts                    create
-│ + src/components/ombra/tap.ts                       create
-│ + src/components/ombra/thumbnail-strip.ts           create
-│ + src/components/ombra/video-playback.ts            create
-│ + src/components/ombra/viewer.ts                    create
-│ + src/components/ombra/wheel-momentum.ts            create
-│ + src/components/ombra/zoom-engine.ts               create
-│ + src/components/ombra/zoom-limit.ts                create
-│ + src/components/ombra/zoom.ts                      create
 │ + src/components/ombra/use-zoom.ts                  create
 │ + src/components/ombra/use-reducer-with-bailout.ts  create
+│ + src/components/ombra/examples/photos.ts           create
+│ + src/components/ombra/examples/landscapes.ts       create
 │ + src/components/ombra/ombra-root.tsx               create
 │ + src/components/ombra/ombra-dialog.tsx             create
 │ + src/components/ombra/ombra-trigger.tsx            create
@@ -58,15 +21,16 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/use-pull.ts                  create
 │ + src/components/ombra/examples/custom-chrome.tsx   create
 │
-├ Dependencies (3)
+├ Dependencies (4)
 │ + cn
+│ + @useombra/core@^0.1.0
 │ + @base-ui/react
 │ + lucide-react
 │
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 55 files, 3 deps, 1 CSS vars
+│ 18 files, 4 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -78,18 +42,18 @@ $ shadcn add --diff (after the install)
 ├ src/lib/utils.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/types.ts (skip)
+├ src/components/ombra/use-zoom.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/geometry.ts (skip)
+├ src/components/ombra/use-reducer-with-bailout.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/morph.ts (skip)
+├ src/components/ombra/examples/photos.ts (skip)
 │ No changes.
 │
-├ src/components/ombra/frame-sampler.ts (skip)
+├ src/components/ombra/examples/landscapes.ts (skip)
 │ No changes.
 │
 │
-  Showing 5 of 55 files. Use --diff <path> to view a specific file.
+  Showing 5 of 18 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

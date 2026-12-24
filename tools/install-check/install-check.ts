@@ -14,6 +14,13 @@
  * registry and installs packages with npm, so this needs the network. The local server rewrites
  * `registryDependencies` on the docs site to itself, so nothing comes from the deployed registry.
  *
+ * The items import `@useombra/core`, which npm serves. `--core released`, the default, installs the
+ * published version in the range registry.json declares, as a user gets it. `--core checkout`
+ * installs a tarball packed from this checkout instead, to check a core change before its release.
+ * The copied core files (`ombra-core`, `ombra-morph`) come from the same source either way. Adding
+ * `ombra-core` also checks the copy-only setup the docs describe: every library item, with the
+ * imports pointed at the copied files and the package uninstalled.
+ *
  * The install matrix then adds every item at once to each project setup in `fixtures.ts`
  * (Next.js with and without `src/`, Vite, custom aliases, the Radix base, React Router, shadcn's
  * monorepo template), renders a gallery and every installed example on one page (a Server Component
@@ -24,12 +31,13 @@
  * install (files, targets, dependencies, CSS) and what `shadcn add --diff` reports after it (shadcn
  * shows the first 5 files, which should be unchanged) with the item's snapshot in `snapshots/`. A change to an item's layout fails
  * until the snapshot is updated on purpose with `--update-snapshots`. It also adds each item a
- * second time and fails if that changes a file.
+ * second time and fails if that changes a file. The copied core items' snapshots list this
+ * checkout's files, so only `--core checkout` compares them.
  *
- * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--update-snapshots]`. With no
- * target it runs the items check and every fixture. `--item` limits the items check to one item.
+ * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
+ * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -48,6 +56,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { buildRegistry } from "../registry/build.ts";
+import { COPIED_CORE_ITEMS, CORE_PACKAGE, coreDependency } from "../registry/core-source.ts";
+import type { CoreSource } from "../registry/core-source.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
@@ -117,11 +127,13 @@ function run(
 
 /**
  * What `shadcn add` reports for an item, without what changes between runs: the local server's
- * origin reads as the published registry, and trailing spaces go.
+ * origin reads as the published registry, a tarball of the core as the range it stands in for, and
+ * trailing spaces go.
  */
 function snapshotText(origin: string, dryRun: string, diff: string): string {
   const clean = (output: string) =>
     output
+      .replaceAll(coreSpec, coreDependency())
       .replaceAll(origin, publishedRegistry.slice(0, -"/r/".length))
       .split("\n")
       .map((line) => line.trimEnd())
@@ -133,6 +145,8 @@ function snapshotText(origin: string, dryRun: string, diff: string): string {
 
 /** Compares the item's snapshot, or writes it with `--update-snapshots`. */
 function checkSnapshot(item: string, actual: string): void {
+  if (coreSource === "released" && COPIED_CORE_ITEMS.includes(item)) return;
+
   const file = path.join(snapshots, `${item}.txt`);
 
   if (options["update-snapshots"]) {
@@ -285,6 +299,33 @@ function changedFiles(before: Map<string, string>, after: Map<string, string>): 
   return [...paths].filter((file) => before.get(file) !== after.get(file)).toSorted();
 }
 
+/**
+ * The setup for owning every line: every library item, then the steps the installation guide gives.
+ * Fails if anything still needs the package.
+ */
+async function copyCoreInstead(dir: string, origin: string): Promise<void> {
+  const library = registry.items.filter((item) => item.type !== "registry:example");
+  const folder = path.join(dir, "src/components/ombra");
+
+  await run(
+    shadcn,
+    ["add", ...library.map((item) => `${origin}/r/${item.name}.json`), "--yes", "--overwrite"],
+    dir,
+  );
+
+  for (const name of readdirSync(folder)) {
+    const file = path.join(folder, name);
+
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll(`${CORE_PACKAGE}/`, "./"));
+  }
+
+  await run("npm", ["uninstall", CORE_PACKAGE, "--no-audit", "--no-fund"], dir);
+
+  if (existsSync(path.join(dir, "node_modules", CORE_PACKAGE))) {
+    throw new Error(`${CORE_PACKAGE} is still installed`);
+  }
+}
+
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
@@ -327,15 +368,25 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
       }
     }
 
-    // The core only installs with other items, so it has no docs example.
+    // The core's source has no docs page, so it has no docs example.
     if (item.type !== "registry:example" && item.name !== "ombra-core") {
       const usage = path.join(dir, "src/usage");
       mkdirSync(usage);
       cpSync(path.join(examples, `${item.name}.tsx`), path.join(usage, `${item.name}.tsx`));
     }
 
-    for (const alias of Object.keys(compilers)) {
-      await run("node", [path.join(dir, "node_modules", alias, "bin/tsc"), "-p", "."], dir);
+    const typecheck = async () => {
+      for (const alias of Object.keys(compilers)) {
+        await run("node", [path.join(dir, "node_modules", alias, "bin/tsc"), "-p", "."], dir);
+      }
+    };
+
+    await typecheck();
+
+    if (item.name === "ombra-core") {
+      await copyCoreInstead(dir, origin);
+      await typecheck();
+      console.log(`✔ copy-only (${bases[base].label}): every library item, without the package`);
     }
 
     rmSync(dir, { recursive: true, force: true });
@@ -468,7 +519,9 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
       });
     }
 
-    for (const command of fixture.commands) await step(command);
+    for (const command of fixture.commands) {
+      await step(command.map((arg) => (arg === CORE_PACKAGE ? coreSpec : arg)));
+    }
 
     await smokeTest(app, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
 
@@ -483,7 +536,11 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
-  options: { item: { type: "string" }, "update-snapshots": { type: "boolean" } },
+  options: {
+    item: { type: "string" },
+    core: { type: "string", default: "released" },
+    "update-snapshots": { type: "boolean" },
+  },
 });
 
 const fixtureNames = Object.keys(fixtures).filter(isFixtureName);
@@ -498,12 +555,29 @@ if (options.item !== undefined && !registry.items.some((item) => item.name === o
   throw new Error(`Unknown item ${options.item}.`);
 }
 
+if (options.core !== "released" && options.core !== "checkout") {
+  throw new Error(`Unknown core ${options.core}. Use released or checkout.`);
+}
+
+const coreSource: CoreSource = options.core;
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
-buildRegistry(path.join(out, "r"));
+buildRegistry(path.join(out, "r"), coreSource);
+
+const tarball = "useombra-core.tgz";
+
+if (coreSource === "checkout") {
+  execFileSync("pnpm", ["pack", "--out", path.join(out, tarball)], {
+    cwd: path.join(root, "registry/core"),
+    stdio: "pipe",
+  });
+}
 
 let origin = "";
+
+/** What a consumer installs as the core: the declared range, or this checkout's tarball. */
+let coreSpec = coreDependency();
 
 const server = createServer((request, response) => {
   const file = path.join(out, path.normalize(new URL(request.url ?? "/", "http://x").pathname));
@@ -514,9 +588,19 @@ const server = createServer((request, response) => {
     return;
   }
 
+  if (path.basename(file) === tarball) {
+    response.writeHead(200, { "content-type": "application/octet-stream" }).end(readFileSync(file));
+
+    return;
+  }
+
   response
     .writeHead(200, { "content-type": "application/json" })
-    .end(readFileSync(file, "utf8").replaceAll(publishedRegistry, `${origin}/r/`));
+    .end(
+      readFileSync(file, "utf8")
+        .replaceAll(publishedRegistry, `${origin}/r/`)
+        .replaceAll(`"${coreDependency()}"`, JSON.stringify(coreSpec)),
+    );
 });
 
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -525,6 +609,8 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address() as AddressInfo;
 
 origin = `http://127.0.0.1:${port}`;
+
+if (coreSource === "checkout") coreSpec = `${CORE_PACKAGE}@${origin}/${tarball}`;
 
 try {
   for (const target of targets) {

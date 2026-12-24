@@ -1,13 +1,13 @@
 # Ombra agent notes
 
-Ombra is a shadcn registry, not an npm component library. Users copy the framework layer and edit it. The behaviour core will also ship on npm, as `@useombra/core`. [DISTRIBUTION.md](DISTRIBUTION.md) records the split, versioning, releases and the copy-only option; read it before changing how anything ships.
+Ombra is a shadcn registry, not an npm component library. Users copy the framework layer and edit it. The behaviour core ships on npm, as `@useombra/core`. [DISTRIBUTION.md](DISTRIBUTION.md) records the split, versioning, releases and the copy-only option; read it before changing how anything ships.
 
 Runtime dependencies:
 
 - The core has none.
 - A framework layer may use only its framework, the core, UI SDK (`@ui-sdk/core` and that framework's adapter, at an exact version while in beta) and `cn`.
 - The React layer stays on `@base-ui/react` until MAR-296 replaces it with UI SDK. Do not add UI SDK to a React registry item before then, and never ship both.
-- React items list the core as an npm dependency only once its first version is on npm (MAR-298). Until then its files are copied.
+- Every React item that imports the core lists `@useombra/core` in `dependencies`, all with the same caret range. The range must never need a version npm does not have yet: release the core first, then raise the range in a second pull request.
 - Still not allowed: animation, gesture, carousel or state libraries, icon packages (docs examples may use one), a second dialog library, and small utility packages. Anything else needs a change to DISTRIBUTION.md first.
 
 ## Linear issues and pull requests
@@ -60,7 +60,7 @@ Runtime dependencies:
 - Every library file (not the examples) ends with a one-line version comment naming the Ombra release and its item; it is last because `shadcn add` drops comments above a file's first statement. A new file gets it from `pnpm registry:stamp`. A release bumps the root `package.json` version, runs the stamp and adds the release to `apps/docs/lib/upgrading.ts`, which renders `/docs/changelog` (README, Releases).
 - Global CSS the viewer needs ships through the item's `css` in `registry.json`, never only through the docs app's `globals.css`. The pull, chrome, morph and edge cue styles live in both; keep them the same (`e2e/registry-items.spec.ts` checks every declaration).
 - Registry code must compile in a consumer's project: TypeScript 5, 6 and 7, no `@types/node`, no library API newer than ES2022 (`toSorted`, `findLast`), with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax` on. It must also pass the React Compiler lint rules, which create-next-app turns on.
-- `pnpm test:install` checks that by installing every item into fresh consumer projects. It needs the network; the header of `tools/install-check/install-check.ts` covers its targets and flags. When a change alters what an item installs (files, targets, dependencies, CSS), it fails until you run `pnpm test:install items --item <name> --update-snapshots` and commit the snapshot. Fixture versions in `tools/install-check/fixtures.ts` are exact: bump them on purpose.
+- `pnpm test:install` checks that by installing every item into fresh consumer projects. It needs the network; the header of `tools/install-check/install-check.ts` covers its targets and flags. When a change alters what an item installs (files, targets, dependencies, CSS), it fails until you run `pnpm test:install items --item <name> --update-snapshots` and commit the snapshot. Fixture versions in `tools/install-check/fixtures.ts` are exact: bump them on purpose. It installs the published core; `--core checkout` installs a tarball of this checkout instead, and is the only mode that compares the snapshots of `ombra-core` and `ombra-morph`.
 - The API reference (`/docs/api`, its Markdown, and the item pages' tables) comes from `apps/docs/lib/item-surface.ts`. A change to a public part's props, parameters or return value updates that file in the same PR: `pnpm typecheck` runs `tools/api-types/generate.ts`, which writes a type check for every row (gitignored `api-types.generated.ts`), and the `unit` project checks each documented `data-slot`, data attribute and CSS variable against the registry source.
 - The spike UI may live in `apps/docs/app/spike`. Promote something into `registry/ombra` only when the behaviour is worth keeping.
 
@@ -74,7 +74,7 @@ Runtime dependencies:
 - A view transition's update must show the new state in the DOM by the time it returns (React's `flushSync`) or by the time its promise settles (Vue's `nextTick`, Svelte's `tick`). Put whatever finds and names the new elements in `afterUpdate`, never after the update inline.
 - `registry/svelte` is the Svelte 5 layer, the private workspace package `@ombra/svelte`. It is not a registry item yet: nothing in `registry.json` ships it, so its dependencies (`svelte`, `@ui-sdk/svelte`) never reach a consumer. It keeps the React parts' names, `data-slot`s, data attributes and CSS variables, and hands the core's `commit` to `flushSync`. `pnpm typecheck` runs `svelte-check` on it with its own TypeScript 6, because `svelte-check` needs the programmatic API TypeScript 7.0 lacks. The docs app compiles it with `svelte-loader`, for the browser only.
 - `gallery-layout.ts` stays in `registry/ombra` for good: it spells out Tailwind classes, which Tailwind must find in the consumer's own source.
-- The React layer imports the core as `@useombra/core/<module>`. The package is not on npm yet (MAR-298), so the `ombra-core` and `ombra-morph` items ship its files into the same `components/ombra` folder, and `tools/registry/build.ts` rewrites those imports to `./<module>` in the built JSON. Always build with it (`pnpm registry:build`), never with a bare `shadcn build`. In the core and in `registry/ombra`, file names must not collide.
+- The React layer imports the core as `@useombra/core/<module>`. Consumers get it from npm. The `ombra-core` and `ombra-morph` items are the copy-only option: they ship the core's files into the same `components/ombra` folder, so file names in the core and in `registry/ombra` must not collide. `tools/registry/build.ts` takes those files from the Git tag of the newest core release in the range, never from this checkout, so always build with it (`pnpm registry:build`, needs the network), never with a bare `shadcn build`.
 
 ## Styles
 

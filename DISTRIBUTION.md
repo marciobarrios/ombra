@@ -2,7 +2,7 @@
 
 Decision record for MAR-295, approved on 22 December 2026. It says what ships on npm, what ships on a registry, and which dependencies are allowed. MAR-298 carries it out.
 
-**Today:** the core builds as a package and has a release job, but its first version is not on npm yet. The registry copies every file, the core's included, and the React viewer uses Base UI. The sections below describe the target, and [Order of work](#order-of-work) lists what is left.
+**Today:** the core is on npm, and the React items depend on it. The React viewer still uses Base UI. The sections below describe the target, and [Order of work](#order-of-work) lists what is left.
 
 ## Decision
 
@@ -43,7 +43,7 @@ The working name was `@ombra/core`, but npm already has an `@ombra` scope that i
 The core and the registry have separate versions.
 
 - **The core** has its own semver version in `registry/core/package.json`. A core fix does not restamp the copied files.
-- **The registry** release stays the root `package.json` version, written as the last line of each copied file.
+- **The registry** release stays the root `package.json` version, written as the last line of each copied file. The copied core files name the core's version there instead.
 
 A core change is breaking when a layer already copied into a project would stop compiling or behave wrongly with it. That covers more than exported names and types:
 
@@ -63,14 +63,14 @@ The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the cor
 
 Registry releases keep the process in the [README](README.md#releases).
 
-**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI must run the install check against the published version in the range, and also against a tarball of the same commit when the core changed. For the same reason, the copied core files (`ombra-core` and `ombra-morph`) are the TypeScript source of the newest published core in the range, taken from its release tag rather than from `main`, so they always match the layer next to them.
+**The core goes first.** Every merge to `main` deploys the registry, so an item must never need a core version that npm doesn't have yet. A change that needs both lands as two pull requests: the core change and its release, then the layer change with the raised range. CI runs the install check against the published version in the range, and also against a tarball of the same commit (`pnpm test:install items --core checkout`). For the same reason, the copied core files (`ombra-core` and `ombra-morph`) are the TypeScript source of the newest published core in the range, taken from its release tag rather than from `main`, so they always match the layer next to them. `tools/registry/build.ts` does that on every build, so a new core release reaches the copies with the next deploy. Their last line names the core's version, not a registry release.
 
 ## How registry items declare the core
 
 An item that imports the core lists it in `dependencies` with a caret range, and no longer names `ombra-core` in `registryDependencies`:
 
 ```json
-"dependencies": ["@base-ui/react", "cn", "@useombra/core@^0.2.0"]
+"dependencies": ["@base-ui/react", "@useombra/core@^0.1.0", "cn"]
 ```
 
 - `shadcn add` keeps the range in the project's `package.json`. Adding an item with a higher range raises it. (Checked with shadcn 4.23.0 and npm.)
@@ -115,10 +115,10 @@ The split changes none of this. The ceiling stays on core + React up front, beca
 ## Order of work
 
 1. **MAR-298, done:** the workspace package is renamed, and has its build and release job.
-2. **First release, by hand once:**
+2. **First release, by hand once, done** (`0.1.0`, 23 December 2026)**:**
    1. Create the npm organisation `useombra`. Run `pnpm core:check release`, then `npm publish ./release/useombra-core-0.0.0.tgz --access public`, which reserves the name with a placeholder.
    2. In the GitHub repository's settings, under Actions > General, turn on "Allow GitHub Actions to create and approve pull requests". Until it is on, the `version` job of the Release workflow fails on `main`; re-run that job to open the version pull request.
    3. On the day of the release, add a trusted publisher to the package on npmjs.com: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, environment `npm`, with `npm publish` allowed. First, in the GitHub repository's settings, create the environment `npm` and limit it to the `main` branch, so a copy of the workflow on another branch can't publish. npm drops a new configuration that has not published within two days.
    4. Mark the version pull request ready for review and merge it.
-3. **MAR-298, next:** once `0.1.0` is on npm, switch the React items to the npm dependency, build the copied core files from the release tag, run the install check against the published version, and document both install modes.
+3. **MAR-298, done:** the React items depend on the published core, the copied core files come from its release tag, and the install check covers both install modes.
 4. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
