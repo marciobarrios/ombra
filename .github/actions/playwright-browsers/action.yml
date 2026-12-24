@@ -1,0 +1,33 @@
+name: Playwright browsers
+description: >-
+  Installs Playwright browsers and the system packages they need, from a cache when it can. Ubuntu's
+  mirror sometimes serves the 140 MB WebKit needs at 200 kB/s, which held jobs for up to 57 minutes.
+
+inputs:
+  browsers:
+    description: Playwright browser names, separated by spaces.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The packages missing from a runner depend on its image, so the image's version is in the key.
+    - id: key
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        version=$(node -p 'require("@playwright/test/package.json").version')
+        echo "key=playwright-$version-$ImageOS-$ImageVersion-${BROWSERS// /-}" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/playwright-packages
+        key: ${{ steps.key.outputs.key }}
+    - shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        CACHED: ${{ steps.cache.outputs.cache-hit }}
+      run: .github/actions/playwright-browsers/install.sh
