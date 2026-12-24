@@ -15,10 +15,12 @@ import {
 } from "../registry/core/src/morph.ts";
 import { buildRegistry } from "../tools/registry/build.ts";
 import { COPIED_CORE_ITEMS, coreDependency, newestInRange } from "../tools/registry/core-source.ts";
+import { buildSvelteRegistry, svelteRegistry } from "../tools/registry/svelte.ts";
 import {
   lastLine,
   ombraVersion,
   stampedFiles,
+  svelteVersionLine,
   versionLine,
 } from "../tools/registry/version-line.ts";
 
@@ -560,3 +562,109 @@ function quoted(names: readonly string[] | undefined): string[] {
 function listed(names: readonly string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
+
+// MAR-746: shadcn-svelte installs these from `/r/svelte/<item>.json`. `pnpm test:install` checks
+// that they compile in a project; these checks need no network.
+test.describe("svelte registry items", () => {
+  const { items } = svelteRegistry();
+
+  /** An item and every Ombra item it depends on. */
+  const withDependencies = (item: (typeof items)[number]) => [
+    item,
+    ...items.filter((other) => item.registryDependencies.includes(`local:${other.name}`)),
+  ];
+
+  test("every source file ships in one item, into one folder", () => {
+    const paths = items.flatMap((item) => item.files.map((file) => file.path));
+
+    const sources = readdirSync(join(root, "registry/svelte/src")).map(
+      (name) => `registry/svelte/src/${name}`,
+    );
+
+    expect([...paths].sort()).toEqual([...sources, "registry/ombra/gallery-layout.ts"].sort());
+
+    for (const file of items.flatMap((item) => item.files)) {
+      expect(file.target).toBe(`ombra/${basename(file.path)}`);
+    }
+  });
+
+  test("every import is in the same item or one it depends on", () => {
+    // SAFETY: the layer's package.json is ours, and dependencies map names to versions.
+    const manifest = JSON.parse(
+      readFileSync(join(root, "registry/svelte/package.json"), "utf8"),
+    ) as { dependencies: Record<string, string> };
+
+    // UI SDK is in beta, so an item pins the exact version this repo tests.
+    const uiSdk = ["@ui-sdk/core", "@ui-sdk/svelte"].map(
+      (name) => `${name}@${manifest.dependencies[name]}`,
+    );
+
+    const allowed = [...uiSdk, coreDependency(), "cn"];
+
+    for (const item of items) {
+      const shipped = withDependencies(item).flatMap((entry) =>
+        entry.files.map((file) => file.path),
+      );
+
+      const packages = new Set<string>();
+
+      for (const file of item.files) {
+        for (const specifier of importedSpecifiers(readFileSync(join(root, file.path), "utf8"))) {
+          if (!specifier.startsWith(".")) {
+            packages.add(specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/"));
+            continue;
+          }
+
+          const resolved = join(dirname(file.path), specifier);
+
+          expect(
+            shipped.includes(resolved) || shipped.includes(`${resolved}.ts`),
+            `${item.name}: ${file.path} imports ${specifier}`,
+          ).toBe(true);
+        }
+      }
+
+      // The project brings Svelte itself.
+      packages.delete("svelte");
+
+      const declared = item.dependencies.map((entry) => entry.replace(/(?<=.)@.*$/, ""));
+
+      expect(allowed, item.name).toEqual(expect.arrayContaining(item.dependencies));
+      expect(declared, item.name).toEqual(expect.arrayContaining([...packages]));
+    }
+  });
+
+  test("the built items carry the React item's CSS and a version line", () => {
+    const out = mkdtempSync(join(tmpdir(), "ombra-svelte-items-"));
+
+    try {
+      buildSvelteRegistry(out);
+
+      for (const item of items) {
+        // SAFETY: shadcn-svelte's CLI just wrote this item, in its own schema.
+        const built = JSON.parse(readFileSync(join(out, `${item.name}.json`), "utf8")) as {
+          css?: object;
+          registryDependencies?: string[];
+          files: { target: string; content: string }[];
+        };
+
+        expect(built.css, item.name).toEqual(item.name === "ombra" ? core?.css : undefined);
+        expect(built.registryDependencies ?? [], item.name).toEqual(
+          item.registryDependencies.map((entry) => `./${entry.slice("local:".length)}.json`),
+        );
+        expect(built.files.map((file) => file.target)).toEqual(
+          item.files.map((file) => file.target),
+        );
+
+        for (const [index, file] of built.files.entries()) {
+          expect(lastLine(file.content), file.target).toBe(
+            svelteVersionLine(item.name, ombraVersion(), item.files[index]!.path),
+          );
+          expect(file.content, file.target).not.toContain("../");
+        }
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+});

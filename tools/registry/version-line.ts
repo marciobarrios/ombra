@@ -36,6 +36,13 @@ export function coreVersionLine(item: string, version: string): string {
   return `// From @useombra/core ${version}, item @ombra/${item}. Upgrade guide: https://www.useombra.dev/docs/upgrading`;
 }
 
+/** The line of a file in the built Svelte registry, as a comment in that file's language. */
+export function svelteVersionLine(item: string, version: string, file: string): string {
+  const text = `From Ombra ${version}, item svelte/${item}. Upgrade guide: https://www.useombra.dev/docs/svelte#upgrading`;
+
+  return file.endsWith(".svelte") ? `<!-- ${text} -->` : `// ${text}`;
+}
+
 /** Whether a line is a version line, of any release. */
 export function isVersionLine(line: string): boolean {
   return line.startsWith(PREFIX);
