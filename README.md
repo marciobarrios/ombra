@@ -1,6 +1,6 @@
 # Ombra
 
-Ombra (Catalan for “shadow”) is an open-source React lightbox. It is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
+Ombra (Catalan for “shadow”) is an open-source lightbox for React and Svelte. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
 
 The core is React, [Base UI](https://base-ui.com) Dialog, and Tailwind. There is no animation library in the core. The public API is composition-first: assemble triggers, slides, media, and controls in JSX, with editable defaults copied into your app. Two editable recipes, a grid gallery and a single-cover album, are built from the same parts. See the [composition guide](COMPOSITION.md) for the parts, the recipes, and the morph-engine spike at `/spike`.
 
@@ -51,7 +51,15 @@ That copies the gallery recipe and every part it is composed from (the `ombra` i
 import { OmbraGallery } from "@/components/ombra/ombra-gallery";
 ```
 
-To name items as `@ombra/<item>` (`npx shadcn add @ombra/ombra-gallery`, `npx shadcn search @ombra`), add `"registries": { "@ombra": "https://www.useombra.dev/r/{name}.json" }` to the project's `components.json`. `shadcn build` publishes the index, `/r/registry.json`, next to the items, which `shadcn search`, `shadcn list` and the shadcn MCP server read.
+Svelte 5 projects set up for [shadcn-svelte](https://www.shadcn-svelte.com) install the same items with its CLI, from `/r/svelte/`:
+
+```bash
+npx shadcn-svelte@latest add https://www.useombra.dev/r/svelte/ombra-gallery.json
+```
+
+The guide at `/docs/svelte` covers Vite and SvelteKit setup, usage and upgrades.
+
+To name the React items as `@ombra/<item>` (`npx shadcn add @ombra/ombra-gallery`, `npx shadcn search @ombra`), add `"registries": { "@ombra": "https://www.useombra.dev/r/{name}.json" }` to the project's `components.json`. `shadcn build` publishes the index, `/r/registry.json`, next to the items, which `shadcn search`, `shadcn list` and the shadcn MCP server read.
 
 The repository is public, so the docs site's URL is the only install path; it needs no token. To install from a branch or a fork instead, build the registry (`pnpm registry:build`) and serve `apps/docs/public/r` over HTTP. Items name the Ombra items they depend on by their `https://www.useombra.dev/r/<name>.json` URL, so replace that prefix in the built files with your server's `/r/` URL first, or `shadcn add` mixes your build with the published items (and fails on an item the site does not have yet). `pnpm test:install` does exactly this against a local server.
 
@@ -73,12 +81,16 @@ Each file belongs to exactly one item. An item that imports another item's files
 
 Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them.
 
+### Svelte items
+
+`registry/svelte/registry.json` lists the Svelte layer's items: `ombra`, `ombra-gallery`, `ombra-album`, `ombra-bento` and `ombra-mosaic`. `pnpm registry:build` also builds these, with shadcn-svelte's CLI, into `apps/docs/public/r/svelte`. It adds the React `ombra` item's global CSS and each file's version line on the way, so the Svelte sources carry neither. `pnpm test:install svelte-vite sveltekit` installs them into fresh projects.
+
 ### Releases
 
 Copied source has no package version, so every library file (not the examples) ends with one line naming the Ombra release and its item. It is the last line because `shadcn add` drops any comment above a file's first statement. The root `package.json` `version` is the release. To cut one:
 
 1. Bump `version` in the root `package.json`.
-2. Run `pnpm registry:stamp`, which rewrites every file's version line from it.
+2. Run `pnpm registry:stamp`, which rewrites every React file's version line from it. The Svelte files get theirs when the registry is built.
 3. Add the release to the top of `releases` in `apps/docs/lib/upgrading.ts`: the date, the breaking changes in the public parts, and the changed files per item. The docs site renders it at `/docs/changelog`.
 
 The `unit` project fails while a version line or the changelog's newest release names another version.
@@ -100,6 +112,8 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 - `apps/docs` — Next.js App Router docs shell and the `/spike` page
 - `apps/sveltekit` — private SvelteKit app that tests the Svelte layer on a server
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
+- `registry/svelte` — the Svelte 5 layer and its shadcn-svelte registry
+- `registry/vue` — the Vue 3 layer, not published yet
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
 - `tools/oxlint/anti-slop` — vendored [anti-slop](https://github.com/dmmulroy/anti-slop) plugin (see `UPSTREAM`)

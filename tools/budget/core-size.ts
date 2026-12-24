@@ -1,8 +1,10 @@
 import { build } from "esbuild";
+import type { Plugin } from "esbuild";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { compile } from "svelte/compiler";
 
 import { CORE_GZIP_LIMIT_BYTES } from "./limits.ts";
 
@@ -11,6 +13,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const registryDir = path.join(root, "registry/ombra");
 
 const coreDir = path.join(root, "registry/core/src");
+
+const svelteDir = path.join(root, "registry/svelte/src");
 
 /**
  * The two recipes are the public entry of the `ombra` item. Bundling them pulls in the
@@ -21,6 +25,23 @@ const ENTRY = `import { OmbraGallery } from "./ombra-gallery.tsx";
 import { OmbraAlbum } from "./ombra-album.tsx";
 export { OmbraGallery, OmbraAlbum };
 `;
+
+/** The same two recipes in the Svelte layer. */
+const SVELTE_ENTRY = `import OmbraGallery from "./ombra-gallery.svelte";
+import OmbraAlbum from "./ombra-album.svelte";
+export { OmbraGallery, OmbraAlbum };
+`;
+
+/** Compiles `.svelte` files as a production build does. Svelte strips their TypeScript itself. */
+const sveltePlugin: Plugin = {
+  name: "svelte",
+  setup({ onLoad }) {
+    onLoad({ filter: /\.svelte$/ }, ({ path: file }) => ({
+      contents: compile(readFileSync(file, "utf8"), { filename: file, generate: "client" }).js.code,
+      loader: "js",
+    }));
+  },
+};
 
 export type CoreMeasurement = {
   /** Gzip of the chunks a page loads with the gallery, before any gesture. The budget's number. */
@@ -35,6 +56,8 @@ export type CoreMeasurement = {
   coreGzipBytes: number;
   /** Gzip of the React layer alone: the same recipes with `@useombra/core` left external. */
   reactGzipBytes: number;
+  /** Gzip of the Svelte layer alone: its gallery and album, with `@useombra/core` left external. */
+  svelteGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
   eagerLazyFiles: readonly string[];
   limitBytes: number;
@@ -76,9 +99,9 @@ function specifiersIn(source: string): string[] {
 function bannedInRegistry(): string[] {
   const banned: string[] = [];
 
-  for (const directory of [registryDir, coreDir]) {
+  for (const directory of [registryDir, coreDir, svelteDir]) {
     for (const file of readdirSync(directory)) {
-      if (!file.endsWith(".ts") && !file.endsWith(".tsx")) continue;
+      if (!/\.(tsx?|svelte)$/.test(file)) continue;
 
       for (const specifier of specifiersIn(readFileSync(path.join(directory, file), "utf8"))) {
         if (isBannedSpecifier(specifier)) banned.push(specifier);
@@ -86,10 +109,10 @@ function bannedInRegistry(): string[] {
     }
   }
 
-  for (const specifier of dependencySpecifiers(
-    readFileSync(path.join(root, "registry.json"), "utf8"),
-  )) {
-    if (isBannedSpecifier(specifier)) banned.push(specifier);
+  for (const file of ["registry.json", "registry/svelte/registry.json"]) {
+    for (const specifier of dependencySpecifiers(readFileSync(path.join(root, file), "utf8"))) {
+      if (isBannedSpecifier(specifier)) banned.push(specifier);
+    }
   }
 
   return [...new Set(banned)];
@@ -113,11 +136,11 @@ function dependencySpecifiers(source: string): string[] {
 }
 
 /** Bundles an entry the way the budget counts it. The core is bundled in, or left external. */
-function bundle(contents: string, core: "bundled" | "external") {
+function bundle(contents: string, core: "bundled" | "external", resolveDir = registryDir) {
   return build({
     stdin: {
       contents,
-      resolveDir: registryDir,
+      resolveDir,
       sourcefile: "core-entry.ts",
       loader: "ts",
     },
@@ -132,6 +155,7 @@ function bundle(contents: string, core: "bundled" | "external") {
     alias: core === "bundled" ? { "@useombra/core": coreDir } : {},
     write: false,
     jsx: "automatic",
+    plugins: [sveltePlugin],
     legalComments: "none",
     metafile: true,
     absWorkingDir: root,
@@ -195,6 +219,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
   );
 
   const react = await bundle(ENTRY, "external");
+  const svelte = await bundle(SVELTE_ENTRY, "external", svelteDir);
 
   const eagerLazyFiles = inputsOf(upFront)
     .map((file) => path.basename(file))
@@ -230,6 +255,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
     totalGzipBytes: gzipSync(allCode, { level: 9 }).length,
     coreGzipBytes: gzipOf(core.outputFiles ?? []),
     reactGzipBytes: gzipOf(react.outputFiles ?? []),
+    svelteGzipBytes: gzipOf(svelte.outputFiles ?? []),
     eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
     banned: [...new Set(banned)],
@@ -268,6 +294,7 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  total     ${formatBytes(measurement.totalGzipBytes)} bytes gzip with ${LAZY_FILES.join(" and ")}, loaded on first use`,
     `  core      ${formatBytes(measurement.coreGzipBytes)} bytes gzip, @useombra/core alone`,
     `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
+    `  svelte    ${formatBytes(measurement.svelteGzipBytes)} bytes gzip, the Svelte layer alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,
     `  status    ${status}`,

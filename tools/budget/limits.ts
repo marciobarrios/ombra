@@ -62,6 +62,9 @@ export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_126;
  */
 export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_667;
 
+/** Current gzip size of the Svelte layer alone, as Svelte compiles it (MAR-746). */
+export const SVELTE_LAYER_GZIP_MEASURED_BYTES = 15_150;
+
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
  * start at 50 ms, and a CI runner is not a phone. The iPhone bar stays 33 ms. The page's

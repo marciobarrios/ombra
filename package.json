@@ -30,6 +30,8 @@
     "oxlint": "1.91.0",
     "portless": "0.18.1",
     "shadcn": "4.23.0",
+    "shadcn-svelte": "1.8.2",
+    "svelte": "5.63.0",
     "typescript": "7.0.2"
   },
   "engines": {

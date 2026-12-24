@@ -1,0 +1,237 @@
+{
+  "$schema": "https://shadcn-svelte.com/schema/registry.json",
+  "name": "ombra-svelte",
+  "homepage": "https://github.com/marciobarrios/ombra",
+  "items": [
+    {
+      "name": "ombra",
+      "type": "registry:component",
+      "title": "Ombra",
+      "description": "Composable lightbox parts for Svelte 5: root, trigger, dialog shell, slides, media, video, zoom, controls and captions. Compose them in markup, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/svelte@0.1.0-beta.26",
+        "@useombra/core@^0.1.0",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/svelte/src/ombra-action.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-action.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-backdrop.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-backdrop.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-caption.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-caption.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-chrome.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-chrome.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-close.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-close.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-content.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-content.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-context.ts",
+          "type": "registry:component",
+          "target": "ombra/ombra-context.ts"
+        },
+        {
+          "path": "registry/svelte/src/ombra-counter.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-counter.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-media.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-media.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-next.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-next.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-portal.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-portal.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-previous.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-previous.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-root.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-root.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-slide.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-slide.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-slides.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-slides.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-thumbnail.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-thumbnail.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-thumbnails.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-thumbnails.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-title.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-title.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-trigger.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-trigger.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-video.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-video.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-zoom-in.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-zoom-in.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-zoom-out.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-zoom-out.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-zoom-reset.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-zoom-reset.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-zoom.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-zoom.svelte"
+        },
+        {
+          "path": "registry/svelte/src/portal.ts",
+          "type": "registry:component",
+          "target": "ombra/portal.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-gallery",
+      "type": "registry:block",
+      "title": "Ombra gallery",
+      "description": "The gallery recipe for Svelte 5: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": ["local:ombra"],
+      "files": [
+        {
+          "path": "registry/svelte/src/ombra-gallery.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-gallery.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-gallery-grid.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-gallery-grid.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-gallery-tile.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-gallery-tile.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-gallery-viewer.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-gallery-viewer.svelte"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:component",
+          "target": "ombra/gallery-layout.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-album",
+      "type": "registry:block",
+      "title": "Ombra album",
+      "description": "The album recipe for Svelte 5: one cover that opens the whole album, with the title and every control in the header. Editable, composed from the ombra parts.",
+      "dependencies": ["cn"],
+      "registryDependencies": ["local:ombra"],
+      "files": [
+        {
+          "path": "registry/svelte/src/ombra-album.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-album.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-album-picture.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-album-picture.svelte"
+        },
+        {
+          "path": "registry/svelte/src/ombra-album-viewer.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-album-viewer.svelte"
+        }
+      ]
+    },
+    {
+      "name": "ombra-bento",
+      "type": "registry:block",
+      "title": "Ombra bento",
+      "description": "A bento layout for the Svelte gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": ["local:ombra", "local:ombra-gallery"],
+      "files": [
+        {
+          "path": "registry/svelte/src/ombra-bento.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-bento.svelte"
+        }
+      ]
+    },
+    {
+      "name": "ombra-mosaic",
+      "type": "registry:block",
+      "title": "Ombra mosaic",
+      "description": "A justified mosaic layout for the Svelte gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": ["local:ombra", "local:ombra-gallery"],
+      "files": [
+        {
+          "path": "registry/svelte/src/ombra-mosaic.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-mosaic.svelte"
+        }
+      ]
+    }
+  ]
+}

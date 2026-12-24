@@ -55,7 +55,7 @@ export type Fixture = {
 };
 
 /** Options every fixture adds to its template's tsconfig. */
-const strict = {
+export const strict = {
   noUncheckedIndexedAccess: true,
   exactOptionalPropertyTypes: true,
   verbatimModuleSyntax: true,
@@ -64,9 +64,9 @@ const strict = {
 const react = { react: "19.3.1", "react-dom": "19.3.1" } as const;
 const reactTypes = { "@types/react": "19.3.3", "@types/react-dom": "19.3.0" } as const;
 
-const npmInstall = ["npm", "install", "--no-audit", "--no-fund"] as const;
+export const npmInstall = ["npm", "install", "--no-audit", "--no-fund"] as const;
 
-function writer(dir: string) {
+export function writer(dir: string) {
   const text = (file: string, value: string) => {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     writeFileSync(path.join(dir, file), value);
@@ -92,7 +92,7 @@ const defaultAliases: Aliases = {
  * The theme `shadcn init` writes into the CSS file with the neutral base color, trimmed to the
  * tokens: without it, utilities such as `text-muted-foreground` in the examples generate nothing.
  */
-const shadcnTheme = `@import "tailwindcss";
+export const shadcnTheme = `@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
