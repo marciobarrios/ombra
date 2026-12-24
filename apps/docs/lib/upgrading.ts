@@ -81,7 +81,7 @@ export const upgrading: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "This page is for the React files. For the Svelte ones, see [Upgrading](/docs/svelte#upgrading) in the Svelte guide.",
+          text: "This page is for the React files. For the others, see Upgrading in the [Svelte](/docs/svelte#upgrading) or the [Vue](/docs/vue#upgrading) guide.",
         },
         {
           kind: "text",

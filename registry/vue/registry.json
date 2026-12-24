@@ -1,0 +1,220 @@
+{
+  "$schema": "https://shadcn-vue.com/schema/registry.json",
+  "name": "ombra-vue",
+  "homepage": "https://github.com/marciobarrios/ombra",
+  "items": [
+    {
+      "name": "ombra",
+      "type": "registry:component",
+      "title": "Ombra",
+      "description": "Composable lightbox parts for Vue 3: root, trigger, dialog shell, slides, media, video, zoom, controls and captions. Compose them in markup, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/vue@0.1.0-beta.26",
+        "@useombra/core@^0.1.0",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/vue/src/effects.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-action.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-backdrop.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-caption.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-chrome.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-close.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-content.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-context.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-counter.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-icon.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-media.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-next.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-portal.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-previous.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-root.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-slide.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-slides.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-thumbnail.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-thumbnails.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-title.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-trigger.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-video.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-zoom-in.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-zoom-out.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-zoom-reset.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-zoom.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/style-var.ts",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "ombra-gallery",
+      "type": "registry:block",
+      "title": "Ombra gallery",
+      "description": "The gallery recipe for Vue 3: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": ["https://www.useombra.dev/r/vue/ombra.json"],
+      "files": [
+        {
+          "path": "registry/vue/src/ombra-gallery-grid.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-gallery-media.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-gallery-tile.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-gallery-viewer.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-gallery.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "ombra-album",
+      "type": "registry:block",
+      "title": "Ombra album",
+      "description": "The album recipe for Vue 3: one cover that opens the whole album, with the title and every control in the header. Editable, composed from the ombra parts.",
+      "dependencies": ["cn"],
+      "registryDependencies": ["https://www.useombra.dev/r/vue/ombra.json"],
+      "files": [
+        {
+          "path": "registry/vue/src/ombra-album-picture.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-album-viewer.vue",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/vue/src/ombra-album.vue",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "ombra-bento",
+      "type": "registry:block",
+      "title": "Ombra bento",
+      "description": "A bento layout for the Vue gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/vue/ombra.json",
+        "https://www.useombra.dev/r/vue/ombra-gallery.json"
+      ],
+      "files": [
+        {
+          "path": "registry/vue/src/ombra-bento.vue",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "ombra-mosaic",
+      "type": "registry:block",
+      "title": "Ombra mosaic",
+      "description": "A justified mosaic layout for the Vue gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
+      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/vue/ombra.json",
+        "https://www.useombra.dev/r/vue/ombra-gallery.json"
+      ],
+      "files": [
+        {
+          "path": "registry/vue/src/ombra-mosaic.vue",
+          "type": "registry:component"
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 import type { Guide, GuideSection } from "./guides";
-import { svelteItems } from "./install";
+import { layerItems } from "./install";
 
 /** The Svelte layer (MAR-746): installing it in Vite and SvelteKit projects, and using it. */
 
-const itemSections: readonly GuideSection[] = svelteItems().map((item) => ({
+const itemSections: readonly GuideSection[] = layerItems("svelte").map((item) => ({
   id: item.name,
   title: item.name,
   blocks: [

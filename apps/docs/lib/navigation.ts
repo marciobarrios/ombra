@@ -17,6 +17,7 @@ import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
+import { vue } from "./vue";
 
 /**
  * The docs pages in reading order, grouped as the sidebar, the docs index, `docs.md` and
@@ -47,7 +48,9 @@ const groups: readonly NavGroup[] = [
   {
     id: "getting-started",
     title: "Getting started",
-    entries: [introduction, installation, quickStart, svelte, upgrading, changelog].map(guideEntry),
+    entries: [introduction, installation, quickStart, svelte, vue, upgrading, changelog].map(
+      guideEntry,
+    ),
   },
   {
     id: "composition",

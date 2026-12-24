@@ -239,6 +239,7 @@ const guidePaths = [
   "/docs/installation",
   "/docs/quick-start",
   "/docs/svelte",
+  "/docs/vue",
   "/docs/upgrading",
   "/docs/changelog",
   "/docs/anatomy",

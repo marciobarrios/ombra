@@ -35,7 +35,7 @@
  * checkout's files, so only `--core checkout` compares them.
  *
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
- * `svelte.ts`.
+ * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
@@ -61,12 +61,12 @@ import { parseArgs } from "node:util";
 import { buildRegistry } from "../registry/build.ts";
 import { COPIED_CORE_ITEMS, CORE_PACKAGE, coreDependency } from "../registry/core-source.ts";
 import type { CoreSource } from "../registry/core-source.ts";
-import { buildSvelteRegistry } from "../registry/svelte.ts";
+import { buildLayerRegistry } from "../registry/layers.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
+import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./layer-check.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
-import { checkSvelteFixture, isSvelteFixtureName, svelteFixtureNames } from "./svelte.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
@@ -481,10 +481,10 @@ const { values: options, positionals } = parseArgs({
   },
 });
 
-const fixtureNames = [...Object.keys(fixtures).filter(isFixtureName), ...svelteFixtureNames];
+const fixtureNames = [...Object.keys(fixtures).filter(isFixtureName), ...layerFixtureNames];
 
 for (const target of positionals) {
-  if (target !== "items" && !isFixtureName(target) && !isSvelteFixtureName(target)) {
+  if (target !== "items" && !isFixtureName(target) && !isLayerFixtureName(target)) {
     throw new Error(`Unknown target ${target}. Use items or one of: ${fixtureNames.join(", ")}`);
   }
 }
@@ -503,7 +503,9 @@ const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
 buildRegistry(path.join(out, "r"), coreSource);
 
-buildSvelteRegistry(path.join(out, "r/svelte"));
+buildLayerRegistry("svelte", path.join(out, "r/svelte"));
+
+buildLayerRegistry("vue", path.join(out, "r/vue"));
 
 const tarball = "useombra-core.tgz";
 
@@ -559,8 +561,8 @@ try {
       continue;
     }
 
-    if (isSvelteFixtureName(target)) {
-      await checkSvelteFixture(target, `${origin}/r/svelte`);
+    if (isLayerFixtureName(target)) {
+      await checkLayerFixture(target, `${origin}/r`);
       continue;
     }
 

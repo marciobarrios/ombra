@@ -35,6 +35,15 @@ function fakeElement() {
   };
 }
 
+/** The browser globals `setUp` stands in for. Node has none of them. */
+const FAKED = [
+  "document",
+  "window",
+  "getComputedStyle",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+];
+
 function setUp(commit: (action: GalleryAction) => void | Promise<void>) {
   const updates: (() => void | Promise<void>)[] = [];
   const never = new Promise<undefined>(() => {});
@@ -95,6 +104,13 @@ function setUp(commit: (action: GalleryAction) => void | Promise<void>) {
 }
 
 test.describe("morph driver", () => {
+  // The worker runs other specs next, and Vue reads `document` as it loads.
+  test.afterEach(() => {
+    for (const name of FAKED) {
+      Reflect.deleteProperty(globalThis, name);
+    }
+  });
+
   test("names the photo only once an asynchronous commit shows it", async () => {
     let shown = () => {};
     const { driver, updates, trigger, hero } = setUp(() => new Promise((done) => (shown = done)));

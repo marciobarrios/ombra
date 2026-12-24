@@ -1,5 +1,6 @@
 import registry from "../../../registry.json" with { type: "json" };
 import svelteRegistry from "../../../registry/svelte/registry.json" with { type: "json" };
+import vueRegistry from "../../../registry/vue/registry.json" with { type: "json" };
 
 import { DOCS_ORIGIN } from "./origin";
 
@@ -33,13 +34,17 @@ function itemUrl(name: string): string {
   return `${DOCS_ORIGIN}/r/${name}.json`;
 }
 
-/** The Svelte layer's items, which shadcn-svelte installs. */
-export function svelteItems(): readonly { name: string; description: string }[] {
-  return svelteRegistry.items;
+/** The framework layers with a registry and a CLI of their own: shadcn-svelte and shadcn-vue. */
+export type Layer = "svelte" | "vue";
+
+const layerRegistries = { svelte: svelteRegistry, vue: vueRegistry } as const;
+
+export function layerItems(layer: Layer): readonly { name: string; description: string }[] {
+  return layerRegistries[layer].items;
 }
 
-export function svelteInstallCommands(name: string): readonly InstallCommand[] {
-  const add = `shadcn-svelte@latest add ${itemUrl(`svelte/${name}`)}`;
+export function layerInstallCommands(layer: Layer, name: string): readonly InstallCommand[] {
+  const add = `shadcn-${layer}@latest add ${itemUrl(`${layer}/${name}`)}`;
 
   return [
     { manager: "pnpm", command: `pnpm dlx ${add}` },
@@ -51,6 +56,9 @@ export function svelteInstallCommands(name: string): readonly InstallCommand[] {
 
 /** The `registries` entry in `components.json` that lets shadcn resolve `@ombra/<item>` (MAR-89). */
 export const ombraRegistry = { "@ombra": `${DOCS_ORIGIN}/r/{name}.json` } as const;
+
+/** The same entry for shadcn-vue. shadcn-svelte has no registry names. */
+export const ombraVueRegistry = { "@ombra": `${DOCS_ORIGIN}/r/vue/{name}.json` } as const;
 
 /** The command the prompt and the Markdown use. */
 export function installCommand(name: string): string {

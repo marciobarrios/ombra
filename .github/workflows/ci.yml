@@ -66,7 +66,7 @@ jobs:
   # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
   # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
   # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
-  # items. It needs the network (npm and shadcn's registry).
+  # items, and `vue-vite` and `nuxt` with the Vue ones. It needs the network (npm and shadcn's registry).
   # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
   # tarball of this commit's core instead, to check it before a release.
   install:
@@ -88,6 +88,8 @@ jobs:
           - monorepo
           - svelte-vite
           - sveltekit
+          - vue-vite
+          - nuxt
           - items --core checkout
           - next --core checkout
     steps:
