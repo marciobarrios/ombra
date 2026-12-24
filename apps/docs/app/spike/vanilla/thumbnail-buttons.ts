@@ -1,7 +1,7 @@
 import { createThumbnailStrip } from "@useombra/core/thumbnail-strip";
 
 import type { SpikePhoto } from "../photos";
-import { setAttributes } from "./dom";
+import { setAttributes } from "../../../../../registry/web/src/attributes";
 import { createThumbnail, createThumbnailImage } from "./viewer-elements";
 
 type Thumbnail = { item: SpikePhoto; element: HTMLButtonElement; near: boolean };

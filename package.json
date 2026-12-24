@@ -10,7 +10,7 @@
     "lint": "oxlint .",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "pnpm --filter docs typecheck && tsc -p registry/core && pnpm --filter @ombra/svelte typecheck && pnpm --filter @ombra/vue typecheck && pnpm --filter @ombra/solid typecheck && pnpm --filter sveltekit typecheck && pnpm --filter nuxt-app typecheck && tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter docs typecheck && tsc -p registry/core && pnpm --filter @ombra/svelte typecheck && pnpm --filter @ombra/vue typecheck && pnpm --filter @ombra/solid typecheck && pnpm --filter @ombra/web typecheck && pnpm --filter sveltekit typecheck && pnpm --filter nuxt-app typecheck && tsc -p tsconfig.json --noEmit",
     "budget": "node --test tools/budget/core-size.test.ts && node tools/budget/core-size.ts",
     "test:e2e": "playwright test",
     "test:install": "node tools/install-check/install-check.ts",

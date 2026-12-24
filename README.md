@@ -124,6 +124,7 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 - `registry/svelte` — the Svelte 5 layer and its shadcn-svelte registry
 - `registry/vue` — the Vue 3 layer and its shadcn-vue registry
 - `registry/solid` — the start of the Solid 2 layer, not in a registry yet
+- `registry/web` — the start of the Web Components layer, not published yet
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
 - `tools/oxlint/anti-slop` — vendored [anti-slop](https://github.com/dmmulroy/anti-slop) plugin (see `UPSTREAM`)

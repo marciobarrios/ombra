@@ -15,6 +15,7 @@
     "@ombra/solid": "workspace:*",
     "@ombra/svelte": "workspace:*",
     "@ombra/vue": "workspace:*",
+    "@ombra/web": "workspace:*",
     "@solidjs/web": "2.0.6",
     "@tanstack/react-virtual": "^3.14.34",
     "@ui-sdk/core": "0.1.0-beta.26",

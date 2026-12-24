@@ -14,9 +14,9 @@ import type { MorphEngine } from "@useombra/core/types";
 import { navigateTo, stepFrom } from "@useombra/core/viewer";
 import type { GestureState, Viewer } from "@useombra/core/viewer";
 
-import type { GalleryDialog } from "./dialog";
-import { setAttributes } from "./dom";
-import { onChange } from "./on-change";
+import type { GalleryDialog } from "../../../../../registry/web/src/dialog";
+import { setAttributes } from "../../../../../registry/web/src/attributes";
+import { onChange } from "../../../../../registry/web/src/on-change";
 import type { GalleryRecipe } from "./recipe";
 import { createThumbnailButtons } from "./thumbnail-buttons";
 import { createTrackSlides } from "./track-slides";
@@ -185,7 +185,16 @@ export function openViewer(options: OpenViewerOptions, first: Snapshot) {
   });
 
   const unregisterTrack = root.registerSlides(track);
-  const shown = dialog.show({ ...elements, description: elements.caption });
+
+  dialog.setOpen(true);
+
+  const parts = [
+    dialog.attach("title", elements.title),
+    dialog.attach("description", elements.caption),
+    dialog.attach("close", elements.close, { id: "close" }),
+    dialog.attach("backdrop", backdrop),
+    dialog.content(content, () => elements.close),
+  ];
 
   const settling = setTimeout(() => {
     settled = true;
@@ -225,7 +234,10 @@ export function openViewer(options: OpenViewerOptions, first: Snapshot) {
     /** Gives the page back and takes the elements off it. */
     close() {
       clearTimeout(settling);
-      shown.close();
+      dialog.setOpen(false);
+
+      for (const stop of parts) stop();
+
       unregisterTrack();
       track.destroy();
       thumbnails?.destroy();

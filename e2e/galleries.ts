@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 /** A page with the spike's gallery on it, and one with the zoom bench. */
 export type Gallery = {
-  name: "React" | "vanilla" | "Svelte" | "Vue" | "Solid";
+  name: "React" | "vanilla" | "Svelte" | "Vue" | "Solid" | "Web Components";
   pathname: string;
   /** The gallery's page, with a query such as `engine=flip&slow=1`. */
   url: (query?: string) => string;
@@ -41,15 +41,27 @@ const galleries: readonly Gallery[] = [
   },
 ];
 
-// Ombra's Solid layer (MAR-788). It has no zoom, controls or captions of its own yet.
-const solid: Gallery = {
-  name: "Solid",
-  pathname: "/spike/solid",
-  url: (query = "") => `/spike/solid?${query}`,
-  zoomUrl: () => {
-    throw new Error("The Solid page has no zoom bench yet.");
-  },
+const noZoomBench = () => {
+  throw new Error("This page has no zoom bench yet.");
 };
+
+// Layers with no zoom, controls or captions of their own yet.
+const started: readonly Gallery[] = [
+  // Ombra's Solid layer (MAR-788).
+  {
+    name: "Solid",
+    pathname: "/spike/solid",
+    url: (query = "") => `/spike/solid?${query}`,
+    zoomUrl: noZoomBench,
+  },
+  // Ombra's custom elements (MAR-359).
+  {
+    name: "Web Components",
+    pathname: "/spike/web",
+    url: (query = "") => `/spike/web?${query}`,
+    zoomUrl: noZoomBench,
+  },
+];
 
 function describeEach(pages: readonly Gallery[], title: string, tests: (gallery: Gallery) => void) {
   for (const gallery of pages) {
@@ -82,7 +94,7 @@ export function describeGalleries(title: string, tests: (gallery: Gallery) => vo
   describeEach(galleries, title, tests);
 }
 
-/** The same with the Solid page too, for the open, close and navigation specs. */
-export function describeGalleriesAndSolid(title: string, tests: (gallery: Gallery) => void) {
-  describeEach([...galleries, solid], title, tests);
+/** The same with the pages of layers still being built, for the open, close and navigation specs. */
+export function describeStartedGalleries(title: string, tests: (gallery: Gallery) => void) {
+  describeEach([...galleries, ...started], title, tests);
 }
