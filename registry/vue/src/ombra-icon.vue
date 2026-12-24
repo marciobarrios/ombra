@@ -1,3 +1,7 @@
+<!--
+The gallery's and the album's stroked icons, from one path. Decorative: the button around it has the
+name.
+-->
 <script setup lang="ts">
 defineProps<{ path: string }>();
 </script>

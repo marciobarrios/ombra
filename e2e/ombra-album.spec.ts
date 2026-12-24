@@ -83,23 +83,28 @@ function recipeLayouts(page: Page) {
   });
 }
 
-// MAR-744: the projects cover the phone and desktop widths.
-test("the Svelte recipes render the React recipes' layout, with no inline styles", async ({
-  page,
-}) => {
-  const recipes = ["masonry", "squares", "bento", "mosaic", "album"];
+// MAR-744, MAR-774: the projects cover the phone and desktop widths.
+for (const { name, url } of [
+  { name: "Svelte", url: "/spike/svelte?bench=recipes" },
+  { name: "Vue", url: "/spike/vue?bench=recipes" },
+]) {
+  test(`the ${name} recipes render the React recipes' layout, with no inline styles`, async ({
+    page,
+  }) => {
+    const recipes = ["masonry", "squares", "bento", "mosaic", "album"];
 
-  await page.goto("/spike/recipes");
-  await expect(cover(page).last()).toBeVisible();
+    await page.goto("/spike/recipes");
+    await expect(cover(page).last()).toBeVisible();
 
-  const react = await recipeLayouts(page);
+    const react = await recipeLayouts(page);
 
-  await page.goto("/spike/svelte?bench=recipes");
-  await expect(cover(page).last()).toBeVisible();
+    await page.goto(url);
+    await expect(cover(page).last()).toBeVisible();
 
-  const svelte = await recipeLayouts(page);
+    const port = await recipeLayouts(page);
 
-  expect(react.map(({ recipe }) => recipe)).toEqual(recipes);
-  expect(svelte).toEqual(react);
-  expect(JSON.stringify(svelte)).not.toMatch(/style=(?!null)/);
-});
+    expect(react.map(({ recipe }) => recipe)).toEqual(recipes);
+    expect(port).toEqual(react);
+    expect(JSON.stringify(port)).not.toMatch(/style=(?!null)/);
+  });
+}

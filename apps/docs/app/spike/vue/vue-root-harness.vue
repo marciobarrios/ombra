@@ -2,12 +2,11 @@
 The `/spike/root` bench's galleries on the Vue root, with the same parent state and test IDs.
 -->
 <script setup lang="ts">
+import OmbraGallery from "@ombra/vue/ombra-gallery.vue";
 import { computed, onMounted, onUnmounted, shallowRef } from "vue";
 
 import type { HarnessAction, Section } from "../root/harness-actions";
 import { harnessReducer, initialHarness, initialItems } from "../root/harness-state";
-import { spikeRecipe } from "../vanilla/recipe";
-import VueGallery from "./vue-gallery.vue";
 import VuePayloadBench from "./vue-payload-bench.vue";
 
 const harness = shallowRef(initialHarness);
@@ -55,8 +54,8 @@ onUnmounted(() => {
       >
         Controlled: open {{ controlled.open }}, active {{ controlled.activeId ?? "none" }}
       </output>
-      <VueGallery
-        :recipe="spikeRecipe(controlled.items)"
+      <OmbraGallery
+        :items="controlled.items"
         morph="fade"
         :open="controlled.open"
         :active-id="controlled.activeId"
@@ -73,8 +72,8 @@ onUnmounted(() => {
       >
         Uncontrolled: {{ free.items.length }} items
       </output>
-      <VueGallery
-        :recipe="spikeRecipe(free.items)"
+      <OmbraGallery
+        :items="free.items"
         morph="fade"
         :default-active-id="initialItems[2]?.id"
         @update:open="(open: boolean) => openAsked('free', open)"
@@ -86,8 +85,8 @@ onUnmounted(() => {
       <output data-testid="active-only-readout" :data-active="activeOnly.activeId ?? ''">
         Controlled item, answered later: {{ activeOnly.activeId ?? "none" }}
       </output>
-      <VueGallery
-        :recipe="spikeRecipe(initialItems)"
+      <OmbraGallery
+        :items="initialItems"
         morph="fade"
         :active-id="activeOnly.activeId"
         @update:active-id="answerLater"

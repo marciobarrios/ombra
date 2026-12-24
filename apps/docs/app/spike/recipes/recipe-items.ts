@@ -24,7 +24,7 @@ const flight: SpikePhoto = {
 /** A video, then a photo. */
 export const videoItems: readonly SpikePhoto[] = [flight, ...photos.slice(1, 2)];
 
-/** What each recipe shows, the same on the React and Svelte benches (MAR-744). */
+/** What each recipe shows, the same on the React, Svelte and Vue benches (MAR-744). */
 export const recipeItems = {
   masonry: [...photos.slice(0, 3), flight, ...photos.slice(3, 8)],
   squares: photos.slice(0, 8),
