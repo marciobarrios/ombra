@@ -36,12 +36,16 @@ type MorphProbe = {
   record: (thumbIndex: number) => void;
   frames: Frame[];
   landings: Landing[];
+  fades: Fade[];
   sawFlight: boolean;
   mountedFlight: boolean;
 };
 
 /** Where a flight finished, read before the gallery removes the clone. */
 type Landing = { flight: Rect; thumb: Rect | null };
+
+/** A fade of the viewer that ran to its end with the viewer still on the page. */
+type Fade = { from: number; to: number; duration: number };
 
 declare global {
   interface Window {
@@ -98,6 +102,25 @@ function installProbe() {
       );
     }
 
+    if (this.matches("[data-slot=ombra-viewer]")) {
+      animation.finished.then(
+        () => {
+          const effect = animation.effect;
+
+          if (!this.isConnected || !(effect instanceof KeyframeEffect)) return;
+
+          const keyframes = effect.getKeyframes();
+
+          probe.fades.push({
+            from: Number(keyframes[0]?.opacity),
+            to: Number(keyframes.at(-1)?.opacity),
+            duration: Number(effect.getComputedTiming().duration),
+          });
+        },
+        () => undefined,
+      );
+    }
+
     return animation;
   };
 
@@ -113,6 +136,7 @@ function installProbe() {
   const probe: MorphProbe = {
     frames: [],
     landings: [],
+    fades: [],
     sawFlight: false,
     mountedFlight: false,
     freezeFrames() {
@@ -740,13 +764,14 @@ describeGalleriesAndVue("thumbnail morph", (gallery) => {
 
       const probe = await page.evaluate(() => ({
         sawFlight: window.morphProbe?.sawFlight,
+        fade: window.morphProbe?.fades.at(-1),
         popup: (window.morphProbe?.frames ?? []).flatMap((frame) =>
           frame.popup === null ? [] : [frame.popup],
         ),
       }));
 
       expect(probe.sawFlight).toBe(false);
-      expectFadesOut(probe.popup);
+      expectFadesOut(probe.fade, probe.popup);
       await expect(triggers(page).nth(target)).toBeFocused();
     });
   }
@@ -821,13 +846,14 @@ describeGalleriesAndVue("thumbnail morph", (gallery) => {
 
     const probe = await page.evaluate(() => ({
       sawFlight: window.morphProbe?.sawFlight,
+      fade: window.morphProbe?.fades.at(-1),
       popup: (window.morphProbe?.frames ?? []).flatMap((frame) =>
         frame.popup === null ? [] : [frame.popup],
       ),
     }));
 
     expect(probe.sawFlight).toBe(false);
-    expectFadesOut(probe.popup);
+    expectFadesOut(probe.fade, probe.popup);
     // The fourth thumbnail is gone, so the third (now at index 2) takes focus.
     await expect(triggers(page).nth(2)).toBeFocused();
   });
@@ -938,9 +964,14 @@ test.describe("thumbnail morph in other layouts", () => {
   });
 });
 
-/** The viewer fades from where it was, never jumping out in one step. */
-function expectFadesOut(opacities: number[]) {
-  expect(opacities.length).toBeGreaterThan(2);
+/**
+ * The viewer fades from where it was, never jumping out in one step. The fade itself is
+ * checked, not how many frames of it were sampled: a loaded runner draws only one or two.
+ */
+function expectFadesOut(fade: Fade | undefined, opacities: number[]) {
+  expect(fade?.from).toBeGreaterThan(0.8);
+  expect(fade?.to).toBe(0);
+  expect(fade?.duration).toBeGreaterThanOrEqual(200);
   expect(opacities[0]).toBeGreaterThan(0.8);
 
   for (let index = 1; index < opacities.length; index += 1) {
