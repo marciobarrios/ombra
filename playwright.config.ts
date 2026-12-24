@@ -17,6 +17,10 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // The suite is expected to pass on the first attempt. A retry would hide a flake.
   retries: 0,
+  // One per core on GitHub's 4-core runners, where Playwright's default of half left the tests, which
+  // mostly wait for animations, with idle cores. The same number keeps a run on a developer's machine
+  // from taking half its cores while other worktrees work. `--workers` overrides it.
+  workers: 4,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${port}`,
