@@ -6,9 +6,20 @@ const svelteLoader = {
   options: { compilerOptions: { generate: "client" } },
 };
 
+// The Vue bench's components (`/spike/vue`, MAR-772). See the loader for why it is not `vue-loader`.
+const vueLoader = { loader: "./vue-sfc-loader.cjs", options: {} };
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  compiler: {
+    // Vue's bundler build asks for these. The bench uses neither the Options API nor devtools.
+    define: {
+      __VUE_OPTIONS_API__: "false",
+      __VUE_PROD_DEVTOOLS__: "false",
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+    },
+  },
   partialPrefetching: true,
   async rewrites() {
     return [
@@ -27,6 +38,7 @@ const nextConfig: NextConfig = {
       // The first name must not end in `.svelte.js`, or the second rule compiles the output again.
       "*.svelte": { loaders: [svelteLoader], as: "*.compiled.js" },
       "*.svelte.js": { loaders: [svelteLoader], as: "*.js" },
+      "*.vue": { loaders: [vueLoader], as: "*.ts" },
     },
   },
 };

@@ -1,0 +1,24 @@
+{
+  "name": "@ombra/vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.vue": "./src/*.vue",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "vue-tsc -p ./tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/vue": "0.1.0-beta.26",
+    "@useombra/core": "workspace:*",
+    "cn": "^0.5.2",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vue-tsc": "3.4.4"
+  }
+}

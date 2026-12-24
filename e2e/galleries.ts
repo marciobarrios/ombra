@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 /** A page with the spike's gallery on it, and one with the zoom bench. */
 export type Gallery = {
-  name: "React" | "vanilla" | "Svelte";
+  name: "React" | "vanilla" | "Svelte" | "Vue";
   pathname: string;
   /** The gallery's page, with a query such as `engine=flip&slow=1`. */
   url: (query?: string) => string;
@@ -34,6 +34,16 @@ const svelte: Gallery = {
   url: (query = "") => `/spike/svelte?${query}`,
   zoomUrl: () => {
     throw new Error("The Svelte page has no zoom bench yet.");
+  },
+};
+
+// Ombra's Vue layer (MAR-772), with the same parts as the Svelte one so far (MAR-773).
+const vue: Gallery = {
+  name: "Vue",
+  pathname: "/spike/vue",
+  url: (query = "") => `/spike/vue?${query}`,
+  zoomUrl: () => {
+    throw new Error("The Vue page has no zoom bench yet.");
   },
 };
 
@@ -68,7 +78,7 @@ export function describeGalleries(title: string, tests: (gallery: Gallery) => vo
   describeEach(galleries, title, tests);
 }
 
-/** The same with the Svelte page too, for the open, close and navigation specs. */
-export function describeGalleriesAndSvelte(title: string, tests: (gallery: Gallery) => void) {
-  describeEach([...galleries, svelte], title, tests);
+/** The same with the Svelte and Vue pages too, for the open, close and navigation specs. */
+export function describeGalleriesAndLayers(title: string, tests: (gallery: Gallery) => void) {
+  describeEach([...galleries, svelte, vue], title, tests);
 }
