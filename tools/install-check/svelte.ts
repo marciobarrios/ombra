@@ -341,6 +341,13 @@ export async function checkSvelteFixture(
       }
     }
 
+    // Without these, photos still open and close, but pull to dismiss and the morphs break.
+    const css = [...installed].filter(([file]) => file.endsWith(".css")).join("\n");
+
+    for (const rule of ["--ombra-pull-live", "::view-transition-", "@keyframes ombra-edge-fade"]) {
+      if (!css.includes(rule)) throw new Error(`The global CSS has no ${rule}`);
+    }
+
     await add();
 
     const changed = changedFiles(installed, snapshot(dir));

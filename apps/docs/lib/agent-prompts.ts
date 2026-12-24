@@ -52,7 +52,7 @@ Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or
 
 1. Check the requirements: Svelte 5.57 or later, Tailwind CSS 4 and TypeScript 5 or 6. If one is missing or older, stop and tell me. Do not upgrade anything without asking.
 2. If the project has no components.json, set up shadcn-svelte first, as the guide says for SvelteKit or Vite. Init adds shadcn's theme to the global CSS file; say so in your report.
-3. Commit or stash nothing yourself, but check that the global CSS file has no uncommitted changes. Then add Ombra with the command for the project's package manager, with --yes --overwrite after it so it does not stop to ask:
+3. Commit or stash nothing yourself, but check that the global CSS file has no uncommitted changes. If the components directory already has an ombra folder, stop and ask me, because the next command overwrites its files. Then add Ombra with the command for the project's package manager, with --yes --overwrite after it so it does not stop to ask:
 
 ${svelteInstallLines}
 
