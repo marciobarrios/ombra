@@ -201,10 +201,15 @@ test.describe("registry items", () => {
 
   // MAR-298: a module outside `exports` is private, so the list is the package's public surface.
   test("the core package exports every module the layers import, from source here and built on npm", () => {
-    const imported = ["registry/ombra", "registry/svelte/src", "apps/docs/app/spike"]
+    const imported = [
+      "registry/ombra",
+      "registry/svelte/src",
+      "registry/vue/src",
+      "apps/docs/app/spike",
+    ]
       .flatMap((folder) =>
         readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
-          .filter((name) => /\.(tsx?|svelte)$/.test(name))
+          .filter((name) => /\.(tsx?|svelte|vue)$/.test(name))
           .map((name) => readFileSync(join(root, folder, name), "utf8")),
       )
       .flatMap((source) => [...source.matchAll(/"@useombra\/core\/([\w-]+)"/g)])
