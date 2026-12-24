@@ -51,6 +51,7 @@ Runtime dependencies:
 - `describeGalleries` runs those specs on `/spike/svelte` too, the Svelte variant's bench (MAR-742, MAR-743). `?bench=root` there is `/spike/root` on the Svelte root, so `e2e/ombra-root.spec.ts` runs on both; `?bench=zoom` and `?bench=video` hold the zoom and video galleries. `?bench=recipes` shows the Svelte recipes, and `/spike/recipes` the React ones: a spec in `e2e/ombra-album.spec.ts` compares every element and its box, so a change to one recipe's markup goes in every variant (MAR-744).
 - `apps/sveltekit` is a private SvelteKit app that renders the Svelte recipes on a server (MAR-745); the Next.js bench only mounts them in the browser. `/` holds every recipe and `/open` a gallery that starts open. `pnpm build` makes a development build of it, so Svelte's and UI SDK's warnings reach the console, and one test in `e2e/ombra-root.spec.ts` fails on any. Playwright serves it 2000 ports above the docs app.
 - `describeGalleries` runs them on `/spike/vue` as well, the Vue variant's bench (MAR-772, MAR-773), with the same `?bench=root`, `?bench=zoom`, `?bench=video` and `?bench=recipes` (MAR-774).
+- `apps/nuxt` (package `nuxt-app`) is the same for the Vue recipes, on Nuxt's server (MAR-775): the same two pages, a development build of Vue through `vite.mode`, and the same test. Playwright serves it 4000 ports above the docs app.
 
 ## Registry
 

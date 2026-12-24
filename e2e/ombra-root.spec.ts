@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import type { HarnessAction } from "../apps/docs/app/spike/root/harness-actions";
 import { photos } from "../apps/docs/app/spike/photos";
-import { svelteKitPort } from "./server-port";
+import { nuxtPort, svelteKitPort } from "./server-port";
 
 const items = photos.slice(0, 5);
 
@@ -19,6 +19,8 @@ const [first, second, third, fourth, fifth] = [0, 1, 2, 3, 4].map(photo);
 
 declare global {
   interface Window {
+    /** Nuxt's own handle on its app. */
+    useNuxtApp?: () => { isHydrating?: boolean };
     vtProbe?: { transitions: number; running: boolean; phases: string[] };
     slideMotion?: { lefts: number[]; sampling: boolean };
   }
@@ -385,40 +387,64 @@ for (const { name, url } of benches) {
   });
 }
 
-// `apps/sveltekit` is a development build, so Svelte's and UI SDK's warnings reach the console.
-test("SvelteKit renders the galleries on the server and hydrates them quietly", async ({
-  page,
-  request,
-  baseURL,
-}) => {
-  const origin = new URL(baseURL ?? "");
+const servers = [
+  {
+    name: "SvelteKit",
+    port: svelteKitPort,
+    // The portal moves to the body as the gallery hydrates.
+    hydrated: async (page: Page) => {
+      const portal = page.locator("body > [data-slot=ombra-portal]").first();
 
-  origin.port = String(svelteKitPort(Number(origin.port)));
+      await portal.waitFor({ state: "attached" });
+    },
+  },
+  {
+    name: "Nuxt",
+    port: nuxtPort,
+    hydrated: async (page: Page) => {
+      await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false);
+    },
+  },
+];
 
-  const logged: string[] = [];
+// `apps/sveltekit` and `apps/nuxt` are development builds, so the warnings of Svelte, Vue and
+// UI SDK reach the console.
+for (const { name, port, hydrated } of servers) {
+  test(`${name} renders the galleries on the server and hydrates them quietly`, async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? "");
 
-  page.on("console", (message) => logged.push(message.text()));
-  page.on("pageerror", (error) => logged.push(String(error)));
+    origin.port = String(port(Number(origin.port)));
 
-  const hydrated = page.locator("body > [data-slot=ombra-portal]").first();
+    const logged: string[] = [];
 
-  await test.step("the first press after hydration opens the viewer", async () => {
-    const html = await (await request.get(`${origin}`)).text();
+    page.on("console", (message) => {
+      // Vue says this on any page that uses `<Suspense>`, as Nuxt's own root does.
+      if (!message.text().startsWith("<Suspense> is an experimental")) logged.push(message.text());
+    });
+    page.on("pageerror", (error) => logged.push(String(error)));
 
-    expect(html).toContain(`src="${first.thumbSrc}"`);
+    await test.step("the first press after hydration opens the viewer", async () => {
+      const html = await (await request.get(`${origin}`)).text();
 
-    await page.goto(`${origin}`);
-    await hydrated.waitFor({ state: "attached" });
-    await openFrom(page, "masonry", first.alt);
+      expect(html).toContain(`src="${first.thumbSrc}"`);
+
+      await page.goto(`${origin}`);
+      await hydrated(page);
+      await openFrom(page, "masonry", first.alt);
+    });
+
+    await test.step("a gallery that starts open", async () => {
+      const response = await page.goto(`${origin}open`);
+
+      expect(await response?.text()).toContain(`src="${third.thumbSrc}"`);
+      await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+      await expect(viewer(page).getByRole("heading")).toHaveText(third.alt);
+    });
+
+    expect(logged).toEqual([]);
   });
-
-  await test.step("a gallery that starts open", async () => {
-    const response = await page.goto(`${origin}open`);
-
-    expect(await response?.text()).toContain(`src="${third.thumbSrc}"`);
-    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
-    await expect(viewer(page).getByRole("heading")).toHaveText(third.alt);
-  });
-
-  expect(logged).toEqual([]);
-});
+}

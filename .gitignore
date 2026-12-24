@@ -2,6 +2,8 @@ node_modules
 .pnpm-store
 .next
 .svelte-kit
+.nuxt
+.output
 out
 dist
 /release
