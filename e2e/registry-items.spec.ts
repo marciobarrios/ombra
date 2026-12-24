@@ -207,6 +207,7 @@ test.describe("registry items", () => {
       "registry/ombra",
       "registry/svelte/src",
       "registry/vue/src",
+      "registry/solid/src",
       "apps/docs/app/spike",
     ]
       .flatMap((folder) =>

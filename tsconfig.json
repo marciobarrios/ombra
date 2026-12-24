@@ -15,6 +15,7 @@
     "e2e/**/*.ts",
     "registry/core/test/**/*.ts",
     "registry/vue/test/**/*.ts",
+    "registry/solid/test/**/*.ts",
     "tools/budget/**/*.ts",
     "tools/api-types/**/*.ts",
     "tools/install-check/**/*.ts",

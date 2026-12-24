@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { describeGalleries } from "./galleries";
+import { describeGalleriesAndSolid } from "./galleries";
 
 declare global {
   interface Window {
@@ -127,7 +127,7 @@ async function expectNoMorphLeft(page: Page) {
     .toEqual({ morphing: false, pointerEvents: "", named: 0, hidden: 0 });
 }
 
-describeGalleries("morph engines", (gallery) => {
+describeGalleriesAndSolid("morph engines", (gallery) => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await installFreezer(page);
