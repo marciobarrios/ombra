@@ -1,4 +1,5 @@
 import registry from "../../../registry.json" with { type: "json" };
+import svelteRegistry from "../../../registry/svelte/registry.json" with { type: "json" };
 
 import { DOCS_ORIGIN } from "./origin";
 
@@ -30,6 +31,22 @@ export function registryItem(name: string): RegistryItem | undefined {
 
 function itemUrl(name: string): string {
   return `${DOCS_ORIGIN}/r/${name}.json`;
+}
+
+/** The Svelte layer's items, which shadcn-svelte installs. */
+export function svelteItems(): readonly { name: string; description: string }[] {
+  return svelteRegistry.items;
+}
+
+export function svelteInstallCommands(name: string): readonly InstallCommand[] {
+  const add = `shadcn-svelte@latest add ${itemUrl(`svelte/${name}`)}`;
+
+  return [
+    { manager: "pnpm", command: `pnpm dlx ${add}` },
+    { manager: "npm", command: `npx ${add}` },
+    { manager: "yarn", command: `yarn dlx ${add}` },
+    { manager: "bun", command: `bun x ${add}` },
+  ];
 }
 
 /** The `registries` entry in `components.json` that lets shadcn resolve `@ombra/<item>` (MAR-89). */

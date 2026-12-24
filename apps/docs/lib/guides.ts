@@ -1,17 +1,24 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 
 import type { AgentPrompt } from "./agent-prompts";
 import type { CodeLanguage } from "./highlight";
 import { images, largeGalleries, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
-import { exampleItemName, installCommand, itemContents, registryItem } from "./install";
+import {
+  exampleItemName,
+  installCommand,
+  itemContents,
+  registryItem,
+  svelteInstallCommands,
+} from "./install";
 import { apiGroups } from "./item-surface";
 import type { ApiPart } from "./item-surface";
 import { DOCS_ORIGIN } from "./origin";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { partMarkdown } from "./surface-markdown";
+import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 
 /**
@@ -29,8 +36,8 @@ export type GuideBlock =
    * at. A route file the docs frame is a path from there into `apps/docs/app`.
    */
   | { kind: "file"; file: string; title?: string }
-  /** The shadcn command that installs a registry item. */
-  | { kind: "install"; item: string }
+  /** The command that installs a registry item: shadcn's, or shadcn-svelte's for a Svelte one. */
+  | { kind: "install"; item: string; layer?: "svelte" }
   /** A prompt to copy into a coding agent, with a variant per framework. */
   | { kind: "prompt"; prompt: AgentPrompt }
   /** One public part's API section, from `item-surface.ts`. */
@@ -1123,6 +1130,7 @@ const guides: readonly Guide[] = [
   introduction,
   installation,
   quickStart,
+  svelte,
   upgrading,
   changelog,
   anatomy,
@@ -1211,13 +1219,19 @@ function blockMarkdown(block: GuideBlock): string {
     case "tree":
       return `\`\`\`text\n${block.text}\n\`\`\``;
     case "file": {
-      const lang = block.file.endsWith(".tsx") ? "tsx" : "ts";
+      const lang = extname(block.file).slice(1);
 
       return `\`${block.title ?? block.file}\`:\n\n\`\`\`${lang}\n${exampleSource(block.file)}\n\`\`\``;
     }
 
-    case "install":
-      return `\`\`\`bash\n${installCommand(block.item)}\n\`\`\``;
+    case "install": {
+      const command =
+        block.layer === "svelte"
+          ? svelteInstallCommands(block.item).find((entry) => entry.manager === "npm")?.command
+          : installCommand(block.item);
+
+      return `\`\`\`bash\n${command}\n\`\`\``;
+    }
 
     case "prompt":
       return block.prompt.variants

@@ -97,6 +97,7 @@ export const introduction: Guide = {
           kind: "list",
           items: [
             "[Installation](/docs/installation): the command for each registry item and the files it adds.",
+            "[Svelte and SvelteKit](/docs/svelte): the same lightbox in Svelte 5 components.",
             "[Quick start](/docs/quick-start): a prompt that sets Ombra up through your coding agent, and the smallest working lightbox, built from the parts.",
           ],
         },
@@ -197,6 +198,10 @@ export const installation: Guide = {
       id: "requirements",
       title: "Requirements",
       blocks: [
+        {
+          kind: "text",
+          text: "This page is for React. For Svelte 5, see [Svelte and SvelteKit](/docs/svelte).",
+        },
         {
           kind: "list",
           items: [

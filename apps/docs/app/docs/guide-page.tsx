@@ -17,7 +17,7 @@ function fileCode(block: FileBlock) {
   return {
     title: block.title ?? block.file,
     code: exampleSource(block.file),
-    lang: "tsx",
+    lang: block.file.endsWith(".svelte") ? "svelte" : "tsx",
   } as const;
 }
 
@@ -51,7 +51,7 @@ function Block({ block }: { block: GuideBlock }) {
     case "file":
       return <CodeBlock {...fileCode(block)} />;
     case "install":
-      return <ItemInstall item={block.item} />;
+      return <ItemInstall item={block.item} layer={block.layer} />;
     case "prompt":
       return (
         <PromptPanel
