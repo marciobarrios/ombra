@@ -8,12 +8,12 @@
  * publishes that one.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { compilers } from "../install-check/fixtures.ts";
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const core = path.join(root, "registry/core");
@@ -32,7 +32,7 @@ const modules = Object.keys(manifest.exports).map((subpath) =>
   path.posix.join(manifest.name, subpath),
 );
 
-const consumer = mkdtempSync(path.join(tmpdir(), "ombra-core-consumer-"));
+const consumer = openTempFolder("ombra-core-consumer-");
 const out = path.resolve(process.argv[2] ?? consumer);
 
 mkdirSync(out, { recursive: true });
@@ -93,4 +93,4 @@ run("node", ["load.js"], consumer);
 
 console.log(`✔ ${modules.length} modules load in Node`);
 
-rmSync(consumer, { recursive: true, force: true });
+removeTempFolder(consumer);

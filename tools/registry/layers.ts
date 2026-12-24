@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 import { layerVersionLine, ombraVersion, withVersionLine } from "./version-line.ts";
 import type { Layer } from "./version-line.ts";
 
@@ -72,7 +72,7 @@ export function layerRegistry(layer: Layer): LayerRegistry {
 /** Builds a layer's registry into `out`. */
 export function buildLayerRegistry(layer: Layer, out: string): void {
   const directory = path.resolve(root, out);
-  const staging = mkdtempSync(path.join(tmpdir(), `ombra-${layer}-registry-`));
+  const staging = openTempFolder(`ombra-${layer}-registry-`);
 
   const stage = (file: string, content: string) => {
     mkdirSync(path.dirname(path.join(staging, file)), { recursive: true });
@@ -129,6 +129,6 @@ export function buildLayerRegistry(layer: Layer, out: string): void {
       stdio: "pipe",
     });
   } finally {
-    rmSync(staging, { recursive: true, force: true });
+    removeTempFolder(staging);
   }
 }
