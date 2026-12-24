@@ -9,6 +9,10 @@ const svelteLoader = {
 // The Vue bench's components (`/spike/vue`, MAR-772). See the loader for why it is not `vue-loader`.
 const vueLoader = { loader: "./vue-sfc-loader.cjs", options: {} };
 
+// Solid compiles JSX its own way. Its files name Solid's JSX types in a comment, which also tells
+// them from React's.
+const solidLoader = { loader: "./solid-loader.cjs", options: {} };
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -39,6 +43,11 @@ const nextConfig: NextConfig = {
       "*.svelte": { loaders: [svelteLoader], as: "*.compiled.js" },
       "*.svelte.js": { loaders: [svelteLoader], as: "*.js" },
       "*.vue": { loaders: [vueLoader], as: "*.ts" },
+      "*.tsx": {
+        condition: { content: /@jsxImportSource @solidjs\/web/ },
+        loaders: [solidLoader],
+        as: "*.compiled.ts",
+      },
     },
   },
 };

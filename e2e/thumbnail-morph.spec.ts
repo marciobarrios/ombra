@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleries, triggersReady } from "./galleries";
+import { describeGalleriesAndSolid, triggersReady } from "./galleries";
 import type { Gallery } from "./galleries";
 
 // MAR-16: the open and close morph start and land on the thumbnail, follow it when
@@ -488,7 +488,7 @@ async function visibleTarget(page: Page): Promise<number> {
   return index;
 }
 
-describeGalleries("thumbnail morph", (gallery) => {
+describeGalleriesAndSolid("thumbnail morph", (gallery) => {
   test("opens from exactly the thumbnail's box", async ({ page }) => {
     await openSpike(page, gallery, "engine=flip&slow=1");
 
@@ -715,6 +715,15 @@ describeGalleries("thumbnail morph", (gallery) => {
   for (const engine of ["flip", "vt"] as const) {
     test(`fades when a scroll container clips the thumbnail: ${engine}`, async ({ page }) => {
       await openSpike(page, gallery, `engine=${engine}&slow=1`);
+
+      // In one column, a thumbnail has no height until its image loads.
+      await expect
+        .poll(() =>
+          triggers(page)
+            .locator("img")
+            .evaluateAll((images: HTMLImageElement[]) => images.every((image) => image.complete)),
+        )
+        .toBe(true);
 
       // The grid becomes one narrow column that shows only its first thumbnail and
       // cannot be scrolled to the rest.

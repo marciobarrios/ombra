@@ -9,7 +9,7 @@ const port = serverPort(import.meta.dirname, process.env.E2E_PORT);
 // Specs that test plain functions and files. They need no browser, so they run once. The core's
 // sit in its own package.
 const unitSpecs =
-  /(e2e\/(gallery-layout|registry-items|server-port)|registry\/(core|vue)\/test\/[\w-]+)\.spec\.ts$/;
+  /(e2e\/(gallery-layout|registry-items|server-port)|registry\/(core|vue|solid)\/test\/[\w-]+)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
