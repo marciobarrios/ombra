@@ -15,7 +15,8 @@ No local env files to copy. Run `pnpm install --frozen-lockfile`.
 
 ## Commands
 
-Match CI (`.github/workflows/ci.yml`). Run all of these before opening the PR:
+Run all of these before opening the PR. The PR's CI runs the whole Playwright projects and
+the install matrix; `AGENTS.md` (Stack) says when to run one of those locally too.
 
 ```bash
 pnpm lint
@@ -24,7 +25,8 @@ pnpm typecheck
 pnpm budget
 pnpm registry:validate
 pnpm build
-pnpm test:e2e       # needs `pnpm exec playwright install chromium webkit` once
+pnpm test:e2e --project=unit
+pnpm test:e2e e2e/<touched>.spec.ts   # needs `pnpm exec playwright install chromium webkit` once
 ```
 
 - Dev server: `pnpm dev` (docs app, Next.js dev) on `https://ombra.localhost`, via
