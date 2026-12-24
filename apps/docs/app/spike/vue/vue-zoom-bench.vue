@@ -5,7 +5,6 @@ The `/spike/zoom` bench in Vue: a viewer composed from the parts, with its own l
 import OmbraBackdrop from "@ombra/vue/ombra-backdrop.vue";
 import OmbraClose from "@ombra/vue/ombra-close.vue";
 import OmbraContent from "@ombra/vue/ombra-content.vue";
-import OmbraMedia from "@ombra/vue/ombra-media.vue";
 import OmbraPortal from "@ombra/vue/ombra-portal.vue";
 import OmbraRoot from "@ombra/vue/ombra-root.vue";
 import OmbraSlide from "@ombra/vue/ombra-slide.vue";
