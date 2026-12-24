@@ -177,13 +177,14 @@ export default defineConfig({
       blocks: [
         {
           kind: "text",
-          text: "The parts keep their names, their nesting, `data-slot`s, data attributes and CSS variables, and behave the same. [Anatomy](/docs/anatomy), [Styling](/docs/styling), [Behaviour](/docs/behaviour) and the [API reference](/docs/api) are written for React, so read their JSX, `className`, `render` props, refs and hooks with these differences in mind:",
+          text: "The parts keep their names, their nesting, `data-slot`s, data attributes and CSS variables, and behave the same. [Anatomy](/docs/anatomy), [Styling](/docs/styling), [Behaviour](/docs/behaviour) and the [API reference](/docs/api) are written for React, so read their JSX, props, refs and hooks with these differences in mind:",
         },
         {
           kind: "list",
           items: [
             "Each part is the default export of its own file, such as `ombra-trigger.svelte`.",
             "Classes go in `class`, not `className`.",
+            "Parts take no `render` prop. To change the element a part renders, edit its copied file.",
             "`OmbraSlides` takes a `children` snippet with an index and an item ID, and calls it only for the slides near view.",
             "State comes from `useOmbraRoot()` in `ombra-context.ts`: read `gallery.phase` and `gallery.activeId` in a component inside `OmbraRoot`. A layout of your own reads the photos with `useOmbraGalleryItems()`.",
             "There are no `ombra-zoom` and `ombra-morph` items. `OmbraZoom` comes with `ombra`, and the helpers under both are in `@useombra/core`.",
