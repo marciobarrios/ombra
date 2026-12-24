@@ -60,7 +60,7 @@ const isExample = (item: RegistryItem) => item.type === "registry:example";
 /** Everything a source file imports or re-exports, types and `import()` included. */
 function importedSpecifiers(source: string): string[] {
   const specifiers = source.matchAll(
-    /(?:^(?:import|export|\}).*\bfrom\s*|^import\s*|\b(?:import|require)\(\s*)["']([^"']+)["']/gm,
+    /(?:^\s*(?:import|export|\}).*\bfrom\s*|^\s*import\s*|\b(?:import|require)\(\s*)["']([^"']+)["']/gm,
   );
 
   return [...specifiers].flatMap(([, specifier]) => specifier ?? []);

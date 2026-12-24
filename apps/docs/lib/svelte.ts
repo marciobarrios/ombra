@@ -177,7 +177,7 @@ export default defineConfig({
       blocks: [
         {
           kind: "text",
-          text: "The parts keep their names, `data-slot`s, data attributes and CSS variables, so [Anatomy](/docs/anatomy), [Styling](/docs/styling) and [Behaviour](/docs/behaviour) apply as written. The [API reference](/docs/api) describes the React parts. These are the differences:",
+          text: "The parts keep their names, their nesting, `data-slot`s, data attributes and CSS variables, and behave the same. [Anatomy](/docs/anatomy), [Styling](/docs/styling), [Behaviour](/docs/behaviour) and the [API reference](/docs/api) are written for React, so read their JSX, `className`, `render` props, refs and hooks with these differences in mind:",
         },
         {
           kind: "list",
@@ -186,6 +186,7 @@ export default defineConfig({
             "Classes go in `class`, not `className`.",
             "`OmbraSlides` takes a `children` snippet with an index and an item ID, and calls it only for the slides near view.",
             "State comes from `useOmbraRoot()` in `ombra-context.ts`: read `gallery.phase` and `gallery.activeId` in a component inside `OmbraRoot`. A layout of your own reads the photos with `useOmbraGalleryItems()`.",
+            "There are no `ombra-zoom` and `ombra-morph` items. `OmbraZoom` comes with `ombra`, and the helpers under both are in `@useombra/core`.",
             "Deep links (`OmbraHistory`) are React only for now. Control `activeId` and `open` on `OmbraRoot` to keep the photo in the URL yourself.",
           ],
         },

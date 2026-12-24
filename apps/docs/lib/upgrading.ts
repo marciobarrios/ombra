@@ -81,6 +81,10 @@ export const upgrading: Guide = {
       blocks: [
         {
           kind: "text",
+          text: "This page is for the React files. For the Svelte ones, see [Upgrading](/docs/svelte#upgrading) in the Svelte guide.",
+        },
+        {
+          kind: "text",
           text: "The gestures, the morphs, zoom and the gallery's state are the npm package `@useombra/core`, with a version of its own. Update it like any other package:",
         },
         {

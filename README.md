@@ -1,6 +1,6 @@
 # Ombra
 
-Ombra (Catalan for “shadow”) is an open-source React lightbox. It is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
+Ombra (Catalan for “shadow”) is an open-source lightbox for React and Svelte. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
 
 The core is React, [Base UI](https://base-ui.com) Dialog, and Tailwind. There is no animation library in the core. The public API is composition-first: assemble triggers, slides, media, and controls in JSX, with editable defaults copied into your app. Two editable recipes, a grid gallery and a single-cover album, are built from the same parts. See the [composition guide](COMPOSITION.md) for the parts, the recipes, and the morph-engine spike at `/spike`.
 

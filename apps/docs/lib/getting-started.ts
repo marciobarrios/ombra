@@ -30,7 +30,7 @@ export const introduction: Guide = {
   slug: "introduction",
   title: "Introduction",
   description:
-    "Ombra is a React lightbox you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
+    "Ombra is a lightbox for React and Svelte you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
   sections: [
     {
       id: "what-it-is",
@@ -39,6 +39,10 @@ export const introduction: Guide = {
         {
           kind: "text",
           text: "Ombra turns the photos on a page into a lightbox. Press one and it grows into a full-screen viewer. Swipe, scroll sideways on a trackpad or use the arrow keys to move between photos, pinch or double-tap to zoom, and pull up or down to close. The viewer closes back onto the thumbnail of the photo it shows.",
+        },
+        {
+          kind: "text",
+          text: "This page and most of the docs show the React version. In a Svelte 5 project, start with [Svelte and SvelteKit](/docs/svelte): it installs with a different command and has its own dependencies.",
         },
         {
           kind: "text",
@@ -295,7 +299,7 @@ export const quickStart: Guide = {
         { kind: "prompt", prompt: examplePrompt },
         {
           kind: "text",
-          text: "The steps below are what the agent writes, if you would rather do it by hand.",
+          text: "The steps below are what the agent writes in a React project, if you would rather do it by hand. For Svelte, follow [Svelte and SvelteKit](/docs/svelte) instead.",
         },
       ],
     },
