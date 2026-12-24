@@ -109,20 +109,22 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 
-  # One job per Playwright project, so the projects run side by side and each installs one browser.
+  # Each Playwright project runs as four shards, side by side, and each job installs one browser.
   # The frame budget samples on a runner of its own, so no other test competes with it for the CPU.
   e2e:
-    name: e2e (${{ matrix.name }})
+    name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # webkit-mobile is the slowest project, so it runs as two shards.
-        name: [chromium, chromium-mobile, webkit, webkit-mobile-1, webkit-mobile-2, frame-budget]
+        name: [chromium, chromium-mobile, webkit, webkit-mobile]
+        shard: [1, 2, 3, 4]
         # Desktop WebKit runs on pushes to main only. Pull requests keep webkit-mobile, which
         # shares most of its engine behaviour, so most WebKit regressions still block the merge.
         exclude:
           - name: ${{ github.event_name == 'pull_request' && 'webkit' || 'none' }}
+        include:
+          - name: frame-budget
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -140,20 +142,19 @@ jobs:
       - name: pnpm test:e2e
         env:
           PROJECT: ${{ matrix.name }}
+          SHARD: ${{ matrix.shard }}
         run: |
           case "$PROJECT" in
-            chromium) args="--project=unit --project=chromium" ;;
+            chromium) args="--project=unit --project=chromium --shard=$SHARD/4" ;;
             frame-budget) args="--project=frame-budget --no-deps" ;;
-            webkit-mobile-1) args="--project=webkit-mobile --shard=1/2" ;;
-            webkit-mobile-2) args="--project=webkit-mobile --shard=2/2" ;;
-            *) args="--project=$PROJECT" ;;
+            *) args="--project=$PROJECT --shard=$SHARD/4" ;;
           esac
           pnpm test:e2e $args
       - name: Upload Playwright failure output
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-failure-${{ matrix.name }}
+          name: playwright-failure-${{ matrix.name }}-${{ matrix.shard || 1 }}
           path: |
             test-results/
             playwright-report/
