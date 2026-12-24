@@ -141,11 +141,13 @@ jobs:
         env:
           PROJECT: ${{ matrix.name }}
         run: |
+          # WebKit paints on the CPU, and with four tests at once some waits run out.
           case "$PROJECT" in
             chromium) args="--project=unit --project=chromium" ;;
             frame-budget) args="--project=frame-budget --no-deps" ;;
-            webkit-mobile-1) args="--project=webkit-mobile --shard=1/2" ;;
-            webkit-mobile-2) args="--project=webkit-mobile --shard=2/2" ;;
+            webkit-mobile-1) args="--project=webkit-mobile --shard=1/2 --workers=2" ;;
+            webkit-mobile-2) args="--project=webkit-mobile --shard=2/2 --workers=2" ;;
+            webkit) args="--project=webkit --workers=2" ;;
             *) args="--project=$PROJECT" ;;
           esac
           pnpm test:e2e $args
