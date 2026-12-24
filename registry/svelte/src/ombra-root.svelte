@@ -163,12 +163,26 @@ Renders no element of its own.
     },
   });
 
+  // UI SDK checks that each trigger has a name in a task after it mounts, and the opening morph hides
+  // the thumbnail that names one. So a gallery that starts open opens in the task after that check.
+  let named = $state(false);
+
+  $effect(() => {
+    const checked = setTimeout(() => {
+      named = true;
+    });
+
+    return () => {
+      clearTimeout(checked);
+    };
+  });
+
   const commitNow = (): RootCommit => ({
     phase: own.phase,
     itemIds: own.itemIds,
     payload,
-    open,
-    defaultOpen,
+    open: open && named,
+    defaultOpen: defaultOpen && named,
     activeId,
     activeProp,
   });

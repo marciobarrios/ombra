@@ -2,7 +2,7 @@
 
 /**
  * Hands the page's element to the gallery, and takes it back as the page leaves. The import waits
- * for the browser: the gallery is compiled for it, and does not run on the server yet (MAR-745).
+ * for the browser: Next.js compiles the gallery only for it. `apps/sveltekit` renders it on a server.
  */
 function mount(host: HTMLDivElement | null) {
   if (!host) return;

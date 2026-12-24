@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { serverPort } from "./e2e/server-port";
+import { serverPort, svelteKitPort } from "./e2e/server-port";
 
 // Each worktree serves its build on a port of its own, so two checkouts can run the suite at the
 // same time without one testing the other's server. Set E2E_PORT to choose the port.
@@ -23,15 +23,23 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "pnpm --filter docs start",
-    url: `http://127.0.0.1:${port}`,
-    env: { PORT: String(port) },
-    // Playwright always starts its own server. A server already on the port fails the run instead
-    // of being tested, because it may belong to another checkout.
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  // Playwright always starts its own servers. A server already on the port fails the run instead
+  // of being tested, because it may belong to another checkout.
+  webServer: [
+    {
+      command: "pnpm --filter docs start",
+      url: `http://127.0.0.1:${port}`,
+      env: { PORT: String(port) },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `pnpm --filter sveltekit preview --port ${svelteKitPort(port)}`,
+      url: `http://127.0.0.1:${svelteKitPort(port)}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
   projects: [
     { name: "unit", testDir: ".", testMatch: unitSpecs },
     { name: "chromium", testIgnore: unitSpecs, use: { ...devices["Desktop Chrome"] } },

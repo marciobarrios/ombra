@@ -23,3 +23,8 @@ export function serverPort(checkoutPath: string, override?: string): number {
 
   return serverPortRange.min + (digest.readUInt32BE(0) % span);
 }
+
+/** The port of the SvelteKit app (`apps/sveltekit`), above portless's range. */
+export function svelteKitPort(docsPort: number): number {
+  return docsPort + 2000;
+}

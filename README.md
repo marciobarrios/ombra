@@ -22,7 +22,7 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 | Script                              | What it does                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `pnpm dev`                          | Next.js dev server for `apps/docs`                                              |
-| `pnpm build`                        | Registry JSON, then the Next.js production build                                |
+| `pnpm build`                        | Registry JSON, the Next.js production build, then the SvelteKit test app        |
 | `pnpm lint`                         | Oxlint, including the vendored anti-slop plugin                                 |
 | `pnpm format` / `pnpm format:check` | Oxfmt                                                                           |
 | `pnpm typecheck`                    | `next typegen` and `tsc`                                                        |
@@ -31,7 +31,7 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 | `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`, core copies from npm's newest release |
 | `pnpm registry:validate`            | `shadcn registry validate` on `registry.json`                                   |
 
-`pnpm test:e2e` expects a production build already, because Playwright starts `next start`. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
+`pnpm test:e2e` expects a production build already, because Playwright starts `next start`, and `vite preview` for the SvelteKit test app, 2000 ports higher. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
 
 ## Performance
 
@@ -98,6 +98,7 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 ## Layout
 
 - `apps/docs` — Next.js App Router docs shell and the `/spike` page
+- `apps/sveltekit` — private SvelteKit app that tests the Svelte layer on a server
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
