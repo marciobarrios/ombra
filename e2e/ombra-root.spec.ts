@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import type { HarnessAction } from "../apps/docs/app/spike/root/harness-actions";
 import { photos } from "../apps/docs/app/spike/photos";
+import { svelteKitPort } from "./server-port";
 
 const items = photos.slice(0, 5);
 
@@ -382,3 +383,41 @@ for (const { name, url } of benches) {
     });
   });
 }
+
+// `apps/sveltekit` is a development build, so Svelte's and UI SDK's warnings reach the console.
+test("SvelteKit renders the galleries on the server and hydrates them quietly", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL ?? "");
+
+  origin.port = String(svelteKitPort(Number(origin.port)));
+
+  const logged: string[] = [];
+
+  page.on("console", (message) => logged.push(message.text()));
+  page.on("pageerror", (error) => logged.push(String(error)));
+
+  const hydrated = page.locator("body > [data-slot=ombra-portal]").first();
+
+  await test.step("the first press after hydration opens the viewer", async () => {
+    const html = await (await request.get(`${origin}`)).text();
+
+    expect(html).toContain(`src="${first.thumbSrc}"`);
+
+    await page.goto(`${origin}`);
+    await hydrated.waitFor({ state: "attached" });
+    await openFrom(page, "masonry", first.alt);
+  });
+
+  await test.step("a gallery that starts open", async () => {
+    const response = await page.goto(`${origin}open`);
+
+    expect(await response?.text()).toContain(`src="${third.thumbSrc}"`);
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+    await expect(viewer(page).getByRole("heading")).toHaveText(third.alt);
+  });
+
+  expect(logged).toEqual([]);
+});
