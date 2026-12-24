@@ -3,6 +3,7 @@ packages:
   - "registry"
   - "registry/core"
   - "registry/svelte"
+  - "registry/vue"
 
 allowBuilds:
   esbuild: false
