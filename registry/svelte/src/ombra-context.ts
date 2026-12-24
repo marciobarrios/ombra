@@ -3,7 +3,7 @@ import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
 import type { Cell } from "@useombra/core/live";
 import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
 import type { ThumbnailStrip } from "@useombra/core/thumbnail-strip";
-import type { MorphEngine } from "@useombra/core/types";
+import type { MorphEngine, OmbraGalleryItem } from "@useombra/core/types";
 import type { Viewer } from "@useombra/core/viewer";
 import { createContext, getContext, setContext } from "svelte";
 
@@ -51,6 +51,10 @@ export const [useOmbraTrack, setOmbraTrack] = createContext<OmbraTrackContext>()
 
 /** The item of the `OmbraSlide` a part renders in. */
 export const [useOmbraSlide, setOmbraSlide] = createContext<() => string>();
+
+/** The items of the `OmbraGallery` a layout renders in, such as `OmbraBento` or your own. */
+export const [useOmbraGalleryItems, setOmbraGalleryItems] =
+  createContext<() => readonly OmbraGalleryItem[]>();
 
 const STRIP = Symbol("ombra-strip");
 

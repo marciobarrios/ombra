@@ -3,12 +3,11 @@
 The `/spike/root` bench's galleries on the Svelte root, with the same parent state and test IDs.
 -->
 <script lang="ts">
+  import OmbraGallery from "@ombra/svelte/ombra-gallery.svelte";
   import { onMount } from "svelte";
 
   import type { HarnessAction } from "../root/harness-actions";
   import { harnessReducer, initialHarness, initialItems } from "../root/harness-state";
-  import { spikeRecipe } from "../vanilla/recipe";
-  import SvelteGallery from "./svelte-gallery.svelte";
   import SveltePayloadBench from "./svelte-payload-bench.svelte";
 
   let harness = $state.raw(initialHarness);
@@ -40,8 +39,8 @@ The `/spike/root` bench's galleries on the Svelte root, with the same parent sta
     >
       Controlled: open {String(controlled.open)}, active {controlled.activeId ?? "none"}
     </output>
-    <SvelteGallery
-      recipe={spikeRecipe(controlled.items)}
+    <OmbraGallery
+      items={controlled.items}
       morph="fade"
       open={controlled.open}
       onOpenChange={(open) => {
@@ -62,8 +61,8 @@ The `/spike/root` bench's galleries on the Svelte root, with the same parent sta
     >
       Uncontrolled: {free.items.length} items
     </output>
-    <SvelteGallery
-      recipe={spikeRecipe(free.items)}
+    <OmbraGallery
+      items={free.items}
       morph="fade"
       defaultActiveId={initialItems[2]?.id ?? null}
       onOpenChange={(open) => {
@@ -79,8 +78,8 @@ The `/spike/root` bench's galleries on the Svelte root, with the same parent sta
     <output data-testid="active-only-readout" data-active={activeOnly.activeId ?? ""}>
       Controlled item, answered later: {activeOnly.activeId ?? "none"}
     </output>
-    <SvelteGallery
-      recipe={spikeRecipe(initialItems)}
+    <OmbraGallery
+      items={initialItems}
       morph="fade"
       activeId={activeOnly.activeId}
       onActiveIdChange={(itemId) => {
