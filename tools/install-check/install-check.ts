@@ -34,10 +34,13 @@
  * second time and fails if that changes a file. The copied core items' snapshots list this
  * checkout's files, so only `--core checkout` compares them.
  *
+ * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
+ * `svelte.ts`.
+ *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
  */
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -58,9 +61,12 @@ import { parseArgs } from "node:util";
 import { buildRegistry } from "../registry/build.ts";
 import { COPIED_CORE_ITEMS, CORE_PACKAGE, coreDependency } from "../registry/core-source.ts";
 import type { CoreSource } from "../registry/core-source.ts";
+import { buildSvelteRegistry } from "../registry/svelte.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
+import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
+import { checkSvelteFixture, isSvelteFixtureName, svelteFixtureNames } from "./svelte.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
@@ -97,33 +103,6 @@ type RegistryItem = {
 const registry = JSON.parse(readFileSync(path.join(root, "registry.json"), "utf8")) as {
   items: RegistryItem[];
 };
-
-/** Runs a command and resolves with its output: stdout and stderr, or stdout alone. */
-function run(
-  command: string,
-  args: readonly string[],
-  cwd: string,
-  { stdoutOnly = false } = {},
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, env: { ...process.env, CI: "1", NO_COLOR: "1" } });
-    let output = "";
-    let all = "";
-    child.stdout.on("data", (chunk: Buffer) => {
-      output += chunk;
-      all += chunk;
-    });
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (!stdoutOnly) output += chunk;
-      all += chunk;
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve(output);
-      else reject(new Error(`${command} ${args.join(" ")} exited with ${code}\n${all}`));
-    });
-  });
-}
 
 /**
  * What `shadcn add` reports for an item, without what changes between runs: the local server's
@@ -256,47 +235,6 @@ function writeConsumer(dir: string, base: Base): void {
  */
 function installedPath(dir: string, src: string, target: string): string {
   return path.join(dir, src, target.replace(/^@components\//, "components/"));
-}
-
-/** Every file under the consumer's `src` and its package.json, by path, with its contents. */
-function snapshot(dir: string): Map<string, string> {
-  const files = readdirSync(path.join(dir, "src"), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
-
-  return new Map(
-    [...files, "package.json"].map((file) => {
-      const contents = readFileSync(path.join(dir, file), "utf8");
-
-      return [file, file.endsWith(".css") ? withoutRepeatedProperties(contents) : contents];
-    }),
-  );
-}
-
-/**
- * The CSS with each `@property` rule kept once. shadcn 4.23 does not recognise an `@property`
- * rule it wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
- * still counts as a change.
- */
-function withoutRepeatedProperties(css: string): string {
-  const seen = new Set<string>();
-
-  return css.replace(/\n[ \t]*@property [^{]+\{[^}]*\}/g, (rule) => {
-    const key = rule.replace(/\s+/g, " ");
-
-    if (seen.has(key)) return "";
-
-    seen.add(key);
-
-    return rule;
-  });
-}
-
-/** The files a second `shadcn add` of the same item created, removed or changed. */
-function changedFiles(before: Map<string, string>, after: Map<string, string>): string[] {
-  const paths = new Set([...before.keys(), ...after.keys()]);
-
-  return [...paths].filter((file) => before.get(file) !== after.get(file)).toSorted();
 }
 
 /**
@@ -543,10 +481,10 @@ const { values: options, positionals } = parseArgs({
   },
 });
 
-const fixtureNames = Object.keys(fixtures).filter(isFixtureName);
+const fixtureNames = [...Object.keys(fixtures).filter(isFixtureName), ...svelteFixtureNames];
 
 for (const target of positionals) {
-  if (target !== "items" && !isFixtureName(target)) {
+  if (target !== "items" && !isFixtureName(target) && !isSvelteFixtureName(target)) {
     throw new Error(`Unknown target ${target}. Use items or one of: ${fixtureNames.join(", ")}`);
   }
 }
@@ -564,6 +502,8 @@ const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
 buildRegistry(path.join(out, "r"), coreSource);
+
+buildSvelteRegistry(path.join(out, "r/svelte"));
 
 const tarball = "useombra-core.tgz";
 
@@ -616,6 +556,11 @@ try {
   for (const target of targets) {
     if (isFixtureName(target)) {
       await checkFixture(target, origin);
+      continue;
+    }
+
+    if (isSvelteFixtureName(target)) {
+      await checkSvelteFixture(target, `${origin}/r/svelte`);
       continue;
     }
 
