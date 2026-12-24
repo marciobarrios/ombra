@@ -13,18 +13,23 @@ The button that opens its item. The morph flies from the first image inside it.
   type Props = Omit<HTMLButtonAttributes, "children" | "disabled"> & {
     /** The item this trigger opens: its stable ID, not its position. */
     itemId: string;
+    /**
+     * The key the press carries to the viewer, such as the ID of the message the photo belongs
+     * to. The root builds its collection from it. Without one, the current collection stays.
+     */
+    payload?: string;
     disabled?: boolean;
     children?: Snippet;
   };
 
-  let { itemId, children: content, ...props }: Props = $props();
+  let { itemId, payload, children: content, ...props }: Props = $props();
 
   const { root } = useOmbraRoot();
 
   const register = (element: HTMLElement) => {
     const id = itemId;
 
-    return untrack(() => root.registerTrigger({ itemId: id, element }));
+    return untrack(() => root.registerTrigger({ itemId: id, element, payload: () => payload }));
   };
 </script>
 

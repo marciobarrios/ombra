@@ -25,25 +25,14 @@ const galleries: readonly Gallery[] = [
     url: (query = "") => `/spike/vanilla?${query}`,
     zoomUrl: (mode) => `/spike/vanilla?bench=zoom&zoom=${mode}`,
   },
-];
-
-// Ombra's Svelte layer (MAR-742). It has no zoom, controls or captions of its own yet (MAR-743).
-const svelte: Gallery = {
-  name: "Svelte",
-  pathname: "/spike/svelte",
-  url: (query = "") => `/spike/svelte?${query}`,
-  zoomUrl: () => {
-    throw new Error("The Svelte page has no zoom bench yet.");
+  // Ombra's Svelte layer (MAR-742).
+  {
+    name: "Svelte",
+    pathname: "/spike/svelte",
+    url: (query = "") => `/spike/svelte?${query}`,
+    zoomUrl: (mode) => `/spike/svelte?bench=zoom&zoom=${mode}`,
   },
-};
-
-function describeEach(pages: readonly Gallery[], title: string, tests: (gallery: Gallery) => void) {
-  for (const gallery of pages) {
-    test.describe(`${title} (${gallery.name})`, () => {
-      tests(gallery);
-    });
-  }
-}
+];
 
 /**
  * Waits until a press on the first trigger opens the viewer. The server renders React's triggers,
@@ -65,10 +54,9 @@ export async function triggersReady(page: Page, { name }: Gallery) {
 
 /** `test.describe` once for each gallery. The tests go to `gallery.url()`. */
 export function describeGalleries(title: string, tests: (gallery: Gallery) => void) {
-  describeEach(galleries, title, tests);
-}
-
-/** The same with the Svelte page too, for the open, close and navigation specs. */
-export function describeGalleriesAndSvelte(title: string, tests: (gallery: Gallery) => void) {
-  describeEach([...galleries, svelte], title, tests);
+  for (const gallery of galleries) {
+    test.describe(`${title} (${gallery.name})`, () => {
+      tests(gallery);
+    });
+  }
 }

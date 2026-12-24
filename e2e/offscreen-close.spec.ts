@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleriesAndSvelte } from "./galleries";
+import { describeGalleries } from "./galleries";
 
 async function pageState(page: Page) {
   return page.evaluate(() => ({
@@ -29,7 +29,7 @@ const configurations = [
   { engine: "vt", reducedMotion: "reduce" },
 ] as const;
 
-describeGalleriesAndSvelte("off-screen close", (gallery) => {
+describeGalleries("off-screen close", (gallery) => {
   for (const { engine, reducedMotion } of configurations) {
     for (const direction of ["above", "below"] as const) {
       test(`${engine}, ${reducedMotion}: closes to a target ${direction} the viewport`, async ({

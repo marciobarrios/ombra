@@ -46,6 +46,17 @@ in the body while the viewer is open. One portal per root.
   const viewing = $derived(isOpen(context.gallery));
   const phase = $derived(context.gallery.phase);
 
+  const watchZoom = createSubscriber(root.subscribeZoom);
+
+  // The active slide's zoom surface. It mounts after its slide, and a slide can lose it.
+  const surface = $derived.by(() => {
+    watchZoom();
+
+    const { activeId } = context.gallery;
+
+    return activeId === null ? null : root.zoomFor(activeId);
+  });
+
   // A morph restarts on it when its phase did not change, such as a reversed close.
   const epoch = $derived(context.gallery.epoch);
 
@@ -108,10 +119,21 @@ in the body while the viewer is open. One portal per root.
         "data-pulling": gestures.pulling ? "true" : "false",
       };
     },
+    get zoomable() {
+      return surface !== null;
+    },
+    get zoomed() {
+      return gestures.zoomed;
+    },
   });
+
+  // What the effects below run for. An effect can change the gallery while others still wait to run,
+  // and they would then read it ahead of `settings`. This changes with `settings`, so they run again.
+  let rendered = $state.raw(untrack(() => context.gallery));
 
   $effect.pre(() => {
     settings.current = settingsNow();
+    rendered = context.gallery;
   });
 
   // The effects below run in this order after each render, once the parts' own have run. It is the
@@ -119,7 +141,10 @@ in the body while the viewer is open. One portal per root.
   $effect(() => (viewing ? untrack(viewer.guardPageZoom) : undefined));
 
   $effect(() => {
-    const { activeId } = context.gallery;
+    const { activeId } = rendered;
+
+    // A zoom ends with the surface it was on.
+    void surface;
 
     untrack(() => {
       viewer.rendered(activeId);
@@ -150,7 +175,7 @@ in the body while the viewer is open. One portal per root.
   );
 
   $effect(() => {
-    void [context.gallery, gestures, track];
+    void [rendered, gestures, track];
     untrack(viewer.bindGestures);
   });
 

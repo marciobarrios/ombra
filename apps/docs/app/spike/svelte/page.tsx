@@ -2,7 +2,9 @@ import { SvelteMount } from "./svelte-mount";
 
 /**
  * Test bench for Ombra's Svelte layer (MAR-742): the spike's gallery on `@ombra/svelte`. It takes
- * `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`.
+ * `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`. `?bench=zoom` is the
+ * `/spike/zoom` bench with its `?zoom=`, `?bench=root` the `/spike/root` one, and `?bench=video`
+ * opens on a video.
  */
 export default function SveltePage() {
   return (
