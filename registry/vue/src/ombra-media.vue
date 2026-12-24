@@ -23,9 +23,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
   /** Intrinsic width. With `height`, it reserves the box before the image loads. */
-  width?: number;
+  width?: number | undefined;
   /** Intrinsic height. */
-  height?: number;
+  height?: number | undefined;
 }>();
 
 const attrs = useAttrs();

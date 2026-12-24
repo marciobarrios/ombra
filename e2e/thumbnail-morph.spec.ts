@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { photos } from "../apps/docs/app/spike/photos";
 
-import { describeGalleriesAndVue, triggersReady } from "./galleries";
+import { describeGalleries, triggersReady } from "./galleries";
 import type { Gallery } from "./galleries";
 
 // MAR-16: the open and close morph start and land on the thumbnail, follow it when
@@ -488,7 +488,7 @@ async function visibleTarget(page: Page): Promise<number> {
   return index;
 }
 
-describeGalleriesAndVue("thumbnail morph", (gallery) => {
+describeGalleries("thumbnail morph", (gallery) => {
   test("opens from exactly the thumbnail's box", async ({ page }) => {
     await openSpike(page, gallery, "engine=flip&slow=1");
 

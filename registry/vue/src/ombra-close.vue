@@ -6,6 +6,8 @@ import { DialogClose } from "@ui-sdk/vue/dialog";
 import { cn } from "cn";
 import { normalizeClass, useAttrs } from "vue";
 
+import { ACTION_CLASSES } from "./ombra-context";
+
 defineOptions({ inheritAttrs: false });
 
 const attrs = useAttrs();
@@ -17,12 +19,7 @@ const attrs = useAttrs();
       <button
         v-bind="part"
         data-slot="ombra-close"
-        :class="
-          cn(
-            'inline-flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-current disabled:opacity-30',
-            normalizeClass(attrs.class),
-          )
-        "
+        :class="cn(ACTION_CLASSES, normalizeClass(attrs.class))"
       >
         <slot />
       </button>
