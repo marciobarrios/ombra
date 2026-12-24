@@ -23,7 +23,8 @@ export class OmbraTriggerElement extends OmbraElement {
     button.dataset.slot = "ombra-trigger";
 
     const stops = [
-      gallery.root.registerItem(itemId, button),
+      // This element gives the item its place, which a button the page takes away would lose.
+      gallery.root.registerItem(itemId, this),
       gallery.root.registerTrigger({ itemId, element: button }),
       gallery.dialog.trigger(button, itemId),
     ];
