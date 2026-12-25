@@ -1,0 +1,33 @@
+name: Install Playwright browsers
+description: >
+  Installs browsers and the system packages they need. Both come from a cache when they can, and a
+  slow Ubuntu mirror is replaced rather than waited for.
+
+inputs:
+  browsers:
+    description: The browsers to install, separated by spaces.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        version=$(node -p 'require("@playwright/test/package.json").version')
+        echo "prefix=playwright-$ImageOS-$version-${BROWSERS// /-}-" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/playwright-apt
+        # A new runner image has other packages, so it starts from the last image's and saves its own.
+        key: ${{ steps.key.outputs.prefix }}${{ steps.key.outputs.image }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+    - shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: '"$GITHUB_ACTION_PATH/install.sh" $BROWSERS'

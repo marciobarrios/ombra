@@ -488,6 +488,23 @@ async function visibleTarget(page: Page): Promise<number> {
   return index;
 }
 
+/**
+ * A screenshot of a thumbnail before its flight. It waits for the photo to load, decode and paint: on
+ * a slow runner the tile can still be blank, and then no later screenshot matches this one.
+ */
+async function thumbShot(page: Page, index: number, clip: Rect): Promise<Buffer> {
+  await thumbImage(page, index).evaluate(async (image) => {
+    if (!(image instanceof HTMLImageElement)) throw new Error("The thumbnail is not an image");
+
+    await image.decode();
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  });
+
+  return page.screenshot({ clip });
+}
+
 describeStartedGalleries("thumbnail morph", (gallery) => {
   test("opens from exactly the thumbnail's box", async ({ page }) => {
     await openSpike(page, gallery, "engine=flip&slow=1");
@@ -495,7 +512,7 @@ describeStartedGalleries("thumbnail morph", (gallery) => {
     await thumbImage(page, 0).scrollIntoViewIfNeeded();
 
     const thumb = await boxOf(thumbImage(page, 0));
-    const before = await page.screenshot({ clip: thumb });
+    const before = await thumbShot(page, 0, thumb);
 
     const paused = page.evaluate(() => window.morphProbe?.pauseFlight("start"));
 
@@ -521,7 +538,7 @@ describeStartedGalleries("thumbnail morph", (gallery) => {
     const target = await visibleTarget(page);
     const thumb = await boxOf(thumbImage(page, target));
 
-    const before = await page.screenshot({ clip: thumb });
+    const before = await thumbShot(page, target, thumb);
 
     await tap(page, triggers(page).first());
     await waitOpen(page);
@@ -623,7 +640,7 @@ describeStartedGalleries("thumbnail morph", (gallery) => {
 
     // The tile's bounding rect, so the turned corners are in the comparison.
     const tile = await boxOf(triggers(page).first());
-    const before = await page.screenshot({ clip: tile });
+    const before = await thumbShot(page, 0, tile);
 
     const opening = page.evaluate(() => window.morphProbe?.pauseFlight("start"));
 
@@ -675,7 +692,7 @@ describeStartedGalleries("thumbnail morph", (gallery) => {
     });
 
     const thumb = await boxOf(image);
-    const before = await page.screenshot({ clip: thumb });
+    const before = await thumbShot(page, 0, thumb);
 
     const opening = page.evaluate(() => window.morphProbe?.pauseFlight("start"));
 

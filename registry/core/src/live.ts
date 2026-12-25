@@ -8,4 +8,4 @@ export type Cell<T> = { current: T };
 /** A box the core only reads. */
 export type Live<T> = { readonly current: T };
 
-// From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading
+// From Ombra 0.2.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading

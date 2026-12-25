@@ -6,7 +6,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/use-reducer-with-bailout.ts  create
 │
 ├ Dependencies (1)
-│ + @useombra/core@^0.1.0
+│ + @useombra/core@^0.1.1
 │
 │ 2 files, 1 dep
 │
