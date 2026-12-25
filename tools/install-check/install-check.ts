@@ -37,11 +37,11 @@
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
  * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
  *
- * The items check installs the consumer's own packages once per base, copies that project for each
- * item, and checks two items at a time.
- *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
- * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
+ * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
+ * check and every fixture. `--item` limits the items check to one item. The items check runs up to
+ * four installs at a time, or `--concurrency`, and `--shard` runs one part of it, as CI does. Each
+ * starts from a copy of a consumer whose own packages were installed once per base.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -55,9 +55,10 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { cp } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -69,7 +70,7 @@ import { buildLayerRegistry } from "../registry/layers.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./layer-check.ts";
-import { runPool } from "./pool.ts";
+import { parseShard, runPool, shardOf } from "./pool.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
 
@@ -269,12 +270,14 @@ async function copyCoreInstead(dir: string, origin: string): Promise<void> {
   }
 }
 
+const consumers = new Map<Base, Promise<string>>();
+
 /**
- * A consumer on each base with its packages installed and no item added. The project is the same for
- * every item, so npm installs it once and each item's check starts from a copy.
+ * A consumer on `base` with its packages installed and no item added. It is the same for every item,
+ * so npm installs it once, for the first check that asks, and each check works in a copy.
  */
-async function installConsumers(): Promise<Record<Base, string>> {
-  const install = async (base: Base) => {
+function installedConsumer(base: Base): Promise<string> {
+  const install = async () => {
     const dir = path.join(out, "consumers", base);
 
     mkdirSync(dir, { recursive: true });
@@ -284,21 +287,20 @@ async function installConsumers(): Promise<Record<Base, string>> {
     return dir;
   };
 
-  return { base: await install("base"), "ui-sdk": await install("ui-sdk") };
+  const consumer = consumers.get(base) ?? install();
+
+  consumers.set(base, consumer);
+
+  return consumer;
 }
 
-async function checkItem(
-  item: RegistryItem,
-  base: Base,
-  origin: string,
-  consumer: string,
-): Promise<void> {
+async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
   try {
     // The links in `node_modules/.bin` are relative, and must stay so to point into the copy. The
     // file system shares the copied blocks where it can (Btrfs, XFS, APFS).
-    cpSync(consumer, dir, {
+    await cp(await installedConsumer(base), dir, {
       recursive: true,
       verbatimSymlinks: true,
       mode: constants.COPYFILE_FICLONE,
@@ -511,6 +513,8 @@ const { values: options, positionals } = parseArgs({
     item: { type: "string" },
     core: { type: "string", default: "released" },
     "update-snapshots": { type: "boolean" },
+    concurrency: { type: "string", default: String(Math.min(4, availableParallelism())) },
+    shard: { type: "string", default: "1/1" },
   },
 });
 
@@ -530,6 +534,13 @@ if (options.core !== "released" && options.core !== "checkout") {
   throw new Error(`Unknown core ${options.core}. Use released or checkout.`);
 }
 
+const concurrency = Number(options.concurrency);
+
+if (!Number.isInteger(concurrency) || concurrency < 1) {
+  throw new Error(`--concurrency must be a whole number from 1, not ${options.concurrency}.`);
+}
+
+const shard = parseShard(options.shard);
 const coreSource: CoreSource = options.core;
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
@@ -599,18 +610,15 @@ try {
       continue;
     }
 
-    const consumers = await installConsumers();
-
     const checks = registry.items
       .filter((item) => options.item === undefined || item.name === options.item)
-      .flatMap((item) => {
-        const on = (base: Base) => () => checkItem(item, base, origin, consumers[base]);
+      .flatMap((item) => [
+        () => checkItem(item, "base", origin),
+        ...(item.type === "registry:example" ? [] : [() => checkItem(item, "ui-sdk", origin)]),
+      ]);
 
-        return item.type === "registry:example" ? [on("base")] : [on("base"), on("ui-sdk")];
-      });
-
-    // A check mostly waits for the network, so two keep a 4-core CI runner busy.
-    await runPool(checks, 2);
+    // Each check has a project folder of its own, so they share only the npm cache and the server.
+    await runPool(shardOf(checks, shard), concurrency);
 
     // A snapshot whose item is gone would never be compared again.
     const names = new Set(registry.items.map((item) => `${item.name}.txt`));

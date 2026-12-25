@@ -763,7 +763,9 @@ test.describe("agent docs", () => {
         await expect(page.getByRole("dialog")).toHaveCount(0);
       }
 
-      const markdown = await page.request.get(`${example.path}.md`);
+      // The server closes a connection left idle while the page was driven, and a request sent on it
+      // at that moment is reset. That is the only error `maxRetries` tries again.
+      const markdown = await page.request.get(`${example.path}.md`, { maxRetries: 2 });
 
       expect(markdown.ok()).toBe(true);
       expect(markdown.headers()["content-type"]).toContain("text/markdown");
