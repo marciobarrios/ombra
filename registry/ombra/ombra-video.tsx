@@ -51,14 +51,21 @@ function startPlayback(video: HTMLVideoElement, live: () => boolean, refused: ()
 }
 
 /**
+ * Does nothing, but a `touchstart` listener that is not passive makes Chrome settle the video's
+ * `touch-action` before it scrolls. Without one it now and then cancels a vertical drag that
+ * starts while the native controls show.
+ */
+const awaitTouch = () => undefined;
+
+/**
  * A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first:
  * it is what the morph flies, so every engine opens and closes the item as it would a photo.
  * The video stays transparent until it plays, plays only while its slide is open and active,
  * and pauses on a swipe away or a close. The FLIP close dissolves its current frame into the
  * poster on the way back to the thumbnail.
  *
- * It renders the browser's own controls. The page cannot tell where they are inside the
- * element, so a drag that starts on it neither swipes the track nor pulls to dismiss.
+ * It renders the browser's own controls. A finger swipes the track and pulls to dismiss from
+ * anywhere on the video but its seek bar. A mouse drag stays with the controls.
  * Leave it out of `OmbraZoom`: a video slide does not zoom.
  *
  * Its `preload` hint asks the active video to buffer, a neighbour within the viewer's load
@@ -85,9 +92,11 @@ export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }
       const started = () => send({ type: "playback-started" });
 
       element.addEventListener("playing", started);
+      element.addEventListener("touchstart", awaitTouch, { passive: false });
 
       return () => {
         element.removeEventListener("playing", started);
+        element.removeEventListener("touchstart", awaitTouch);
         videoRef.current = null;
       };
     },
@@ -143,9 +152,9 @@ export function OmbraVideo({ autoPlay = true, ref, className, render, ...props }
       preload: videoPreload(distance, loadReach(connectionHint())),
       ...props,
       className: cn(
-        // `touch-none`: a drag on the controls must not swipe the track. The pull listens for
-        // presses on the video and leaves them to it.
-        "absolute inset-0 h-full w-full touch-none rounded-[inherit] object-contain transition-opacity duration-150 ease-out motion-reduce:transition-none data-[shown=false]:pointer-events-none data-[shown=false]:opacity-0",
+        // `touch-pan-x`: a sideways swipe scrolls the track, and a vertical drag reaches the pull.
+        // The browsers' seek bars keep their own drags.
+        "absolute inset-0 h-full w-full touch-pan-x rounded-[inherit] object-contain transition-opacity duration-150 ease-out motion-reduce:transition-none data-[shown=false]:pointer-events-none data-[shown=false]:opacity-0",
         className,
       ),
     },
