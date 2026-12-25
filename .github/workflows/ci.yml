@@ -145,10 +145,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           case "$PROJECT" in
-            chromium) args="--project=unit --project=chromium --shard=$SHARD/4" ;;
             frame-budget) args="--project=frame-budget --no-deps" ;;
             *) args="--project=$PROJECT --shard=$SHARD/4" ;;
           esac
+          # The unit specs need no browser and take seconds. Sharded with the browser tests, they
+          # would fill a shard and leave the slow tests to the other three.
+          if [ "$PROJECT" = chromium ] && [ "$SHARD" = 1 ]; then pnpm test:e2e --project=unit; fi
           pnpm test:e2e $args
       - name: Upload Playwright failure output
         if: failure()
