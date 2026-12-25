@@ -22,6 +22,79 @@ export type Release = {
 
 export const releases: readonly Release[] = [
   {
+    version: "0.2.0",
+    date: "2026-12-25",
+    summary:
+      "A finger can swipe and pull from a playing video, one viewer can serve a feed of galleries, and the behaviour core comes from npm as `@useombra/core`. Svelte and Vue have items of their own. Files you added between 16 and 25 December name 0.1.0 and may already have some of these changes, so check them with `--diff`.",
+    breaking: [
+      "The state, gestures, morphs and zoom engine are no longer copied: the parts import `@useombra/core`. If your own code imports one of those files, such as `./gallery-state`, import it from the package instead, as `@useombra/core/gallery-state`. Then delete the old copies, as the [upgrade guide](/docs/upgrading#core) describes. If you edited one, your edits stop applying unless you [copy the core](/docs/installation#core).",
+      "`ombra-controls.tsx` no longer exports `navigateTo`, `stepFrom` and `viewerShortcut`, nor `use-zoom.ts` its tap constants and `loadZoomEngine`, nor `use-pull.ts` `loadPullEngine`. They were never documented, and only matter if your own code imports them.",
+    ],
+    items: [
+      {
+        item: "ombra",
+        files: ["ombra-video.tsx"],
+        change:
+          "On touch, swipe sideways on a playing video to change slide, and pull it up or down to close. The seek bar only seeks, and a mouse drag stays with the controls. The pull needs `@useombra/core` 0.1.1, which adding the item brings.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-root.tsx", "ombra-trigger.tsx"],
+        change:
+          "One root can hold a gallery per message or post: a trigger takes a `payload`, `itemIds` can be a function of it, and `useOmbraPayload()` reads it. The root also takes `payload`, `defaultPayload` and `onPayloadChange`. Triggers no longer render each time the viewer changes.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-root.tsx", "ombra-viewer.tsx"],
+        change:
+          "`revealItem` brings back the trigger of a virtualized list, so the close lands on its thumbnail instead of fading.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-slides.tsx"],
+        change:
+          "Items added or removed while the viewer is open never move the photo on screen, even mid-swipe.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-controls.tsx", "ombra-history.tsx", "use-pull.ts"],
+        change: "Import the core from npm. They work as before.",
+      },
+      {
+        item: "ombra-zoom",
+        files: ["use-zoom.ts"],
+        change: "Imports the core from npm. It works as before.",
+      },
+      {
+        item: "ombra-gallery",
+        files: ["ombra-gallery.tsx"],
+        change:
+          "Imports the core from npm, and leaves the root's payload props out of its own, since it holds one gallery.",
+      },
+      {
+        item: "ombra-album",
+        files: ["ombra-album.tsx"],
+        change: "Leaves the root's payload props out of its own, since it holds one gallery.",
+      },
+      {
+        item: "ombra-core",
+        files: "every file",
+        change:
+          "New: the core's source, for projects that copy it instead of installing the package. It brings `ombra-morph`, which the other items no longer install.",
+      },
+      {
+        item: "svelte/ombra",
+        files: ["ombra-video.svelte"],
+        change: "The same swipe and pull on a playing video as in React.",
+      },
+      {
+        item: "vue/ombra",
+        files: ["ombra-video.vue"],
+        change: "The same swipe and pull on a playing video as in React.",
+      },
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-12-16",
     summary:
