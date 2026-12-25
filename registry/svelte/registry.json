@@ -11,7 +11,7 @@
       "dependencies": [
         "@ui-sdk/core@0.1.0-beta.26",
         "@ui-sdk/svelte@0.1.0-beta.26",
-        "@useombra/core@^0.1.0",
+        "@useombra/core@^0.1.1",
         "cn"
       ],
       "registryDependencies": [],
@@ -148,7 +148,7 @@
       "type": "registry:block",
       "title": "Ombra gallery",
       "description": "The gallery recipe for Svelte 5: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
-      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
       "registryDependencies": ["local:ombra"],
       "files": [
         {
@@ -208,7 +208,7 @@
       "type": "registry:block",
       "title": "Ombra bento",
       "description": "A bento layout for the Svelte gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
-      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
       "registryDependencies": ["local:ombra", "local:ombra-gallery"],
       "files": [
         {
@@ -223,7 +223,7 @@
       "type": "registry:block",
       "title": "Ombra mosaic",
       "description": "A justified mosaic layout for the Svelte gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
-      "dependencies": ["@useombra/core@^0.1.0", "cn"],
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
       "registryDependencies": ["local:ombra", "local:ombra-gallery"],
       "files": [
         {

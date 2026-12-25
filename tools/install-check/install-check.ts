@@ -40,7 +40,9 @@
  * The projects go in `~/.cache/ombra/tmp`, or in `TMPDIR` when it is set (`tools/temp-folder.ts`).
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
- * [--update-snapshots]`. With no target it runs the items check and every fixture. `--item` limits the items check to one item.
+ * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
+ * check and every fixture. `--item` limits the items check to one item. The items check runs up to
+ * four installs at a time, or `--concurrency`, and `--shard` runs one part of it, as CI does.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -54,6 +56,7 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -66,6 +69,7 @@ import { openTempFolder, removeTempFolder, removeTempFoldersWhenStopped } from "
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./layer-check.ts";
+import { parseShard, runPool, shardOf } from "./pool.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
 
@@ -479,6 +483,8 @@ const { values: options, positionals } = parseArgs({
     item: { type: "string" },
     core: { type: "string", default: "released" },
     "update-snapshots": { type: "boolean" },
+    concurrency: { type: "string", default: String(Math.min(4, availableParallelism())) },
+    shard: { type: "string", default: "1/1" },
   },
 });
 
@@ -498,6 +504,13 @@ if (options.core !== "released" && options.core !== "checkout") {
   throw new Error(`Unknown core ${options.core}. Use released or checkout.`);
 }
 
+const concurrency = Number(options.concurrency);
+
+if (!Number.isInteger(concurrency) || concurrency < 1) {
+  throw new Error(`--concurrency must be a whole number from 1, not ${options.concurrency}.`);
+}
+
+const shard = parseShard(options.shard);
 const coreSource: CoreSource = options.core;
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
 
@@ -570,13 +583,15 @@ try {
       continue;
     }
 
-    for (const item of registry.items) {
-      if (options.item !== undefined && item.name !== options.item) continue;
+    const checks = registry.items
+      .filter((item) => options.item === undefined || item.name === options.item)
+      .flatMap((item) => [
+        () => checkItem(item, "base", origin),
+        ...(item.type === "registry:example" ? [] : [() => checkItem(item, "ui-sdk", origin)]),
+      ]);
 
-      await checkItem(item, "base", origin);
-
-      if (item.type !== "registry:example") await checkItem(item, "ui-sdk", origin);
-    }
+    // Each check has a project folder of its own, so they share only the npm cache and the server.
+    await runPool(shardOf(checks, shard), concurrency);
 
     // A snapshot whose item is gone would never be compared again.
     const names = new Set(registry.items.map((item) => `${item.name}.txt`));
