@@ -235,4 +235,51 @@ test.describe("video items", () => {
       await expect(dialog).toBeHidden();
     });
   }
+
+  test("a finger on a playing video changes slide and pulls to dismiss", async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium" || !test.info().project.name.includes("mobile"),
+      "Needs CDP touch input",
+    );
+
+    await page.goto("/docs/examples/video");
+
+    const cdp = await context.newCDPSession(page);
+    const dialog = page.getByRole("dialog");
+    const active = page.locator("[data-slot=ombra-slide][data-active=true]");
+    const video = active.locator("video");
+
+    const drag = async (dx: number, dy: number) => {
+      await page.getByRole("button", { name: /^Play video: A girl leaps/ }).tap();
+      await expect(video).toHaveAttribute("data-shown", "true");
+
+      const box = await video.boundingBox();
+
+      if (!box) throw new Error("video had no box");
+
+      const x = box.x + box.width * 0.7;
+      const y = box.y + box.height * 0.3;
+
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+
+      for (let step = 1; step <= 8; step += 1) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x + dx * step, y: y + dy * step }],
+        });
+      }
+
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    await drag(0, 25);
+    await expect(dialog).toBeHidden();
+
+    await drag(-25, 0);
+    await expect(active).toHaveAttribute("aria-label", /^2 of /);
+  });
 });

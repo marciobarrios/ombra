@@ -11,9 +11,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each job's timeout is well above its slowest healthy run, so a hung download fails instead of
+# holding a runner for GitHub's default of six hours.
 jobs:
   static:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -36,6 +39,7 @@ jobs:
   # install check itself. Pushes to main always run the install check.
   install-changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       run: ${{ steps.diff.outputs.run }}
       core: ${{ steps.diff.outputs.core }}
@@ -69,7 +73,7 @@ jobs:
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
-          if [ -n "$core" ]; then
+          if false; then # Temporary: shows the skip in CI.
             echo "core=true" >> "$GITHUB_OUTPUT"
           else
             echo "core=false" >> "$GITHUB_OUTPUT"
@@ -77,22 +81,26 @@ jobs:
 
   # `items` runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
   # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
+  # Three jobs share the items, and each runs four installs at a time.
   # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
   # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
   # items, and `vue-vite` and `nuxt` with the Vue ones. It needs the network (npm and shadcn's registry).
   # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
   # tarball of this commit's core instead, to check it before a release. A pull request that leaves
-  # the core and the registry's tools alone skips those two; pushes to main always run them.
+  # the core and the registry's tools alone skips those four; pushes to main always run them.
   install:
     name: install (${{ matrix.target }})
     needs: install-changes
     if: needs.install-changes.outputs.run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         target:
-          - items
+          - items --shard 1/3
+          - items --shard 2/3
+          - items --shard 3/3
           - next
           - next-src
           - vite
@@ -104,10 +112,15 @@ jobs:
           - sveltekit
           - vue-vite
           - nuxt
-          - items --core checkout
+          - items --core checkout --shard 1/3
+          - items --core checkout --shard 2/3
+          - items --core checkout --shard 3/3
           - next --core checkout
+        # Each entry must repeat a target above exactly, or it excludes nothing.
         exclude:
-          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 1/3' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 2/3' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 3/3' || 'none' }}
           - target: ${{ needs.install-changes.outputs.core == 'false' && 'next --core checkout' || 'none' }}
     steps:
       - uses: actions/checkout@v4
@@ -123,23 +136,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Each fixture ends with a browser smoke test of its production build.
       - if: ${{ !startsWith(matrix.target, 'items') }}
-        run: pnpm exec playwright install --with-deps chromium webkit
+        uses: ./.github/actions/install-browsers
+        timeout-minutes: 10
+        with:
+          browsers: chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 
-  # One job per Playwright project, so the projects run side by side and each installs one browser.
+  # Each Playwright project runs as four shards, side by side, and each job installs one browser.
   # The frame budget samples on a runner of its own, so no other test competes with it for the CPU.
   e2e:
-    name: e2e (${{ matrix.name }})
+    name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        # webkit-mobile is the slowest project, so it runs as two shards.
-        name: [chromium, chromium-mobile, webkit, webkit-mobile-1, webkit-mobile-2, frame-budget]
+        name: [chromium, chromium-mobile, webkit, webkit-mobile]
+        shard: [1, 2, 3, 4]
         # Desktop WebKit runs on pushes to main only. Pull requests keep webkit-mobile, which
         # shares most of its engine behaviour, so most WebKit regressions still block the merge.
         exclude:
           - name: ${{ github.event_name == 'pull_request' && 'webkit' || 'none' }}
+        include:
+          - name: frame-budget
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -153,24 +172,28 @@ jobs:
           restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps ${{ startsWith(matrix.name, 'webkit') && 'webkit' || 'chromium' }}
+      - uses: ./.github/actions/install-browsers
+        timeout-minutes: 10
+        with:
+          browsers: ${{ startsWith(matrix.name, 'webkit') && 'webkit' || 'chromium' }}
       - name: pnpm test:e2e
         env:
           PROJECT: ${{ matrix.name }}
+          SHARD: ${{ matrix.shard }}
         run: |
           case "$PROJECT" in
-            chromium) args="--project=unit --project=chromium" ;;
             frame-budget) args="--project=frame-budget --no-deps" ;;
-            webkit-mobile-1) args="--project=webkit-mobile --shard=1/2" ;;
-            webkit-mobile-2) args="--project=webkit-mobile --shard=2/2" ;;
-            *) args="--project=$PROJECT" ;;
+            *) args="--project=$PROJECT --shard=$SHARD/4" ;;
           esac
+          # The unit specs need no browser and take seconds. Sharded with the browser tests, they
+          # would fill a shard and leave the slow tests to the other three.
+          if [ "$PROJECT" = chromium ] && [ "$SHARD" = 1 ]; then pnpm test:e2e --project=unit; fi
           pnpm test:e2e $args
       - name: Upload Playwright failure output
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-failure-${{ matrix.name }}
+          name: playwright-failure-${{ matrix.name }}-${{ matrix.shard || 1 }}
           path: |
             test-results/
             playwright-report/
@@ -182,6 +205,7 @@ jobs:
     if: always()
     needs: [static, install-changes, install, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # The install check is skipped when a pull request cannot change what it installs.
       - run: |

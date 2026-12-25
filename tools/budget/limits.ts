@@ -40,7 +40,7 @@
  * `createViewer` (MAR-726) saved 212, and moving `OmbraRoot`'s parts registry and requests into
  * the core's `createGalleryRoot` (MAR-727) 76. Moving the thumbnail strip, photo loading and the
  * controls' focus rule there, for a page with no framework (MAR-728), added 109, and returning focus for
- * a dialog that leaves it alone 6.
+ * a dialog that leaves it alone 6. Swiping and pulling from a video with controls added 27.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -48,25 +48,25 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_571;
+export const CORE_GZIP_MEASURED_BYTES = 34_598;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_070;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_223;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_126;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_239;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
  * here, so the two add up to more than the total.
  */
-export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_667;
+export const REACT_LAYER_GZIP_MEASURED_BYTES = 12_699;
 
 /** Current gzip size of the Svelte layer alone, as Svelte compiles it (MAR-746). */
-export const SVELTE_LAYER_GZIP_MEASURED_BYTES = 15_150;
+export const SVELTE_LAYER_GZIP_MEASURED_BYTES = 15_200;
 
 /** Current gzip size of the Vue layer alone, as Vue compiles it (MAR-776). */
-export const VUE_LAYER_GZIP_MEASURED_BYTES = 15_918;
+export const VUE_LAYER_GZIP_MEASURED_BYTES = 15_960;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

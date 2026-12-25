@@ -419,7 +419,7 @@ const video: Guide = {
             'The active video asks the browser to buffer (`preload="auto"`), a neighbouring video to fetch only its metadata (`metadata`), and one further away nothing (`none`), while neighbouring photos decode in full. On a connection that saves data, only the active slide is asked to load. `preload` is a hint: how much each browser fetches is up to it.',
             "A swipe to another slide pauses the video. A close pauses it too, and the FLIP close dissolves the frame on screen into the poster on the way back to the thumbnail.",
             "A video slide has no `OmbraZoom`, so it does not zoom and the zoom buttons disable themselves.",
-            "The page cannot tell where native controls sit inside the video, so a drag that starts on the video seeks rather than swipes or pulls. Swipe or pull from the space around it, or use the arrows, the close button or Escape.",
+            "On touch, swipe sideways on the video to change slide and pull it up or down to close. A drag that starts on the seek bar, or in the strip along the video's bottom edge, only seeks. A mouse drag on the video stays with its controls: use the arrows, the close button or Escape.",
           ],
         },
         {
