@@ -235,4 +235,39 @@ test.describe("video items", () => {
       await expect(dialog).toBeHidden();
     });
   }
+
+  test("a finger on a playing video pulls to dismiss", async ({ page, context, browserName }) => {
+    test.skip(
+      browserName !== "chromium" || !test.info().project.name.includes("mobile"),
+      "Needs CDP touch input",
+    );
+
+    await page.goto("/docs/examples/video");
+
+    const cdp = await context.newCDPSession(page);
+    const dialog = page.getByRole("dialog");
+    const video = page.locator("[data-slot=ombra-slide][data-active=true] video");
+
+    await page.getByRole("button", { name: /^Play video: A girl leaps/ }).tap();
+    await expect(video).toHaveAttribute("data-shown", "true");
+
+    const box = await video.boundingBox();
+
+    if (!box) throw new Error("video had no box");
+
+    const x = box.x + box.width * 0.7;
+    const y = box.y + box.height * 0.3;
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+
+    for (let step = 1; step <= 8; step += 1) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: y + 25 * step }],
+      });
+    }
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(dialog).toBeHidden();
+  });
 });

@@ -10,8 +10,15 @@ import { judgeMomentum, startMomentumTail } from "./wheel-momentum";
 /** A drag picks its axis once it has moved this far, so a tap or a jitter never pulls. */
 const AXIS_LOCK_PX = 8;
 
-// Elements whose own controls take a drag: a press on one never starts a pull.
+// Elements with controls of their own, which can take a drag (see `keepsPress`).
 const MEDIA_CONTROLS = "video[controls], audio[controls]";
+
+/**
+ * The strip along a video's bottom edge that its seek bar takes, at most half its height. The bar
+ * is within 24 pixels of the edge on iOS and Android. The rest is for Chrome, whose first move can
+ * come 20 pixels after the press (see `onPointerMove`).
+ */
+const SEEK_STRIP_PX = 48;
 
 /** A release farther than this from where the photo started dismisses, however slow. */
 const DISMISS_DISTANCE = 110;
@@ -65,6 +72,8 @@ export function attachPull(
   // One gesture at a time: a pointer drag or a trackpad swipe.
   let source: "pointer" | "wheel" | null = null;
   let pointerId = -1;
+  // The last primary pointer whose press was judged, so a refused drag stays refused.
+  let judgedId = -1;
   let axis: "x" | "y" | null = null;
   let startX = 0;
   let startY = 0;
@@ -273,12 +282,19 @@ export function attachPull(
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    // A primary pointer is the only one down, so an earlier drag has ended, even when a
+    // video's controls kept its lift from the page.
+    if (event.isPrimary) {
+      judgedId = event.pointerId;
+
+      if (source === "pointer" && axis !== "y") source = null;
+    }
+
     if (dismissed || !settings.current.enabled) return;
 
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
-    // Native media controls sit inside the element, where a drag may be on the seek bar.
-    if (event.target instanceof Element && event.target.closest(MEDIA_CONTROLS)) return;
+    if (keepsPress(event)) return;
 
     if (source === "pointer") {
       // A second finger before the drag picked its axis is a pinch, and the zoom
@@ -305,6 +321,12 @@ export function attachPull(
   };
 
   const onPointerMove = (event: PointerEvent) => {
+    // Chrome keeps a touch's `pointerdown` from the page while a video shows its controls, so
+    // the drag starts at the first move the page hears of.
+    if (event.isPrimary && event.pointerId !== judgedId && event.pointerType !== "mouse") {
+      onPointerDown(event);
+    }
+
     if (source !== "pointer" || event.pointerId !== pointerId) return;
 
     const dx = event.clientX - startX;
@@ -450,6 +472,26 @@ export function attachPull(
     onPullChange(false);
     setProgress(0);
   };
+}
+
+/**
+ * Whether a press belongs to a media element's own controls. The page cannot tell where they are
+ * inside the element, so a finger on a video pulls from anywhere but the strip along its bottom
+ * edge, where every browser puts the seek bar. A mouse drag stays with the video, because its
+ * release is a click that plays or pauses. So does any press on a video in full screen.
+ */
+function keepsPress(event: PointerEvent): boolean {
+  if (!(event.target instanceof Element)) return false;
+
+  const media = event.target.closest(MEDIA_CONTROLS);
+
+  if (!media) return false;
+
+  if (event.pointerType === "mouse" || media.matches("audio, :fullscreen")) return true;
+
+  const { bottom, height } = media.getBoundingClientRect();
+
+  return event.clientY > bottom - Math.min(SEEK_STRIP_PX, height / 2);
 }
 
 /** Signed vertical speed in pixels per second, positive downward. */
