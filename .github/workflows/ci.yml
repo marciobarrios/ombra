@@ -64,6 +64,7 @@ jobs:
 
   # `items` runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
   # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
+  # Three jobs share the items, and each runs four installs at a time.
   # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
   # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
   # items, and `vue-vite` and `nuxt` with the Vue ones. It needs the network (npm and shadcn's registry).
@@ -78,7 +79,9 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - items
+          - items --shard 1/3
+          - items --shard 2/3
+          - items --shard 3/3
           - next
           - next-src
           - vite
@@ -90,7 +93,9 @@ jobs:
           - sveltekit
           - vue-vite
           - nuxt
-          - items --core checkout
+          - items --core checkout --shard 1/3
+          - items --core checkout --shard 2/3
+          - items --core checkout --shard 3/3
           - next --core checkout
     steps:
       - uses: actions/checkout@v4
