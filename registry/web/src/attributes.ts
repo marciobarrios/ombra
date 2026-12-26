@@ -10,3 +10,14 @@ export function setAttributes(node: Element, attributes: Attributes) {
     else if (node.getAttribute(name) !== text) node.setAttribute(name, text);
   }
 }
+
+export function create<Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag,
+  attributes: Attributes,
+): HTMLElementTagNameMap[Tag] {
+  const node = document.createElement(tag);
+
+  setAttributes(node, attributes);
+
+  return node;
+}

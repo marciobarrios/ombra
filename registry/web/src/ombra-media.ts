@@ -18,7 +18,7 @@ import { OmbraElement } from "./ombra-element";
  */
 export class OmbraMediaElement extends OmbraElement {
   protected mount({ root }: Gallery): MountedPart {
-    const itemId = this.closest("ombra-slide")?.getAttribute("item-id") ?? "";
+    const itemId = this.slideItemId;
     const width = this.#pixels("width");
     const height = this.#pixels("height");
     const measuring = width === undefined || height === undefined;

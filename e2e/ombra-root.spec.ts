@@ -109,11 +109,13 @@ async function asks(page: Page, readout: string, kind: "open" | "active") {
   return JSON.parse(value ?? "[]") as unknown[];
 }
 
-// The same parents and test IDs around the React, Svelte (MAR-743) and Vue (MAR-773) roots.
+// The same parents and test IDs around the React, Svelte (MAR-743) and Vue (MAR-773) roots, and
+// around the custom elements (MAR-359).
 const benches = [
   { name: "React", url: "/spike/root" },
   { name: "Svelte", url: "/spike/svelte?bench=root" },
   { name: "Vue", url: "/spike/vue?bench=root" },
+  { name: "Web Components", url: "/spike/web?bench=root" },
 ] as const;
 
 for (const { name, url } of benches) {
@@ -331,7 +333,7 @@ for (const { name, url } of benches) {
     test("a trigger's payload picks its gallery, and the feed never renders again", async ({
       page,
     }) => {
-      // Only React components render again. The Svelte and Vue benches count nothing.
+      // Only React components render again. The other benches count nothing.
       const counts = name === "React";
       const renders = () => page.evaluate(() => ({ ...window.ombraRenders }));
       const others = [first.id, second.id, fifth.id];
