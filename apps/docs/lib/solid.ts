@@ -124,7 +124,7 @@ export default defineConfig({
       blocks: [
         {
           kind: "text",
-          text: "[Solid UI](https://www.solid-ui.com)'s CLI has a `components.json` too, and neither CLI accepts the other's file. Save the file above as `components.shadcn.json`, with `~` in place of `@` in its aliases, and swap it in while you add an Ombra item:",
+          text: "[Solid UI](https://www.solid-ui.com)'s CLI has a `components.json` too, and neither CLI accepts the other's file. Save the file above as `components.shadcn.json`, with `~` in place of `@` in its aliases and the `tailwind.css` path from your Solid UI file, and swap it in while you add an Ombra item:",
         },
         {
           kind: "code",
@@ -139,7 +139,7 @@ export default defineConfig({
         },
         {
           kind: "text",
-          text: "Solid UI's theme already sets the two colours.",
+          text: "Solid UI's theme already sets the two colours. The examples below import from `@/components/ombra`, so write `~/components/ombra` instead.",
         },
       ],
     },

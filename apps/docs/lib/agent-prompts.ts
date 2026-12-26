@@ -103,7 +103,7 @@ const solidSetup = `Set up Ombra in this project. Ombra is a lightbox for Solid 
 Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or bun x). If a package manager policy, such as a minimum release age, blocks an install, stop and ask me rather than working around it.
 
 1. Check the requirements: Solid 2, Tailwind CSS 4 and TypeScript 5 or later. If one is missing or older, such as Solid 1 or SolidStart, stop and tell me. Do not upgrade anything without asking.
-2. If the project has no components.json, write it by hand and add the @ alias, as the guide says for Vite. Do not run shadcn init: it installs React packages. If components.json names solid-ui.com in its $schema, keep it, and follow "With Solid UI" in the guide for the next step.
+2. If the project has no components.json, write it by hand and add the @ alias, as the guide says for Vite. Do not run shadcn init: it installs React packages. If components.json names solid-ui.com in its $schema, shadcn cannot read it: write components.shadcn.json as "With Solid UI" in the guide says, put it in place of components.json just before the command in step 3, and put Solid UI's file back right after.
 3. Commit or stash nothing yourself, but check that the global CSS file has no uncommitted changes. If the components directory already has an ombra folder, stop and ask me, because the next command overwrites its files. Then add Ombra with the command for the project's package manager, with --yes --overwrite after it so it does not stop to ask:
 
 ${solidInstallLines}
