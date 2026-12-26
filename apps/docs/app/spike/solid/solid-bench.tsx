@@ -1,11 +1,12 @@
 /** @jsxImportSource @solidjs/web */
+import { OmbraGallery } from "@ombra/solid/ombra-gallery";
 import { render } from "@solidjs/web";
 import { parseMorphEngine } from "@useombra/core/types";
 
 import { photos, spikePhotos } from "../photos";
 import { videoItems } from "../recipes/recipe-items";
 import { zoomRecipe } from "../vanilla/recipe";
-import { SolidGallery } from "./solid-gallery";
+import { SolidRecipesBench } from "./solid-recipes-bench";
 import { SolidRootHarness } from "./solid-root-harness";
 import { SolidZoomBench } from "./solid-zoom-bench";
 
@@ -25,11 +26,13 @@ function benchFor(query: URLSearchParams) {
   switch (query.get("bench")) {
     case "root":
       return <SolidRootHarness />;
+    case "recipes":
+      return <SolidRecipesBench />;
     case "zoom":
       return <SolidZoomBench recipe={zoomRecipe(query.get("zoom"))} />;
     default:
       return (
-        <SolidGallery
+        <OmbraGallery
           items={galleryItems(query)}
           morph={parseMorphEngine(query.get("engine"))}
           morphFallback={query.get("fallback") === "auto" ? "auto" : "off"}
