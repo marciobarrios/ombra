@@ -72,17 +72,20 @@ export function PromptPanel({
           if (variant) dispatch({ type: "framework-selected", framework: variant.framework });
         }}
       >
-        {/* With a picker, the title takes a row of its own on a phone and needs room above it. */}
+        {/* On a phone the picker takes a row of its own, below the title and the button. */}
         <div className={`${headerClassName} flex-wrap ${picks ? "pt-2 sm:pt-0" : ""}`}>
-          <div className="flex min-w-0 items-center gap-2 pl-1">
+          <div className="flex min-w-0 items-center gap-2 pl-1 max-sm:flex-1">
             <Sparkles aria-hidden="true" className="size-4 shrink-0 text-brand" />
-            <h3 id={id} className="text-sm font-medium">
+            <h3 id={id} className="min-w-0 text-sm font-medium">
               {prompt.title}
             </h3>
           </div>
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="contents min-w-0 items-center gap-3 sm:flex">
             {picks ? (
-              <Tabs.List aria-label="Framework" className={tabListClassName}>
+              <Tabs.List
+                aria-label="Framework"
+                className={`${tabListClassName} order-last w-full sm:order-none sm:w-auto`}
+              >
                 {prompt.variants.map((variant) => (
                   <Tabs.Tab
                     key={variant.framework}

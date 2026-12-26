@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import type { HarnessAction } from "../apps/docs/app/spike/root/harness-actions";
 import { photos } from "../apps/docs/app/spike/photos";
-import { nuxtPort, svelteKitPort } from "./server-port";
+import { nuxtPort, solidPort, svelteKitPort } from "./server-port";
 
 const items = photos.slice(0, 5);
 
@@ -158,7 +158,7 @@ for (const { name, url } of benches) {
       await expect(viewer(page)).toHaveCount(0);
     });
 
-    test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
+    test("photos added around the one on screen, or rebuilt, never move or replace it", async ({
       page,
     }) => {
       await openFrom(page, "free", third.alt);
@@ -199,6 +199,15 @@ for (const { name, url } of benches) {
       expect(midGlide.back).toBeLessThan(0.05);
       expect(midGlide.travel).toBeLessThan(1.05);
       await expectActive(page, fourth.alt, "8 / 11");
+
+      // The same photos in new objects keep their elements, so nothing on screen loads again.
+      const image = await viewer(page)
+        .locator("[data-slot=ombra-slide][data-active=true] img")
+        .elementHandle();
+
+      await harness(page, { type: "items-rebuilt", section: "free" });
+      await expectActive(page, fourth.alt, "8 / 11");
+      expect(await image?.evaluate((element) => element.isConnected)).toBe(true);
     });
 
     test("controlled: a refused open leaves the viewer closed", async ({ page }) => {
@@ -390,17 +399,16 @@ for (const { name, url } of benches) {
   });
 }
 
-const servers = [
-  {
-    name: "SvelteKit",
-    port: svelteKitPort,
-    // The portal moves to the body as the gallery hydrates.
-    hydrated: async (page: Page) => {
-      const portal = page.locator("body > [data-slot=ombra-portal]").first();
+// Svelte and Solid put the portal in the body as the gallery hydrates.
+const portalInBody = async (page: Page) => {
+  const portal = page.locator("body > [data-slot=ombra-portal]").first();
 
-      await portal.waitFor({ state: "attached" });
-    },
-  },
+  await portal.waitFor({ state: "attached" });
+};
+
+const servers = [
+  { name: "SvelteKit", port: svelteKitPort, hydrated: portalInBody },
+  { name: "Solid", port: solidPort, hydrated: portalInBody },
   {
     name: "Nuxt",
     port: nuxtPort,
@@ -410,8 +418,8 @@ const servers = [
   },
 ];
 
-// `apps/sveltekit` and `apps/nuxt` are development builds, so the warnings of Svelte, Vue and
-// UI SDK reach the console.
+// `apps/sveltekit`, `apps/nuxt` and `apps/solid` are development builds, so the warnings of Svelte,
+// Vue, Solid and UI SDK reach the console.
 for (const { name, port, hydrated } of servers) {
   test(`${name} renders the galleries on the server and hydrates them quietly`, async ({
     page,

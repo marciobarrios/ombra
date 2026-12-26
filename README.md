@@ -1,6 +1,6 @@
 # Ombra
 
-Ombra (Catalan for “shadow”) is an open-source lightbox for React, Svelte, Vue, and plain HTML. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
+Ombra (Catalan for “shadow”) is an open-source lightbox for React, Svelte, Vue, Solid, and plain HTML. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
 
 The core is React, [Base UI](https://base-ui.com) Dialog, and Tailwind. There is no animation library in the core. The public API is composition-first: assemble triggers, slides, media, and controls in JSX, with editable defaults copied into your app. Two editable recipes, a grid gallery and a single-cover album, are built from the same parts. See the [composition guide](COMPOSITION.md) for the parts, the recipes, and the morph-engine spike at `/spike`.
 
@@ -31,7 +31,7 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 | `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`, core copies from npm's newest release |
 | `pnpm registry:validate`            | `shadcn registry validate` on `registry.json`                                   |
 
-`pnpm test:e2e` expects a production build already, because Playwright starts `next start`, and serves the SvelteKit and Nuxt test apps 2000 and 4000 ports higher. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
+`pnpm test:e2e` expects a production build already, because Playwright starts `next start`, and serves the SvelteKit, Nuxt and Solid test apps 2000, 4000 and 6000 ports higher. It serves the build on a port derived from the checkout's path (3100 to 3999), so two worktrees can run the suite at the same time, each against its own server. A server already on that port fails the run rather than being tested; `E2E_PORT` picks another port. `pnpm start` alone serves on <http://127.0.0.1:3000>.
 
 ## Performance
 
@@ -65,6 +65,12 @@ Vue 3 projects set up for [shadcn-vue](https://www.shadcn-vue.com) do the same f
 npx shadcn-vue@latest add https://www.useombra.dev/r/vue/ombra-gallery.json
 ```
 
+Solid 2 projects use shadcn's own CLI, with the items under `/r/solid/`. It needs a `components.json` written by hand, which the guide at `/docs/solid` gives:
+
+```bash
+npx shadcn@latest add https://www.useombra.dev/r/solid/ombra-gallery.json
+```
+
 For plain HTML, Astro and other frameworks, the custom elements come from npm as `@useombra/web`, or from a CDN. The guide is at `/docs/web-components`.
 
 To name the React items as `@ombra/<item>` (`npx shadcn add @ombra/ombra-gallery`, `npx shadcn search @ombra`), add `"registries": { "@ombra": "https://www.useombra.dev/r/{name}.json" }` to the project's `components.json`. `shadcn build` publishes the index, `/r/registry.json`, next to the items, which `shadcn search`, `shadcn list` and the shadcn MCP server read.
@@ -89,18 +95,20 @@ Each file belongs to exactly one item. An item that imports another item's files
 
 Each file exports its own parts; there is no barrel file, so an optional item never rewrites a file another item installed. Import from the file: `@/components/ombra/ombra-root`. Zoom and the controls stay in `ombra`, because the viewer and the dialog import them.
 
-### Svelte and Vue items
+### Svelte, Vue and Solid items
 
 `registry/svelte/registry.json` lists the Svelte layer's items: `ombra`, `ombra-gallery`, `ombra-album`, `ombra-bento` and `ombra-mosaic`. `pnpm registry:build` also builds these, with shadcn-svelte's CLI, into `apps/docs/public/r/svelte`. It adds the React `ombra` item's global CSS and each file's version line on the way, so the Svelte sources carry neither. `pnpm test:install svelte-vite sveltekit` installs them into fresh projects.
 
 `registry/vue/registry.json` does the same for the Vue layer, with the same item names. shadcn-vue's CLI builds it into `apps/docs/public/r/vue`, and `pnpm test:install vue-vite nuxt` installs it.
+
+`registry/solid/registry.json` does the same for the Solid layer. shadcn's own CLI builds it into `apps/docs/public/r/solid`, and `pnpm test:install solid-vite` installs it.
 
 ### Releases
 
 Copied source has no package version, so every library file (not the examples) ends with one line naming the Ombra release and its item. It is the last line because `shadcn add` drops any comment above a file's first statement. The root `package.json` `version` is the release. To cut one:
 
 1. Bump `version` in the root `package.json`.
-2. Run `pnpm registry:stamp`, which rewrites every React file's version line from it. The Svelte and Vue files get theirs when the registry is built.
+2. Run `pnpm registry:stamp`, which rewrites every React file's version line from it. The Svelte, Vue and Solid files get theirs when the registry is built.
 3. Add the release to the top of `releases` in `apps/docs/lib/upgrading.ts`: the date, the breaking changes in the public parts, and the changed files per item. The docs site renders it at `/docs/changelog`.
 
 The `unit` project fails while a version line or the changelog's newest release names another version.
@@ -122,10 +130,11 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 - `apps/docs` — Next.js App Router docs shell and the `/spike` page
 - `apps/sveltekit` — private SvelteKit app that tests the Svelte layer on a server
 - `apps/nuxt` — private Nuxt app that tests the Vue layer on a server
+- `apps/solid` — private Solid 2 app that tests the Solid layer on a server
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
 - `registry/svelte` — the Svelte 5 layer and its shadcn-svelte registry
 - `registry/vue` — the Vue 3 layer and its shadcn-vue registry
-- `registry/solid` — the Solid 2 layer, not in a registry yet
+- `registry/solid` — the Solid 2 layer and its shadcn registry
 - `registry/web` — `@useombra/web`, the Web Components layer, an npm package with a CDN build
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)

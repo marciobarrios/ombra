@@ -35,7 +35,8 @@
  * checkout's files, so only `--core checkout` compares them.
  *
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
- * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
+ * `svelte.ts`, the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`, and the
+ * Solid items, with shadcn, into the Vite project of `solid.ts`.
  *
  * The custom elements are an npm package, not items: `html` and `astro` check this checkout's
  * `@useombra/web`, from its CDN build and from npm's tarball (`web-check.ts`).
@@ -522,6 +523,8 @@ const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
 buildRegistry(path.join(out, "r"), coreSource);
+
+buildLayerRegistry("solid", path.join(out, "r/solid"));
 
 buildLayerRegistry("svelte", path.join(out, "r/svelte"));
 

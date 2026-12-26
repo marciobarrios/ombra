@@ -15,6 +15,7 @@ import type { Guide } from "./guides";
 import { documentedItems } from "./install";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
+import { solid } from "./solid";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 import { vue } from "./vue";
@@ -55,6 +56,7 @@ const groups: readonly NavGroup[] = [
       quickStart,
       svelte,
       vue,
+      solid,
       webComponents,
       upgrading,
       changelog,
