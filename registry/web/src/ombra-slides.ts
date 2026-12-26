@@ -122,8 +122,11 @@ export class OmbraSlidesElement extends OmbraElement {
     const fill = (itemId: string, slide: HTMLElement) => {
       const source = sourceOf(itemId);
 
-      // The page can put another slide in the template for an item on screen.
-      if (filled.has(slide) && filled.get(slide) === source) return;
+      // The page can put another slide in the template for an item on screen. While a morph runs it
+      // holds the photo that is there, so the new one waits for it to land.
+      if (filled.has(slide) && (filled.get(slide) === source || gallery.state.phase !== "open")) {
+        return;
+      }
 
       filled.set(slide, source);
       slide.replaceChildren(...copyContent(source));

@@ -179,7 +179,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
     if (!this.isConnected || (!this.#album && !cover)) return;
 
-    const { trigger, button, label, slides } = (this.#album ??= this.#build());
+    const { trigger, slides } = (this.#album ??= this.#build());
 
     for (const [itemId, { slide }] of this.#slides) {
       if (this.#photos.some(({ id }) => id === itemId)) continue;
@@ -207,20 +207,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
       return;
     }
 
-    const coverKey = JSON.stringify(cover);
-
     setAttributes(trigger, { "item-id": cover.id });
-
-    if (this.#coverKey !== coverKey) {
-      this.#coverKey = coverKey;
-      // Without a height from `cover-class`, the image's width and height give the cover its ratio,
-      // before it loads too.
-      button.replaceChildren(
-        pictureFor(cover, "(min-width: 768px) 40vw, 100vw", "h-full w-full object-cover"),
-        label,
-      );
-    }
-
     this.#paint();
 
     if (trigger.parentNode !== this) this.prepend(trigger);
@@ -252,8 +239,27 @@ export class OmbraAlbumElement extends OmbraRootElement {
     return album;
   }
 
+  #paintCover({ button, label }: Album) {
+    const [cover] = this.#photos;
+    const key = JSON.stringify(cover);
+    const flying = this.phase === "opening" || this.phase === "closing";
+
+    // A morph holds the image that is there, so a new one waits for it to land.
+    if (!cover || key === this.#coverKey || (flying && this.#coverKey !== null)) return;
+
+    this.#coverKey = key;
+    // Without a height from `cover-class`, the image's width and height give the cover its ratio,
+    // before it loads too.
+    button.replaceChildren(
+      pictureFor(cover, "(min-width: 768px) 40vw, 100vw", "h-full w-full object-cover"),
+      label,
+    );
+  }
+
   readonly #paint = () => {
     if (!this.#album) return;
+
+    this.#paintCover(this.#album);
 
     const { button, label, title, track } = this.#album;
     const name = this.getAttribute("name") ?? "";
