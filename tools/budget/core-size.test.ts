@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 
+import { buildWebPackage } from "../web-package/build.ts";
 import { assertWithinBudget, isBannedSpecifier, measureCore } from "./core-size.ts";
 import {
   ANIMATED_PROPERTY_NAMES,
@@ -15,7 +17,9 @@ import {
   REACT_LAYER_GZIP_MEASURED_BYTES,
   SVELTE_LAYER_GZIP_MEASURED_BYTES,
   VUE_LAYER_GZIP_MEASURED_BYTES,
+  WEB_CDN_GZIP_MEASURED_BYTES,
   WEB_LAYER_GZIP_MEASURED_BYTES,
+  WEB_STYLESHEET_GZIP_MEASURED_BYTES,
 } from "./limits.ts";
 
 const within: Parameters<typeof assertWithinBudget>[0] = {
@@ -81,6 +85,20 @@ test("the gallery and album bundle stays inside the gzip budget and loads zoom a
   assertWithinBudget(measurement);
 });
 
+test("the CDN build of the custom elements keeps its size", async () => {
+  await buildWebPackage();
+
+  const gzipOf = (file: string) => {
+    const code = readFileSync(new URL(`../../registry/web/dist/${file}`, import.meta.url), "utf8");
+
+    // A release changes the version in the banner, and with it the size.
+    return gzipSync(code.replace(/^\/\*! @useombra\/web .*\n/, ""), { level: 9 }).length;
+  };
+
+  assert.equal(gzipOf("cdn/ombra.js"), WEB_CDN_GZIP_MEASURED_BYTES);
+  assert.equal(gzipOf("ombra.css"), WEB_STYLESHEET_GZIP_MEASURED_BYTES);
+});
+
 test("the docs quote the enforced ceilings", () => {
   const page = readFileSync(
     new URL("../../apps/docs/app/performance/page.tsx", import.meta.url),
@@ -100,6 +118,8 @@ test("the docs quote the enforced ceilings", () => {
     SVELTE_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     VUE_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     WEB_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
+    WEB_CDN_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
+    WEB_STYLESHEET_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     `${IPHONE_FRAME_LIMIT_MS} ms`,
     `${CHROMIUM_FRAME_CEILING_MS} ms`,
     `${INP_LIMIT_MS} ms`,

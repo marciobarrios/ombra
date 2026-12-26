@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
 
 import { chromium, expect, webkit } from "@playwright/test";
+import type { Browser } from "@playwright/test";
 
 /** The section the examples page wraps the smoke gallery in. */
 export const smokeGalleryLabel = "Smoke gallery";
@@ -52,11 +53,69 @@ async function waitForPage(url: string, server: { exited: boolean; output: () =>
 /** Set on `<html>` by a Svelte or Vue fixture's page once it runs in the browser. */
 export const PAGE_READY = "data-page-ready";
 
+/** A page of the built site, by its path. */
+export type SmokePage = {
+  path: string;
+  /** The region that holds the gallery, on a page with others. */
+  region?: string;
+  /** What the viewer's close button is called, when that is what the page sets. */
+  closeName?: string;
+};
+
+async function openBrowseAndClose(browser: Browser, url: string, smokePage: SmokePage) {
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  const errors: string[] = [];
+
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${url}${smokePage.path}`);
+
+  const { region, closeName } = smokePage;
+  const gallery = region ? page.getByRole("region", { name: region }) : page.locator("body");
+  const tiles = gallery.locator("[data-slot=ombra-trigger]");
+  const dialog = page.getByRole("dialog");
+
+  // A click before hydration does nothing. A custom element's button gets its slot once it works.
+  await expect
+    .poll(() =>
+      tiles
+        .first()
+        .evaluate(
+          (tile, ready) =>
+            document.documentElement.hasAttribute(ready) ||
+            tile.closest("ombra-trigger") !== null ||
+            Object.keys(tile).some((key) => key.startsWith("__reactProps")),
+          PAGE_READY,
+        ),
+    )
+    .toBe(true);
+  await tiles.first().click();
+  await expect(dialog).toHaveAttribute("data-phase", "open");
+  // Without Ombra's classes, the viewer opens in the flow of the page.
+  await expect(dialog).toHaveCSS("position", "fixed");
+
+  if (closeName) await expect(dialog.getByRole("button", { name: closeName })).toBeVisible();
+
+  await page.keyboard.press("ArrowRight");
+
+  const slide = dialog.locator("[data-slot=ombra-slide]").nth(1);
+
+  await expect(slide).toHaveAttribute("data-active", "true");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // Focus returns to the tile of the photo the viewer closed on.
+  await expect(tiles.nth(1)).toBeFocused();
+
+  if (errors.length > 0) throw new Error(`The page threw:\n${errors.join("\n")}`);
+
+  await page.close();
+}
+
 /** Serves the built fixture with `serve(port)` and runs the smoke test against it. */
 export async function smokeTest(
   dir: string,
   serve: (port: number) => readonly string[],
   log: (line: string) => void,
+  pages: readonly SmokePage[] = [{ path: "", region: smokeGalleryLabel }],
 ): Promise<void> {
   const port = await freePort();
   const [command = "", ...args] = serve(port);
@@ -74,55 +133,18 @@ export async function smokeTest(
   child.on("exit", () => (server.exited = true));
 
   try {
-    await waitForPage(url, server);
+    await waitForPage(`${url}${pages[0]?.path ?? ""}`, server);
 
     for (const browserType of [chromium, webkit]) {
       const browser = await browserType.launch();
 
       try {
-        const page = await browser.newPage({ reducedMotion: "no-preference" });
-        const errors: string[] = [];
-
-        page.on("pageerror", (error) => errors.push(error.message));
-        await page.goto(url);
-
-        const tiles = page
-          .getByRole("region", { name: smokeGalleryLabel })
-          .locator("[data-slot=ombra-trigger]");
-
-        const dialog = page.getByRole("dialog");
-
-        // A click before hydration does nothing.
-        await expect
-          .poll(() =>
-            tiles
-              .first()
-              .evaluate(
-                (tile, ready) =>
-                  document.documentElement.hasAttribute(ready) ||
-                  Object.keys(tile).some((key) => key.startsWith("__reactProps")),
-                PAGE_READY,
-              ),
-          )
-          .toBe(true);
-        await tiles.first().click();
-        await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute(
-          "data-phase",
-          "open",
-        );
-        await page.keyboard.press("ArrowRight");
-        await expect(dialog.locator("[data-slot=ombra-slide][data-active=true]")).toHaveAttribute(
-          "aria-label",
-          /^2 of /,
-        );
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden();
-        // Focus returns to the tile of the photo the viewer closed on.
-        await expect(tiles.nth(1)).toBeFocused();
-
-        if (errors.length > 0) throw new Error(`The page threw:\n${errors.join("\n")}`);
-
-        log(`${browserType.name()}: opens, goes to the next photo, closes, focus returns`);
+        for (const smokePage of pages) {
+          await openBrowseAndClose(browser, url, smokePage);
+          log(
+            `${browserType.name()}: /${smokePage.path} opens, goes to the next photo, closes, focus returns`,
+          );
+        }
       } finally {
         await browser.close();
       }

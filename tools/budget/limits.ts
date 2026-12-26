@@ -72,7 +72,16 @@ export const VUE_LAYER_GZIP_MEASURED_BYTES = 15_960;
  * Current gzip size of the custom elements alone, as a browser loads them (MAR-359). It covers every
  * element, the bento and the mosaic included: `@useombra/web` registers them all.
  */
-export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_144;
+export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_493;
+
+/**
+ * Current gzip size of what a page without a bundler loads from the CDN: the elements with the core,
+ * UI SDK and `cn` in one file, and the stylesheet for a page without Tailwind. The version in the
+ * script's first line does not count.
+ */
+export const WEB_CDN_GZIP_MEASURED_BYTES = 106_245;
+
+export const WEB_STYLESHEET_GZIP_MEASURED_BYTES = 8_982;
 
 /**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries

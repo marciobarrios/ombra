@@ -5,7 +5,7 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 import { readableOn } from "./contrast";
 
-export type CodeLanguage = "tsx" | "svelte" | "vue" | "bash" | "css" | "json";
+export type CodeLanguage = "tsx" | "svelte" | "vue" | "astro" | "html" | "bash" | "css" | "json";
 
 /** One coloured run of text. `light` and `dark` are the two theme colours. */
 export type CodeToken = { content: string; light: string; dark: string };
@@ -25,7 +25,7 @@ const panels = { light: "#f4f0e7", dark: "#171717" } as const;
 
 let highlighter: Promise<HighlighterCore> | undefined;
 
-// The JavaScript regex engine and six grammars keep Shiki out of WebAssembly and the full bundle.
+// The JavaScript regex engine and eight grammars keep Shiki out of WebAssembly and the full bundle.
 function loadHighlighter(): Promise<HighlighterCore> {
   highlighter ??= createHighlighterCore({
     themes: [import("shiki/themes/ayu-light.mjs"), import("shiki/themes/ayu-dark.mjs")],
@@ -33,6 +33,8 @@ function loadHighlighter(): Promise<HighlighterCore> {
       import("shiki/langs/tsx.mjs"),
       import("shiki/langs/svelte.mjs"),
       import("shiki/langs/vue.mjs"),
+      import("shiki/langs/astro.mjs"),
+      import("shiki/langs/html.mjs"),
       import("shiki/langs/bash.mjs"),
       import("shiki/langs/css.mjs"),
       import("shiki/langs/json.mjs"),

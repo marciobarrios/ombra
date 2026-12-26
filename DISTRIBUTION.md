@@ -61,7 +61,7 @@ The core and the registry have separate versions.
 - **The core** has its own semver version in `registry/core/package.json`. A core fix does not restamp the copied files.
 - **The registry** release stays the root `package.json` version, written as the last line of each copied file. The copied core files name the core's version there instead.
 
-- **The elements** have their own semver version in `registry/web/package.json`. A core release always releases them too, because the CDN build holds a copy of the core (`updateInternalDependents` in `.changeset/config.json`).
+- **The elements** have their own semver version in `registry/web/package.json`. A core release always releases them too, because the CDN build holds a copy of the core (`updateInternalDependents` in `.changeset/config.json`). That release is a patch, so a core break that also changes how the elements behave needs a minor changeset for `@useombra/web` too.
 
 A core change is breaking when a layer already copied into a project would stop compiling or behave wrongly with it. That covers more than exported names and types:
 
@@ -77,7 +77,7 @@ Before 1.0, a breaking change raises the minor version and everything else raise
 2. Changesets keeps a version pull request open, as a draft. Mark it ready for review to start its checks: GitHub starts none for a pull request that a workflow opened. Merging it is the decision to release.
 3. A GitHub Actions job packs both packages with pnpm and publishes the tarball of each new version with the npm CLI, the core first, through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers). That needs no stored npm token and adds provenance by itself. It then tags the commit `@useombra/core@<version>` or `@useombra/web@<version>`, with the changelog entry as a GitHub release. Pull requests that touch a package run the same checks and an `npm publish --dry-run`.
 
-The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the core and checks the tarball: every module typechecks with TypeScript 5, 6 and 7 and loads in Node. `pnpm web:check` does the same for the elements, and checks that the CDN file imports nothing and that both stylesheets hold the classes.
+The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the core and checks the tarball: every module typechecks with TypeScript 5, 6 and 7 and loads in Node. `pnpm web:check` does the same for the elements, and checks that the CDN file imports nothing and that both stylesheets hold the classes. `pnpm test:install html astro` opens pages on the packed tarball in Chromium and WebKit: plain HTML on the CDN file and `ombra.css`, and an Astro project with and without Tailwind.
 
 Registry releases keep the process in the [README](README.md#releases).
 
@@ -128,6 +128,7 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | Svelte layer alone           | the gallery and album recipes, with the core left external                  | exact size                                |
 | Vue layer alone              | the gallery and album recipes, with the core left external                  | exact size                                |
 | Web Components layer alone   | every element, bento and mosaic included, with the core left external       | exact size                                |
+| Web Components CDN build     | `cdn/ombra.js`, with everything it needs, and `ombra.css`                   | exact size of each                        |
 | Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
 | Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
 
