@@ -5,7 +5,18 @@ type Cleanup = (() => void) | void | undefined;
 type Pending = { depth: number; order: number; run: () => void };
 
 /** How deep each part sits under `OmbraRoot`. A part's effects run before a shallower part's. */
-export const DEPTH = { root: 0, portal: 1, surface: 2, slides: 3, slide: 4, media: 5 } as const;
+export const DEPTH = {
+  root: 0,
+  portal: 1,
+  surface: 2,
+  slides: 3,
+  strip: 3,
+  slide: 4,
+  thumbnail: 4,
+  zoom: 5,
+  media: 6,
+  video: 7,
+} as const;
 
 const sameValues = (last: readonly unknown[], next: readonly unknown[]) =>
   last.length === next.length && next.every((value, at) => Object.is(value, last[at]));

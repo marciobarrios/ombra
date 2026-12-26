@@ -46,30 +46,14 @@ const galleries: readonly Gallery[] = [
     url: (query = "") => `/spike/web?${query}`,
     zoomUrl: (mode) => `/spike/web?bench=zoom&zoom=${mode}`,
   },
-];
-
-const noZoomBench = () => {
-  throw new Error("This page has no zoom bench yet.");
-};
-
-// Layers with no zoom, controls or captions of their own yet.
-const started: readonly Gallery[] = [
-  // Ombra's Solid layer (MAR-788).
+  // Ombra's Solid layer (MAR-358).
   {
     name: "Solid",
     pathname: "/spike/solid",
     url: (query = "") => `/spike/solid?${query}`,
-    zoomUrl: noZoomBench,
+    zoomUrl: (mode) => `/spike/solid?bench=zoom&zoom=${mode}`,
   },
 ];
-
-function describeEach(pages: readonly Gallery[], title: string, tests: (gallery: Gallery) => void) {
-  for (const gallery of pages) {
-    test.describe(`${title} (${gallery.name})`, () => {
-      tests(gallery);
-    });
-  }
-}
 
 /**
  * Waits until a press on the first trigger opens the viewer. The server renders React's triggers,
@@ -91,10 +75,9 @@ export async function triggersReady(page: Page, { name }: Gallery) {
 
 /** `test.describe` once for each gallery. The tests go to `gallery.url()`. */
 export function describeGalleries(title: string, tests: (gallery: Gallery) => void) {
-  describeEach(galleries, title, tests);
-}
-
-/** The same with the pages of layers still being built, for the open, close and navigation specs. */
-export function describeStartedGalleries(title: string, tests: (gallery: Gallery) => void) {
-  describeEach([...galleries, ...started], title, tests);
+  for (const gallery of galleries) {
+    test.describe(`${title} (${gallery.name})`, () => {
+      tests(gallery);
+    });
+  }
 }

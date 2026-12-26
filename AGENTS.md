@@ -53,7 +53,7 @@ Runtime dependencies:
 - `describeGalleries` runs them on `/spike/vue` as well, the Vue variant's bench (MAR-772, MAR-773), with the same `?bench=root`, `?bench=zoom`, `?bench=video` and `?bench=recipes` (MAR-774).
 - `apps/nuxt` (package `nuxt-app`) is the same for the Vue recipes, on Nuxt's server (MAR-775): the same two pages, a development build of Vue through `vite.mode`, and the same test. Playwright serves it 4000 ports above the docs app.
 - `describeGalleries` runs them on `/spike/web` too, the Web Components variant's bench (MAR-359), with the same `?bench=root`, `?bench=zoom` and `?bench=video`. It has no recipes yet: the page's HTML and script are the bench's own.
-- The open, close and navigation specs also run on the pages of layers still being built, through `describeStartedGalleries`: `/spike/solid`, the start of the Solid variant (MAR-788). Move a layer to `galleries` in `e2e/galleries.ts` when it gains what the other specs need.
+- `describeGalleries` runs them on `/spike/solid` too, the Solid variant's bench (MAR-788, MAR-358), with the same `?bench=root`, `?bench=zoom` and `?bench=video`. It has no recipes yet: the gallery and its viewer are the bench's own.
 
 ## Registry
 

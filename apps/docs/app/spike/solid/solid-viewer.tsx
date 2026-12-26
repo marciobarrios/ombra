@@ -1,32 +1,61 @@
 /** @jsxImportSource @solidjs/web */
 import { OmbraBackdrop } from "@ombra/solid/ombra-backdrop";
+import { OmbraCaption } from "@ombra/solid/ombra-caption";
+import { OmbraChrome } from "@ombra/solid/ombra-chrome";
 import { OmbraClose } from "@ombra/solid/ombra-close";
 import { OmbraContent } from "@ombra/solid/ombra-content";
 import { RootContext } from "@ombra/solid/ombra-context";
+import { OmbraCounter } from "@ombra/solid/ombra-counter";
 import { OmbraMedia } from "@ombra/solid/ombra-media";
+import { OmbraNext } from "@ombra/solid/ombra-next";
 import { OmbraPortal } from "@ombra/solid/ombra-portal";
+import { OmbraPrevious } from "@ombra/solid/ombra-previous";
 import { OmbraSlide } from "@ombra/solid/ombra-slide";
 import { OmbraSlides } from "@ombra/solid/ombra-slides";
+import { OmbraThumbnail } from "@ombra/solid/ombra-thumbnail";
+import { OmbraThumbnails } from "@ombra/solid/ombra-thumbnails";
 import { OmbraTitle } from "@ombra/solid/ombra-title";
+import { OmbraVideo } from "@ombra/solid/ombra-video";
+import { OmbraZoom } from "@ombra/solid/ombra-zoom";
+import { OmbraZoomIn } from "@ombra/solid/ombra-zoom-in";
+import { OmbraZoomOut } from "@ombra/solid/ombra-zoom-out";
+import { OmbraZoomReset } from "@ombra/solid/ombra-zoom-reset";
 import { activeIndex, isOpen } from "@useombra/core/gallery-state";
 import { loadAhead } from "@useombra/core/load-window";
 import { For, Show, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 
 import type { SpikePhoto } from "../photos";
-import { SolidStrip } from "./solid-strip";
 
-const ARROWS = [
-  {
-    by: -1,
-    label: "Previous photo",
-    slot: "ombra-previous",
-    path: "M12 4 L6 10 L12 16",
-    side: "start-2",
-  },
-  { by: 1, label: "Next photo", slot: "ombra-next", path: "M8 4 L14 10 L8 16", side: "end-2" },
-] as const;
+function Icon(props: { path: string; class?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" class={["size-5", props.class]} aria-hidden="true">
+      <path
+        d={props.path}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
 
-/** The counter, arrows, caption and strip are the bench's own until they are Ombra parts. */
+export function SolidPlayMark(props: { class: string }) {
+  return (
+    <svg viewBox="0 0 24 24" class={props.class} aria-hidden="true">
+      <path
+        d="M8 6 L18 12 L8 18 Z"
+        fill="currentColor"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The gallery's viewer, from Ombra's parts: the controls, the caption and the thumbnail strip. */
 export function SolidViewer(props: { items: readonly SpikePhoto[] }) {
   const context = useContext(RootContext);
   const index = createMemo(() => Math.max(0, activeIndex(context.gallery)));
@@ -52,10 +81,11 @@ export function SolidViewer(props: { items: readonly SpikePhoto[] }) {
     },
   );
 
-  const announce = (_itemId: string, position: number, count: number) => {
-    const caption = props.items[position - 1]?.caption;
+  const announce = (itemId: string, position: number, count: number) => {
+    const item = props.items.find(({ id }) => id === itemId);
+    const slide = `${item?.video ? "Video" : "Image"} ${position} of ${count}`;
 
-    return `Image ${position} of ${count}${caption ? `. ${caption}` : ""}`;
+    return item?.caption ? `${slide}. ${item.caption}` : slide;
   };
 
   function Photo(slide: { item: SpikePhoto; active: boolean }) {
@@ -86,6 +116,16 @@ export function SolidViewer(props: { items: readonly SpikePhoto[] }) {
         >
           This photo could not load.
         </span>
+        {/* A video plays over its poster, which is what the morph flies. */}
+        <Show when={slide.item.video}>
+          {(sources) => (
+            <OmbraVideo>
+              <For each={sources()}>
+                {(source) => <source src={source.src} type={source.type} />}
+              </For>
+            </OmbraVideo>
+          )}
+        </Show>
       </OmbraMedia>
     );
   }
@@ -96,84 +136,97 @@ export function SolidViewer(props: { items: readonly SpikePhoto[] }) {
       <OmbraContent data-slot="ombra-viewer">
         <OmbraTitle class="sr-only">{active()?.alt}</OmbraTitle>
         <div data-slot="ombra-sheet" class="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div data-slot="ombra-chrome">
+          <OmbraChrome>
             <header class="flex touch-none items-start justify-between gap-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]">
-              <span
-                data-slot="ombra-counter"
-                class="font-mono text-xs tracking-wide whitespace-nowrap text-(--ombra-ink)/80 tabular-nums"
-              >
-                {`${index() + 1} / ${props.items.length}`}
-              </span>
-              <OmbraClose aria-label="Close">
-                <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
-                  <path
-                    d="M5 5 L15 15 M15 5 L5 15"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </OmbraClose>
+              <OmbraCounter class="font-mono text-xs tracking-wide whitespace-nowrap text-(--ombra-ink)/80 tabular-nums" />
+              <div class="flex items-center gap-1">
+                <OmbraZoomOut aria-label="Zoom out">
+                  <Icon path="M4 10 H16" />
+                </OmbraZoomOut>
+                <OmbraZoomReset aria-label="Reset zoom">
+                  <Icon path="M5 5 H15 V15 H5 Z" />
+                </OmbraZoomReset>
+                <OmbraZoomIn aria-label="Zoom in">
+                  <Icon path="M10 4 V16 M4 10 H16" />
+                </OmbraZoomIn>
+                <OmbraClose aria-label="Close">
+                  <Icon path="M5 5 L15 15 M15 5 L5 15" />
+                </OmbraClose>
+              </div>
             </header>
-          </div>
+          </OmbraChrome>
           <div class="relative min-h-0 min-w-0 flex-1">
             <OmbraSlides aria-label="Photographs" announce={announce}>
               {(at, itemId) => (
                 <Show when={props.items[at()]}>
                   {(item) => (
                     <OmbraSlide itemId={itemId} aria-label={`${at() + 1} of ${props.items.length}`}>
-                      <Photo item={item()} active={at() === index()} />
+                      {/* A video slide does not zoom. */}
+                      <Show
+                        when={item().video}
+                        fallback={
+                          <OmbraZoom>
+                            <Photo item={item()} active={at() === index()} />
+                          </OmbraZoom>
+                        }
+                      >
+                        <Photo item={item()} active={at() === index()} />
+                      </Show>
                     </OmbraSlide>
                   )}
                 </Show>
               )}
             </OmbraSlides>
-            <For each={ARROWS}>
-              {(arrow) => (
-                <div
-                  data-slot="ombra-chrome"
-                  class={["pointer-events-none absolute inset-y-0 flex items-center", arrow.side]}
-                >
-                  <button
-                    type="button"
-                    data-slot={arrow.slot}
-                    aria-label={arrow.label}
-                    disabled={!props.items[index() + arrow.by]}
-                    class="pointer-events-auto inline-flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-(--ombra-surface)/40 text-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-current disabled:opacity-30"
-                    onClick={() => {
-                      context.step(arrow.by);
-                    }}
-                  >
-                    <svg viewBox="0 0 20 20" class="size-5 rtl:-scale-x-100" aria-hidden="true">
-                      <path
-                        d={arrow.path}
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              )}
-            </For>
-          </div>
-          <div data-slot="ombra-chrome">
-            <footer class="pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-              <div
-                data-slot="ombra-caption"
-                class="mb-3 box-border h-5 touch-none overflow-hidden px-1 text-center text-sm leading-5 text-ellipsis whitespace-nowrap text-(--ombra-ink)/80 [@media(max-height:30rem)]:mb-0"
+            <OmbraChrome class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]">
+              <OmbraPrevious
+                aria-label="Previous photo"
+                class="pointer-events-auto bg-(--ombra-surface)/40"
               >
-                {active()?.caption}
-              </div>
-              <Show when={props.items.length > 1}>
-                <SolidStrip items={props.items} index={index()} />
-              </Show>
-            </footer>
+                <Icon path="M12 4 L6 10 L12 16" class="rtl:-scale-x-100" />
+              </OmbraPrevious>
+            </OmbraChrome>
+            <OmbraChrome class="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-[max(0.5rem,env(safe-area-inset-right))] rtl:pe-[max(0.5rem,env(safe-area-inset-left))]">
+              <OmbraNext
+                aria-label="Next photo"
+                class="pointer-events-auto bg-(--ombra-surface)/40"
+              >
+                <Icon path="M8 4 L14 10 L8 16" class="rtl:-scale-x-100" />
+              </OmbraNext>
+            </OmbraChrome>
           </div>
+          <OmbraChrome>
+            <footer class="pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+              <OmbraCaption class="mb-3 [@media(max-height:30rem)]:mb-0">
+                {active()?.caption}
+              </OmbraCaption>
+              <OmbraThumbnails aria-label="Thumbnails" class="[@media(max-height:30rem)]:hidden">
+                <For each={props.items}>
+                  {(item) => (
+                    <OmbraThumbnail
+                      itemId={item.id}
+                      aria-label={item.video ? `Video: ${item.alt}` : item.alt}
+                      class="relative"
+                    >
+                      <img
+                        src={item.thumbSrc}
+                        alt=""
+                        class="h-full w-full rounded-[6px] object-cover outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10"
+                      />
+                      <Show when={item.video}>
+                        <span
+                          data-slot="ombra-video-marker"
+                          aria-hidden="true"
+                          class="pointer-events-none absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-black/60 text-white"
+                        >
+                          <SolidPlayMark class="size-2.5" />
+                        </span>
+                      </Show>
+                    </OmbraThumbnail>
+                  )}
+                </For>
+              </OmbraThumbnails>
+            </footer>
+          </OmbraChrome>
         </div>
       </OmbraContent>
     </OmbraPortal>

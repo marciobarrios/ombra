@@ -46,6 +46,24 @@ export function OmbraPortal(props: { children?: JSX.Element }) {
 
   const viewing = createMemo(() => isOpen(context.gallery));
 
+  // Bumped as a zoom surface mounts or leaves, so `surface` looks for it again.
+  const [zooms, setZooms] = createSignal(0);
+
+  onSettled(() =>
+    root.subscribeZoom(() => {
+      setZooms((count) => count + 1);
+    }),
+  );
+
+  // The active slide's zoom surface. It mounts after its slide, and a slide can lose it.
+  const surface = createMemo(() => {
+    zooms();
+
+    const { activeId } = context.gallery;
+
+    return activeId === null ? null : root.zoomFor(activeId);
+  });
+
   const settings = createMemo<MorphSettings>(() => ({
     phase: context.gallery.phase,
     ids: context.gallery.itemIds,
@@ -104,9 +122,10 @@ export function OmbraPortal(props: { children?: JSX.Element }) {
     ([open]) => (open ? viewer.guardPageZoom() : undefined),
   );
 
+  // A zoom ends with the surface it was on.
   effect(
     DEPTH.portal,
-    () => [context.gallery.activeId],
+    () => [context.gallery.activeId, surface()],
     ([activeId]) => {
       viewer.rendered(activeId);
     },
@@ -182,6 +201,12 @@ export function OmbraPortal(props: { children?: JSX.Element }) {
           get "data-pulling"() {
             return gestures().pulling ? "true" : "false";
           },
+        },
+        get zoomable() {
+          return surface() !== null;
+        },
+        get zoomed() {
+          return gestures().zoomed;
         },
       }}
     >

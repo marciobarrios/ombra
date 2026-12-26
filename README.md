@@ -123,7 +123,7 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 - `registry/ombra` — source copied by the registry. It is also a private workspace package so TypeScript and Next can resolve React from outside `apps/docs`.
 - `registry/svelte` — the Svelte 5 layer and its shadcn-svelte registry
 - `registry/vue` — the Vue 3 layer and its shadcn-vue registry
-- `registry/solid` — the start of the Solid 2 layer, not in a registry yet
+- `registry/solid` — the Solid 2 layer, not in a registry yet
 - `registry/web` — the Web Components layer, not published yet
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
