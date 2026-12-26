@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-import { Portal } from "@solidjs/web";
+import { Portal, isServer } from "@solidjs/web";
 import type { JSX } from "@solidjs/web";
 import { chromeReducer } from "@useombra/core/chrome-tap";
 import type { ChromeVisibility } from "@useombra/core/chrome-tap";
@@ -173,7 +173,10 @@ export function OmbraPortal(props: { children?: JSX.Element }) {
     ([open]) => (open ? driver.watchInput() : undefined),
   );
 
+  // Solid cleans up after a server render too, where there is no page to clean.
   onCleanup(() => {
+    if (isServer) return;
+
     viewer.unbindGestures();
     driver.destroy();
 

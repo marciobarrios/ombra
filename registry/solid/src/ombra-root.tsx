@@ -154,11 +154,14 @@ export function OmbraRoot(props: OmbraRootProps) {
 
   // UI SDK checks that each trigger has a name in a task after it mounts, and the opening morph
   // hides the thumbnail that names one. So a gallery that starts open opens in the task after that.
+  // On a page the server rendered, UI SDK queues the check just after this runs, hence two tasks.
   const [named, setNamed] = createSignal(false);
 
   onSettled(() => {
-    const checked = setTimeout(() => {
-      setNamed(true);
+    let checked = setTimeout(() => {
+      checked = setTimeout(() => {
+        setNamed(true);
+      });
     });
 
     return () => {

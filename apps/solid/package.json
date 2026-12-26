@@ -1,0 +1,24 @@
+{
+  "name": "solid-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "node dist/server/node.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ombra/solid": "workspace:*",
+    "@solidjs/web": "2.0.6",
+    "@useombra/core": "workspace:*",
+    "solid-js": "2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "typescript": "7.0.2",
+    "vite": "8.4.5"
+  }
+}

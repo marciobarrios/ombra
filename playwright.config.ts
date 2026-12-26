@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { nuxtPort, serverPort, svelteKitPort } from "./e2e/server-port";
+import { nuxtPort, serverPort, solidPort, svelteKitPort } from "./e2e/server-port";
 
 // Each worktree serves its build on a port of its own, so two checkouts can run the suite at the
 // same time without one testing the other's server. Set E2E_PORT to choose the port.
@@ -43,6 +43,13 @@ export default defineConfig({
       command: "pnpm --filter nuxt-app preview",
       url: `http://127.0.0.1:${nuxtPort(port)}`,
       env: { HOST: "127.0.0.1", PORT: String(nuxtPort(port)) },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: "pnpm --filter solid-app preview",
+      url: `http://127.0.0.1:${solidPort(port)}`,
+      env: { HOST: "127.0.0.1", PORT: String(solidPort(port)) },
       reuseExistingServer: false,
       timeout: 120_000,
     },
