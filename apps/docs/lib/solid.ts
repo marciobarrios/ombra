@@ -248,7 +248,7 @@ export default defineConfig({
           kind: "list",
           items: [
             "Fixes to the gestures, morphs and zoom arrive with `npm update @useombra/core`.",
-            "Each copied file ends with a line naming the Ombra release and the item it came from. To see what a newer one changes, run the add command again with `--diff` and a file, as in `--diff ombra-viewer.tsx`; without one it prints only the first five. To take it, commit your work, run the command with `--overwrite`, and put your own edits back from the diff.",
+            "Each copied file ends with a line naming the Ombra release and the item it came from. To see what a newer one changes, run the add command again with `--diff` and a file, as in `--diff ombra-gallery.tsx`; without one it prints only the first five. To take it, commit your work, run the command with `--overwrite`, and put your own edits back from the diff.",
             "Each time you add `ombra`, shadcn 4.23 appends its `@property --ombra-pull-live` rule to your global CSS again. The copies are identical and harmless; delete the extra ones.",
           ],
         },
