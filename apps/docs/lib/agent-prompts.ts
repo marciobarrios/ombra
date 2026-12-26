@@ -119,7 +119,7 @@ const reactUpgrade = `Upgrade Ombra in this project to its newest release. Ombra
 First read the upgrade guide, ${DOCS_ORIGIN}/docs/upgrading.md, and what each release changed, ${DOCS_ORIGIN}/docs/changelog.md. ${runCommands}
 
 1. Find the installed release. The last line of each file in the ombra folder names the release and the item it came from. Ombra's files from before 0.1.0 have no such line. If a last line says "From @useombra/core" and a version, not "From Ombra", the project copies the behaviour core, or part of it, on purpose: stop and ask me how to go on.
-2. If git shows uncommitted changes, stop and ask me to commit them. Then find my edits: in the git history, find the commit that added each Ombra file, or that last upgraded it, and compare that version with the file now. Write down every edit, file by file. If the history cannot tell my edits from Ombra's code, say so, and ask me about any line you are unsure of.
+2. If the project is not in git, or git ignores the ombra folder, stop and tell me: nothing could undo the next steps. If git shows uncommitted changes, stop and ask me to commit them. Then find my edits: in the git history, find the commit that added each Ombra file, or that last upgraded it, and compare that version with the file now. Write down every edit, file by file. If the history cannot tell my edits from Ombra's code, say so, and ask me about any line you are unsure of.
 3. Review what the new release changes before you write anything. For each Ombra item the project uses, run its command with --diff. Leave out ombra-morph, whose files are now old copies (step 6). For the ombra item:
 
 ${commandLines(installCommands("ombra"), " --diff")}
@@ -167,14 +167,14 @@ export function exampleInstallPrompt({
 
 If it is not clear which page I mean, ask me first. ${runCommands}
 
-1. Check the requirements: React 19, Tailwind CSS 4, TypeScript 5 or later, and a components.json from shadcn. If one is missing or older, stop and tell me. ${DOCS_ORIGIN}/docs/installation.md has the setup.
+1. Check the requirements: React 19, Tailwind CSS 4, TypeScript 5 or later, and a components.json from shadcn. If one is missing or older, stop and tell me. ${DOCS_ORIGIN}/docs/installation.md has the setup. If git shows uncommitted changes, stop and ask me to commit them. If the components directory already has an ombra folder, the last line of each file in it names its release: if that is older than the newest one in ${DOCS_ORIGIN}/docs/changelog.md, or there is no such line, stop and tell me to upgrade first with ${DOCS_ORIGIN}/docs/upgrading.md.
 2. Install the example with the command for the project's package manager:
 
 ${commandLines(installCommands(item.name))}
 
    It copies the example into an examples folder (${directory}, under src in a src layout or app in React Router), and installs the Ombra parts and packages it needs.${pages.length > 0 ? ` In a Next.js app it also adds the routes the example needs, under src in a src layout: ${pages.join(", ")}. Keep them.` : ""} If it asks to overwrite a file that is already there, answer no: the file may hold my edits. If it adds a second copy of a rule to the global CSS file, delete the copy.
 3. Read the installed example and ${DOCS_ORIGIN}${markdownPath}, which explains what each part of it does.
-4. Adapt it to my page. Use the page's own photos and media in place of the example's, and our existing components and styles. Fill in every field the example's items have, with a stable id, alt text and the real width and height for each. Move the finished component to where the page's other components live and update every import of it, then delete the files in the examples folder that nothing imports any more.
+4. Adapt it to my page. Use the page's own photos and media in place of the example's, and our existing components and styles. Fill in every field the example's items have, with a stable id, alt text and the real width and height for each. Move the finished component to where the page's other components live and update every import of it, then delete the files this install added to the examples folder that nothing imports any more. Leave the files that were there before.
 5. Run the project's typecheck and lint, and fix what you added.
 
 Constraints:
