@@ -139,9 +139,9 @@ export default function PerformancePage() {
         The budget also measures the two halves on their own. The framework-free core alone is
         31,239 bytes gzipped, with every export of every module the recipes load. The React layer
         alone is 12,699 bytes, with the core left external. Measured the same way, the Svelte layer
-        alone is 15,200 bytes, the Vue layer alone 15,960, and the custom elements, bento and mosaic
-        included, 16,144. Each part compresses separately there, so a layer and the core add up to
-        more than their total.
+        alone is 15,200 bytes, the Vue layer alone 15,960, the Solid layer alone 13,846, and the
+        custom elements, bento and mosaic included, 16,144. Each part compresses separately there,
+        so a layer and the core add up to more than their total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}

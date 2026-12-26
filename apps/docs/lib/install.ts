@@ -1,4 +1,5 @@
 import registry from "../../../registry.json" with { type: "json" };
+import solidRegistry from "../../../registry/solid/registry.json" with { type: "json" };
 import svelteRegistry from "../../../registry/svelte/registry.json" with { type: "json" };
 import vueRegistry from "../../../registry/vue/registry.json" with { type: "json" };
 
@@ -34,17 +35,24 @@ function itemUrl(name: string): string {
   return `${DOCS_ORIGIN}/r/${name}.json`;
 }
 
-/** The framework layers with a registry and a CLI of their own: shadcn-svelte and shadcn-vue. */
-export type Layer = "svelte" | "vue";
+/** The framework layers with a registry of their own. */
+export type Layer = "solid" | "svelte" | "vue";
 
-const layerRegistries = { svelte: svelteRegistry, vue: vueRegistry } as const;
+const layerRegistries = {
+  solid: solidRegistry,
+  svelte: svelteRegistry,
+  vue: vueRegistry,
+} as const;
+
+/** The CLI that installs a layer's items. Solid's is shadcn's own. */
+const layerClis = { solid: "shadcn", svelte: "shadcn-svelte", vue: "shadcn-vue" } as const;
 
 export function layerItems(layer: Layer): readonly { name: string; description: string }[] {
   return layerRegistries[layer].items;
 }
 
 export function layerInstallCommands(layer: Layer, name: string): readonly InstallCommand[] {
-  const add = `shadcn-${layer}@latest add ${itemUrl(`${layer}/${name}`)}`;
+  const add = `${layerClis[layer]}@latest add ${itemUrl(`${layer}/${name}`)}`;
 
   return [
     { manager: "pnpm", command: `pnpm dlx ${add}` },
@@ -56,6 +64,9 @@ export function layerInstallCommands(layer: Layer, name: string): readonly Insta
 
 /** The `registries` entry in `components.json` that lets shadcn resolve `@ombra/<item>` (MAR-89). */
 export const ombraRegistry = { "@ombra": `${DOCS_ORIGIN}/r/{name}.json` } as const;
+
+/** The same entry for the Solid items. */
+export const ombraSolidRegistry = { "@ombra": `${DOCS_ORIGIN}/r/solid/{name}.json` } as const;
 
 /** The same entry for shadcn-vue. shadcn-svelte has no registry names. */
 export const ombraVueRegistry = { "@ombra": `${DOCS_ORIGIN}/r/vue/{name}.json` } as const;

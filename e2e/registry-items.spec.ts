@@ -620,24 +620,36 @@ function listed(names: readonly string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-// MAR-746 and MAR-776: shadcn-svelte installs these from `/r/svelte/<item>.json`, and shadcn-vue from
-// `/r/vue/<item>.json`. `pnpm test:install` checks that they compile in a project; these checks need
+// MAR-746, MAR-776 and MAR-358: shadcn-svelte installs these from `/r/svelte/<item>.json`, shadcn-vue
+// from `/r/vue/<item>.json`, and shadcn itself from `/r/solid/<item>.json`. `pnpm test:install` checks that they compile in a project; these checks need
 // no network. `dependency` is how an item names another in the source, and `built` in what the CLI
 // builds from it.
 const layers = [
   {
+    layer: "solid",
+    dependency: (name: string) => `https://www.useombra.dev/r/solid/${name}.json`,
+    built: (name: string) => `https://www.useombra.dev/r/solid/${name}.json`,
+    target: (file: string) => `@components/ombra/${file}`,
+    framework: ["solid-js", "@solidjs/web"],
+  },
+  {
     layer: "svelte",
     dependency: (name: string) => `local:${name}`,
     built: (name: string) => `./${name}.json`,
+    target: (file: string) => `ombra/${file}`,
+    framework: ["svelte"],
   },
   {
     layer: "vue",
     dependency: (name: string) => `https://www.useombra.dev/r/vue/${name}.json`,
     built: (name: string) => `https://www.useombra.dev/r/vue/${name}.json`,
+    // shadcn-vue has no target: it copies a file to its path inside the components folder.
+    target: () => undefined,
+    framework: ["vue"],
   },
 ] as const;
 
-for (const { layer, dependency, built: builtDependency } of layers) {
+for (const { layer, dependency, built: builtDependency, target, framework } of layers) {
   test.describe(`${layer} registry items`, () => {
     const { items } = layerRegistry(layer);
 
@@ -657,7 +669,7 @@ for (const { layer, dependency, built: builtDependency } of layers) {
       expect([...paths].sort()).toEqual([...sources, "registry/ombra/gallery-layout.ts"].sort());
 
       for (const file of items.flatMap((item) => item.files)) {
-        expect(file.target).toBe(layer === "svelte" ? `ombra/${basename(file.path)}` : undefined);
+        expect(file.target).toBe(target(basename(file.path)));
       }
     });
 
@@ -691,14 +703,14 @@ for (const { layer, dependency, built: builtDependency } of layers) {
             const resolved = join(dirname(file.path), specifier);
 
             expect(
-              shipped.includes(resolved) || shipped.includes(`${resolved}.ts`),
+              ["", ".ts", ".tsx"].some((extension) => shipped.includes(`${resolved}${extension}`)),
               `${item.name}: ${file.path} imports ${specifier}`,
             ).toBe(true);
           }
         }
 
         // The project brings the framework itself.
-        packages.delete(layer);
+        for (const name of framework) packages.delete(name);
 
         const declared = item.dependencies.map((entry) => entry.replace(/(?<=.)@.*$/, ""));
 
@@ -727,9 +739,8 @@ for (const { layer, dependency, built: builtDependency } of layers) {
               .filter((other) => item.registryDependencies.includes(dependency(other.name)))
               .map((other) => builtDependency(other.name)),
           );
-          // shadcn-vue has no target: it copies a file to its path inside the components folder.
           expect(built.files.map((file) => file.target ?? file.path)).toEqual(
-            item.files.map((file) => `ombra/${basename(file.path)}`),
+            item.files.map(({ path }) => target(basename(path)) ?? `ombra/${basename(path)}`),
           );
 
           for (const [index, file] of built.files.entries()) {

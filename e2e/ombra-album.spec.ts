@@ -100,7 +100,7 @@ for (const { name, url } of [
   { name: "Web Components", url: "/spike/web?bench=recipes" },
   { name: "Solid", url: "/spike/solid?bench=recipes" },
 ]) {
-  test(`the ${name} recipes render the React recipes' layout, with no inline styles`, async ({
+  test(`the ${name} recipes render the React recipes' layout, with no inline styles, and open`, async ({
     page,
   }) => {
     const recipes = ["masonry", "squares", "bento", "mosaic", "album"];
@@ -118,5 +118,16 @@ for (const { name, url } of [
     expect(react.map(({ recipe }) => recipe)).toEqual(recipes);
     expect(port).toEqual(react);
     expect(JSON.stringify(port)).not.toMatch(/style=(?!null)/);
+
+    // The bento shows four of its eight photos, so its "+4" tile opens the fifth.
+    await page.getByTestId("bento").getByRole("button", { name: "4 more photos" }).click();
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 8");
+    await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await cover(page).last().click();
+    await expect(page.getByRole("dialog", { name: "Coast and city" })).toBeVisible();
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
   });
 }

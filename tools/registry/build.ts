@@ -10,8 +10,8 @@ import { coreVersionLine, withVersionLine } from "./version-line.ts";
 
 // Builds the registry's JSON. The items import the behaviour core from npm, so `shadcn build`
 // does most of it; what it cannot do is take the copied core files from a release of the core
-// rather than from this checkout. The Svelte and Vue items go in a `svelte` and a `vue` folder
-// beside them.
+// rather than from this checkout. The Solid, Svelte and Vue items go in a
+// folder each beside them: `solid`, `svelte` and `vue`.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -76,6 +76,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!out) throw new Error("Usage: node tools/registry/build.ts <output folder>");
 
   buildRegistry(out, "released");
+  buildLayerRegistry("solid", path.join(out, "solid"));
   buildLayerRegistry("svelte", path.join(out, "svelte"));
   buildLayerRegistry("vue", path.join(out, "vue"));
   console.log(`Built the registry into ${out}.`);

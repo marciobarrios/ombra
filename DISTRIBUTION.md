@@ -20,6 +20,7 @@ The reason is who edits what. Nobody wants to edit gesture arbitration, wheel mo
 | React parts, recipes (gallery, album, bento, mosaic) and hooks (`use-zoom`, `use-pull`, `use-reduced-motion`) | `registry/ombra`, every file       | shadcn registry items    |
 | Svelte parts and recipes                                                                                      | `registry/svelte/src`, every file  | shadcn-svelte items      |
 | Vue parts and recipes                                                                                         | `registry/vue/src`, every file     | shadcn-vue items         |
+| Solid parts and recipes                                                                                       | `registry/solid/src`, every file   | shadcn registry items    |
 | Web Components parts and recipes                                                                              | `registry/web/src`, every file     | `@useombra/web`          |
 | `gallery-layout.ts`                                                                                           | `registry/ombra`                   | the `ombra-gallery` item |
 | Global CSS the viewer needs                                                                                   | the `css` field in `registry.json` | the `ombra` item         |
@@ -31,6 +32,14 @@ Other frameworks follow the same split. A layer uses its framework's shadcn-styl
 **Svelte (MAR-746): a shadcn-svelte registry.** Its CLI installs plain JSON items like shadcn's, with npm dependencies, files in a folder of their own, dependencies between items and global CSS, so the format fits and no npm package is needed. The items are in `registry/svelte/registry.json` and build to `/r/svelte/<item>.json`. They take their global CSS from the React `ombra` item, so there is one copy to maintain. Two things differ from shadcn: there are no registry names, so people install by URL, and no `--diff`. npm also saves the exact UI SDK version an item asks for with a caret, so the docs tell people to pin it.
 
 **Vue (MAR-776): a shadcn-vue registry.** It fits for the same reasons, and it has registry names. The items are in `registry/vue/registry.json`, build to `/r/vue/<item>.json` and take their global CSS from the React `ombra` item too. A shadcn-vue target is a path from the project's root, which would put the files outside a Nuxt project's `app/components`, so the items have none: without a target, the CLI copies `ombra/<file>` into the folder of the `components` alias. It has no `--diff` yet, and npm saves UI SDK's version with a caret here as well.
+
+**Solid (MAR-358): a shadcn registry, installed with shadcn's own CLI.** Solid's one port of that CLI for Solid 2, `solidui-cli` 1.0, installs only from its own catalogue. shadcn's CLI works in a Solid project as it is: it copies `.tsx` files, adds npm dependencies and writes global CSS without asking which framework they are for. The items are in `registry/solid/registry.json`, build to `/r/solid/<item>.json` and take their global CSS from the React `ombra` item. Three things differ from the React items:
+
+- `shadcn init` sets up a React project, so the docs give a `components.json` to write by hand instead.
+- `solidui-cli` has a `components.json` of its own, and each CLI rejects the other's file. A project with both swaps one in while it adds an item.
+- The sources start with `/** @jsxImportSource @solidjs/web */` for this repo's build, and `shadcn add` drops that line. A Solid project's own `tsconfig.json` sets the same.
+
+The layer needs Solid 2, because UI SDK's adapter does, so SolidStart 2, which runs on Solid 1, cannot use it. Server rendering works on the start mode of `@solidjs/vite-plugin`.
 
 **Web Components (MAR-359): an npm package, `@useombra/web`.** No registry format exists for custom elements, and a plain page has no source folder to copy into. The recipes ship in it as elements too: `<ombra-gallery>`, `<ombra-bento>`, `<ombra-mosaic>` and `<ombra-album>`. People who want other markup compose the parts in their own HTML instead of editing a copy.
 
@@ -127,6 +136,7 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | React layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
 | Svelte layer alone           | the gallery and album recipes, with the core left external                  | exact size                                |
 | Vue layer alone              | the gallery and album recipes, with the core left external                  | exact size                                |
+| Solid layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
 | Web Components layer alone   | every element, bento and mosaic included, with the core left external       | exact size                                |
 | Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
 | Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
@@ -148,4 +158,5 @@ The split changes none of this. The ceiling stays on core + React up front, beca
    1. Run `pnpm web:check release`, then `npm publish ./release/useombra-web-0.0.0.tgz --access public`, which reserves the name with a placeholder.
    2. On the day of the release, add a trusted publisher to the package on npmjs.com, with the same values as the core's: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, environment `npm`, with `npm publish` allowed.
    3. Mark the version pull request ready for review and merge it. Without the first two steps the core still releases, but the job that publishes the elements fails until they are done.
-7. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
+7. **MAR-358, done:** the Solid layer ships as shadcn items on the published core.
+8. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
