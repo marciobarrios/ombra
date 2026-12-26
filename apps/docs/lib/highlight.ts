@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { createHighlighterCore } from "shiki/core";
 import type { HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
@@ -64,6 +65,9 @@ async function tokenize(code: string, lang: CodeLanguage): Promise<CodeLine[]> {
 /** Highlights a whole snippet, one entry per line. */
 export async function highlight(code: string, lang: CodeLanguage): Promise<CodeLine[]> {
   "use cache";
+  // The default profile re-renders every page that shows code after 15 minutes, which cost up to
+  // 1.3 s of Vercel CPU a page. The code only changes with a deploy.
+  cacheLife("max");
 
   return tokenize(code, lang);
 }
@@ -77,6 +81,7 @@ export async function highlightFragment(
   position: "type" | "value",
 ): Promise<CodeLine> {
   "use cache";
+  cacheLife("max");
 
   const prefix = position === "type" ? "type _ = " : "const _ = ";
   const [line = []] = await tokenize(`${prefix}${fragment}`, "tsx");
