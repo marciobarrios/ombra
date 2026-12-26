@@ -1,4 +1,4 @@
-import type { OmbraGalleryElement } from "@ombra/web";
+import type { OmbraGalleryElement } from "@useombra/web";
 
 import { photos } from "../photos";
 import type { HarnessAction } from "../root/harness-actions";

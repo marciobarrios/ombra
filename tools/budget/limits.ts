@@ -69,6 +69,12 @@ export const SVELTE_LAYER_GZIP_MEASURED_BYTES = 15_200;
 export const VUE_LAYER_GZIP_MEASURED_BYTES = 15_960;
 
 /**
+ * Current gzip size of the custom elements alone, as a browser loads them (MAR-359). It covers every
+ * element, the bento and the mosaic included: `@useombra/web` registers them all.
+ */
+export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_144;
+
+/**
  * Longest frame the Chromium check allows. Chromium's long-animation-frame entries
  * start at 50 ms, and a CI runner is not a phone. The iPhone bar stays 33 ms. The page's
  * first open is held to the same number in main-thread CPU time (MAR-707).

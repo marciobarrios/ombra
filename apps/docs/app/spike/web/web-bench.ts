@@ -1,4 +1,4 @@
-import "@ombra/web";
+import "@useombra/web";
 
 import { photos, spikePhotos } from "../photos";
 import { videoItems } from "../recipes/recipe-items";

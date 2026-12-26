@@ -1,4 +1,4 @@
-import { createGalleryTile } from "@ombra/web";
+import { createGalleryTile } from "@useombra/web";
 
 import type { SpikePhoto } from "../photos";
 import { MOSAIC_MAX, album, recipeItems } from "../recipes/recipe-items";

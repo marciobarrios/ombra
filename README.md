@@ -103,7 +103,7 @@ Copied source has no package version, so every library file (not the examples) e
 
 The `unit` project fails while a version line or the changelog's newest release names another version.
 
-The behaviour core has its own version and releases to npm through `.github/workflows/release.yml`: a change to it adds a changeset with `pnpm changeset`. See [DISTRIBUTION.md](DISTRIBUTION.md#release-process).
+The behaviour core and the custom elements (`@useombra/web`) each have their own version and release to npm through `.github/workflows/release.yml`: a change to either adds a changeset with `pnpm changeset`. See [DISTRIBUTION.md](DISTRIBUTION.md#release-process).
 
 ## Deploying the docs app
 
@@ -124,9 +124,10 @@ One Vercel project, rooted at the docs app. Do not create the project from this 
 - `registry/svelte` — the Svelte 5 layer and its shadcn-svelte registry
 - `registry/vue` — the Vue 3 layer and its shadcn-vue registry
 - `registry/solid` — the Solid 2 layer, not in a registry yet
-- `registry/web` — the Web Components layer, not published yet
+- `registry/web` — `@useombra/web`, the Web Components layer, an npm package with a CDN build
 - `registry/core` — `@useombra/core`, the behaviour with no framework import: state, gestures, morph, slide track, pull and zoom. Published to npm; the `ombra-core` and `ombra-morph` items ship its files.
 - `tools/core-package` — the core's npm build, and the check of its tarball (`pnpm core:check`)
+- `tools/web-package` — the same for the custom elements, with their CDN build and stylesheets (`pnpm web:check`)
 - `tools/oxlint/anti-slop` — vendored [anti-slop](https://github.com/dmmulroy/anti-slop) plugin (see `UPSTREAM`)
 - `e2e` — Playwright tests
 
