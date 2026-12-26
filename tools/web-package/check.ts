@@ -65,11 +65,16 @@ await inConsumer(async (consumer) => {
     assert.match(css, /ombra-sheet/, `${name} misses the global styles`);
   }
 
-  assert.doesNotMatch(
-    read("ombra.css"),
-    /[{}]\.(?:\\.|[\w-])+(?![\w\\-]|:where\()/,
-    "ombra.css has a class that reaches the rest of the page",
+  const selectors = [...read("ombra.css").matchAll(/(?<=[{};])[^{};@]+(?=\{)/g)].map(String);
+
+  // A `group` ancestor needs no scope: the class after it has one.
+  const global = selectors.filter((selector) =>
+    /\.(?:\\.|[\w-])+(?![\w\\-]|:where\(\[data-slot)/.test(
+      selector.replaceAll(/:where\(\.group[^)]*\)/g, ""),
+    ),
   );
+
+  assert.deepEqual(global, [], "ombra.css has classes that reach the rest of the page");
 
   console.log("✔ both stylesheets hold the elements' classes");
 });

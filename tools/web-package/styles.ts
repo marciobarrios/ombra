@@ -66,8 +66,11 @@ ${GLOBAL}
 /** Every element that carries Ombra's classes: the parts, and what is inside them. */
 const PARTS = `[data-slot^="ombra-"], [data-slot^="ombra-"] *, ombra-root, ombra-album, ombra-trigger`;
 
-/** The class a compiled utility is for, at the start of its selector, whatever follows it. */
-const UTILITY = /^( *\.(?:\\.|[\w-])+)(?=.*[{,]$)/gm;
+/**
+ * The class a compiled utility is for. It comes first, whatever follows it, or last when the rule
+ * depends on an ancestor: `:is(:where(.group):hover .name)`, `:where([data-…]) .name`.
+ */
+const UTILITY = /^( *(?::(?:is|where)\(.* )?\.(?:\\.|[\w-])+)(?=.*[{,]$)/gm;
 
 /**
  * What the classes expect of Tailwind's reset, for Ombra's elements alone. The buttons' rule is as
