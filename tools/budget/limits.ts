@@ -68,6 +68,9 @@ export const SVELTE_LAYER_GZIP_MEASURED_BYTES = 15_200;
 /** Current gzip size of the Vue layer alone, as Vue compiles it (MAR-776). */
 export const VUE_LAYER_GZIP_MEASURED_BYTES = 15_960;
 
+/** Current gzip size of the Solid layer alone, as Solid compiles it (MAR-358). */
+export const SOLID_LAYER_GZIP_MEASURED_BYTES = 13_846;
+
 /**
  * Current gzip size of the custom elements alone, as a browser loads them (MAR-359). It covers every
  * element, the bento and the mosaic included: `@useombra/web` registers them all.
