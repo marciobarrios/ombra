@@ -3,8 +3,9 @@ import "@ombra/web";
 import { photos, spikePhotos } from "../photos";
 import { videoItems } from "../recipes/recipe-items";
 import { zoomRecipe } from "../vanilla/recipe";
-import { mountGallery, titleViewer } from "./web-gallery";
+import { titleViewer } from "./web-gallery";
 import { zoomHtml } from "./web-html";
+import { mountRecipesBench } from "./web-recipes-bench";
 import { mountRootBench } from "./web-root-bench";
 
 // Odd tiles turn one way with `rotate`, even ones the other with `transform`, as on `/spike`.
@@ -32,23 +33,23 @@ function mountZoomBench(host: HTMLElement, query: URLSearchParams) {
 function mountSpikeBench(host: HTMLElement, query: URLSearchParams) {
   if (query.get("tilt") === "1") host.className = TILTED;
 
-  const gallery = mountGallery(host, galleryItems(query));
+  const gallery = document.createElement("ombra-gallery");
 
-  if (!gallery) return undefined;
+  gallery.setAttribute("morph", query.get("engine") ?? "flip");
+  gallery.setAttribute("morph-fallback", query.get("fallback") === "auto" ? "auto" : "off");
+  gallery.toggleAttribute("slow", query.get("slow") === "1");
+  gallery.items = galleryItems(query);
+  host.append(gallery);
 
-  const { root, stop } = gallery;
-
-  root.setAttribute("morph", query.get("engine") ?? "flip");
-  root.setAttribute("morph-fallback", query.get("fallback") === "auto" ? "auto" : "off");
-  root.toggleAttribute("slow", query.get("slow") === "1");
-
-  return stop;
+  return undefined;
 }
 
 function mountBench(host: HTMLElement, query: URLSearchParams) {
   switch (query.get("bench")) {
     case "root":
       return mountRootBench(host);
+    case "recipes":
+      return mountRecipesBench(host);
     case "zoom":
       return mountZoomBench(host, query);
     default:

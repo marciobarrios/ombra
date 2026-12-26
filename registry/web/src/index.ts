@@ -1,10 +1,15 @@
+import { OmbraAlbumElement } from "./ombra-album";
 import { OmbraBackdropElement } from "./ombra-backdrop";
+import { OmbraBentoElement } from "./ombra-bento";
 import { OmbraCaptionElement } from "./ombra-caption";
 import { OmbraChromeElement } from "./ombra-chrome";
 import { OmbraCloseElement } from "./ombra-close";
 import { OmbraContentElement } from "./ombra-content";
 import { OmbraCounterElement } from "./ombra-counter";
+import { OmbraGalleryElement } from "./ombra-gallery";
+import { OmbraGalleryGridElement } from "./ombra-gallery-grid";
 import { OmbraMediaElement } from "./ombra-media";
+import { OmbraMosaicElement } from "./ombra-mosaic";
 import { OmbraPortalElement } from "./ombra-portal";
 import { OmbraRootElement } from "./ombra-root";
 import { OmbraSlideElement } from "./ombra-slide";
@@ -46,6 +51,11 @@ declare global {
     "ombra-zoom-in": OmbraZoomInElement;
     "ombra-zoom-out": OmbraZoomOutElement;
     "ombra-zoom-reset": OmbraZoomResetElement;
+    "ombra-gallery": OmbraGalleryElement;
+    "ombra-gallery-grid": OmbraGalleryGridElement;
+    "ombra-bento": OmbraBentoElement;
+    "ombra-mosaic": OmbraMosaicElement;
+    "ombra-album": OmbraAlbumElement;
   }
 
   interface HTMLElementEventMap {
@@ -56,10 +66,15 @@ declare global {
   }
 }
 
-// Importing this module registers the elements. The root comes first: a part already on the page
-// looks for it as soon as its own tag is defined.
+// Importing this module registers the elements. The root and the recipes that are one come first: a
+// part already on the page looks for it as soon as its own tag is defined.
 const elements = [
   ["ombra-root", OmbraRootElement],
+  ["ombra-gallery", OmbraGalleryElement],
+  ["ombra-album", OmbraAlbumElement],
+  ["ombra-gallery-grid", OmbraGalleryGridElement],
+  ["ombra-bento", OmbraBentoElement],
+  ["ombra-mosaic", OmbraMosaicElement],
   ["ombra-trigger", OmbraTriggerElement],
   ["ombra-portal", OmbraPortalElement],
   ["ombra-backdrop", OmbraBackdropElement],
@@ -90,16 +105,29 @@ if (typeof customElements !== "undefined") {
   }
 }
 
+export type { OmbraGalleryItem } from "@useombra/core/types";
+
+export type { GalleryTile, GalleryTileOptions } from "./gallery-tile";
+
+export type { OmbraAlbumPhoto } from "./ombra-album";
+
 export type { CounterState } from "./ombra-counter";
 
+export { createGalleryTile } from "./gallery-tile";
+
 export {
+  OmbraAlbumElement,
   OmbraBackdropElement,
+  OmbraBentoElement,
   OmbraCaptionElement,
   OmbraChromeElement,
   OmbraCloseElement,
   OmbraContentElement,
   OmbraCounterElement,
+  OmbraGalleryElement,
+  OmbraGalleryGridElement,
   OmbraMediaElement,
+  OmbraMosaicElement,
   OmbraNextElement,
   OmbraPortalElement,
   OmbraPreviousElement,

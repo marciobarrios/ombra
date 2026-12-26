@@ -42,7 +42,7 @@ function dropFrom<Key>(elements: Map<Key, HTMLElement>, kept: ReadonlySet<HTMLEl
  * before its trigger.
  *
  * `mount-reach` is how many slides on each side of the active one, and of the centred one, keep
- * their content: 3 unless it is set.
+ * their content: 3 unless it is set. `Infinity` keeps every slide's.
  */
 export class OmbraSlidesElement extends OmbraElement {
   protected override readonly order = ORDER.slides;
@@ -54,7 +54,8 @@ export class OmbraSlidesElement extends OmbraElement {
   protected mount(gallery: Gallery): MountedPart {
     const { root, viewer } = gallery;
     const reachAsked = Number(this.getAttribute("mount-reach") ?? 3);
-    const reach = Number.isInteger(reachAsked) && reachAsked >= 0 ? reachAsked : 3;
+    const whole = Number.isInteger(reachAsked) || reachAsked === Infinity;
+    const reach = whole && reachAsked >= 0 ? reachAsked : 3;
     const slides = new Map<string, HTMLElement>();
     const filled = new WeakSet<HTMLElement>();
     const spacers = new Map<number, HTMLElement>();

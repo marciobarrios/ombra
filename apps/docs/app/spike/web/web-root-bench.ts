@@ -1,10 +1,10 @@
-import type { OmbraRootElement } from "@ombra/web";
+import type { OmbraGalleryElement } from "@ombra/web";
 
 import { photos } from "../photos";
 import type { HarnessAction } from "../root/harness-actions";
 import { harnessReducer, initialHarness, initialItems } from "../root/harness-state";
 import type { Harness } from "../root/harness-state";
-import { mountGallery, titleViewer } from "./web-gallery";
+import { titleViewer } from "./web-gallery";
 import { feedHtml } from "./web-html";
 
 const messages = [
@@ -41,30 +41,23 @@ export function mountRootBench(host: HTMLElement): () => void {
 
   const addGallery = (
     name: string,
-    set: (root: OmbraRootElement) => void,
-    paint: (
-      harness: Harness,
-      parts: {
-        root: OmbraRootElement;
-        readout: HTMLElement;
-        setItems: (items: Harness["free"]["items"]) => void;
-      },
-    ) => void,
+    set: (root: OmbraGalleryElement) => void,
+    paint: (harness: Harness, parts: { root: OmbraGalleryElement; readout: HTMLElement }) => void,
     defaultActiveId?: string,
   ) => {
     const { readout, gallery } = addSection(name);
-    const mounted = mountGallery(gallery, initialItems, defaultActiveId);
-
-    if (!mounted) return;
-
-    const { root, setItems, stop } = mounted;
+    const root = document.createElement("ombra-gallery");
 
     root.setAttribute("morph", "fade");
+
+    if (defaultActiveId !== undefined) root.setAttribute("default-active-id", defaultActiveId);
+
+    root.items = initialItems;
+    gallery.append(root);
     set(root);
-    stops.push(stop);
 
     const update = (next: Harness) => {
-      paint(next, { root, readout, setItems });
+      paint(next, { root, readout });
     };
 
     update(harness);
@@ -81,13 +74,13 @@ export function mountRootBench(host: HTMLElement): () => void {
         dispatch({ type: "active-change-asked", section: "controlled", itemId: detail.itemId });
       });
     },
-    ({ controlled }, { root, readout, setItems }) => {
+    ({ controlled }, { root, readout }) => {
       readout.dataset.open = String(controlled.open);
       readout.dataset.active = controlled.activeId ?? "";
       readout.dataset.openAsks = JSON.stringify(controlled.openAsks);
       readout.dataset.activeAsks = JSON.stringify(controlled.activeAsks);
       readout.textContent = `Controlled: open ${String(controlled.open)}, active ${controlled.activeId ?? "none"}`;
-      setItems(controlled.items);
+      root.items = controlled.items;
       root.open = controlled.open;
       root.activeId = controlled.activeId;
     },
@@ -103,11 +96,11 @@ export function mountRootBench(host: HTMLElement): () => void {
         dispatch({ type: "active-change-asked", section: "free", itemId: detail.itemId });
       });
     },
-    ({ free }, { readout, setItems }) => {
+    ({ free }, { root, readout }) => {
       readout.dataset.openAsks = JSON.stringify(free.openAsks);
       readout.dataset.activeAsks = JSON.stringify(free.activeAsks);
       readout.textContent = `Uncontrolled: ${free.items.length} items`;
-      setItems(free.items);
+      root.items = free.items;
     },
     initialItems[2]?.id,
   );

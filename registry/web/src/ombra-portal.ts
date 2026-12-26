@@ -9,6 +9,9 @@ export class OmbraPortalElement extends OmbraElement {
   #host: HTMLElement | null = null;
 
   protected mount(gallery: Gallery): MountedPart {
+    // It takes no place in the page's own layout, such as a cell of a grid.
+    this.hidden = true;
+
     return {
       stop: gallery.setHost({
         show: () => {
