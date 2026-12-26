@@ -29,6 +29,8 @@ export type OmbraAlbumPhoto = {
 const COVER =
   "relative block w-full overflow-hidden rounded-[6px] text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
+const COVER_SIZES = "(min-width: 768px) 40vw, 100vw";
+
 // The cover is named by this text, so speech input can say what it shows.
 const COVER_LABEL = `
 <span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-black/60 to-transparent p-3 pt-10 text-white">
@@ -74,21 +76,27 @@ const SLIDE = `
 function pictureFor(photo: OmbraAlbumPhoto, sizes: string, classes: string): HTMLElement {
   const picture = create("picture", { class: "contents" });
 
-  picture.append(
-    ...(photo.sources ?? []).map(({ srcSet, type }) =>
-      create("source", { type, sizes, srcset: srcSet }),
-    ),
-    create("img", {
-      alt: "",
-      width: photo.width,
-      height: photo.height,
-      draggable: "false",
-      class: classes,
-      src: photo.src,
-    }),
-  );
+  picture.append(create("img", { alt: "", draggable: "false", class: classes }));
+  writePicture(picture, photo, sizes);
 
   return picture;
+}
+
+/** Shows a photo on a picture. The image stays the same element, which a morph can hold. */
+function writePicture(
+  picture: Element,
+  { sources, width, height, src }: OmbraAlbumPhoto,
+  sizes: string,
+) {
+  const image = picture.querySelector("img");
+
+  for (const source of picture.querySelectorAll("source")) source.remove();
+
+  image?.before(
+    ...(sources ?? []).map(({ srcSet, type }) => create("source", { type, sizes, srcset: srcSet })),
+  );
+
+  if (image) setAttributes(image, { width, height, src });
 }
 
 function slideFor(photo: OmbraAlbumPhoto): HTMLElement {
@@ -179,7 +187,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
     if (!this.isConnected || (!this.#album && !cover)) return;
 
-    const { trigger, slides } = (this.#album ??= this.#build());
+    const { trigger, button, label, slides } = (this.#album ??= this.#build());
 
     for (const [itemId, { slide }] of this.#slides) {
       if (this.#photos.some(({ id }) => id === itemId)) continue;
@@ -207,7 +215,18 @@ export class OmbraAlbumElement extends OmbraRootElement {
       return;
     }
 
+    const coverKey = JSON.stringify(cover);
+    const picture = button.querySelector("picture");
+
     setAttributes(trigger, { "item-id": cover.id });
+
+    // Without a height from `cover-class`, the image's width and height give the cover its ratio,
+    // before it loads too.
+    if (!picture) {
+      button.append(pictureFor(cover, COVER_SIZES, "h-full w-full object-cover"), label);
+    } else if (this.#coverKey !== coverKey) writePicture(picture, cover, COVER_SIZES);
+
+    this.#coverKey = coverKey;
     this.#paint();
 
     if (trigger.parentNode !== this) this.prepend(trigger);
@@ -239,27 +258,8 @@ export class OmbraAlbumElement extends OmbraRootElement {
     return album;
   }
 
-  #paintCover({ button, label }: Album) {
-    const [cover] = this.#photos;
-    const key = JSON.stringify(cover);
-    const flying = this.phase === "opening" || this.phase === "closing";
-
-    // A morph holds the image that is there, so a new one waits for it to land.
-    if (!cover || key === this.#coverKey || (flying && this.#coverKey !== null)) return;
-
-    this.#coverKey = key;
-    // Without a height from `cover-class`, the image's width and height give the cover its ratio,
-    // before it loads too.
-    button.replaceChildren(
-      pictureFor(cover, "(min-width: 768px) 40vw, 100vw", "h-full w-full object-cover"),
-      label,
-    );
-  }
-
   readonly #paint = () => {
     if (!this.#album) return;
-
-    this.#paintCover(this.#album);
 
     const { button, label, title, track } = this.#album;
     const name = this.getAttribute("name") ?? "";
