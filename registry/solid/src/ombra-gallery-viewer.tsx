@@ -153,31 +153,34 @@ export function OmbraGalleryViewer(props: {
           <div class="relative min-h-0 min-w-0 flex-1">
             {/* Only the slides near view are rendered, from their index (MAR-581). */}
             <OmbraSlides aria-label="Photographs" announce={announce}>
-              {(at, itemId) => {
-                const media = (item: OmbraGalleryItem) => (
-                  <GalleryMedia
-                    item={item}
-                    active={at() === index()}
-                    decoded={sharp().has(itemId)}
-                  />
-                );
-
-                return (
-                  <Show when={props.items[at()]}>
-                    {(item) => (
-                      <OmbraSlide
-                        itemId={itemId}
-                        aria-label={`${at() + 1} of ${props.items.length}`}
+              {(at, itemId) => (
+                <Show when={props.items[at()]}>
+                  {(item) => (
+                    <OmbraSlide itemId={itemId} aria-label={`${at() + 1} of ${props.items.length}`}>
+                      {/* A video slide does not zoom. Read `item()` in the prop, so a rebuilt list
+                          updates the photo in place. */}
+                      <Show
+                        when={item().video}
+                        fallback={
+                          <OmbraZoom>
+                            <GalleryMedia
+                              item={item()}
+                              active={at() === index()}
+                              decoded={sharp().has(itemId)}
+                            />
+                          </OmbraZoom>
+                        }
                       >
-                        {/* A video slide does not zoom. */}
-                        <Show when={item().video} fallback={<OmbraZoom>{media(item())}</OmbraZoom>}>
-                          {media(item())}
-                        </Show>
-                      </OmbraSlide>
-                    )}
-                  </Show>
-                );
-              }}
+                        <GalleryMedia
+                          item={item()}
+                          active={at() === index()}
+                          decoded={sharp().has(itemId)}
+                        />
+                      </Show>
+                    </OmbraSlide>
+                  )}
+                </Show>
+              )}
             </OmbraSlides>
             <OmbraChrome class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]">
               <div data-slot="ombra-nav" class="flex">
