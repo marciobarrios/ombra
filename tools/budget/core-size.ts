@@ -1,3 +1,4 @@
+import { transform } from "@solidjs/compiler";
 import { build } from "esbuild";
 import type { Plugin } from "esbuild";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -19,6 +20,8 @@ const coreDir = path.join(root, "registry/core/src");
 const svelteDir = path.join(root, "registry/svelte/src");
 
 const vueDir = path.join(root, "registry/vue/src");
+
+const solidDir = path.join(root, "registry/solid/src");
 
 const webDir = path.join(root, "registry/web/src");
 
@@ -81,6 +84,23 @@ const vuePlugin: Plugin = {
   },
 };
 
+/** The same two recipes in the Solid layer. */
+const SOLID_ENTRY = `import { OmbraGallery } from "./ombra-gallery.tsx";
+import { OmbraAlbum } from "./ombra-album.tsx";
+export { OmbraGallery, OmbraAlbum };
+`;
+
+/** Compiles the Solid layer's `.tsx` files as a production build does, for a page with no server. */
+const solidPlugin: Plugin = {
+  name: "solid",
+  setup({ onLoad }) {
+    onLoad({ filter: /registry\/solid\/src\/.*\.tsx$/ }, ({ path: file }) => ({
+      contents: transform(readFileSync(file, "utf8"), { filename: file, generate: "dom" }).code,
+      loader: "ts",
+    }));
+  },
+};
+
 export type CoreMeasurement = {
   /** Gzip of the chunks a page loads with the gallery, before any gesture. The budget's number. */
   gzipBytes: number;
@@ -98,6 +118,8 @@ export type CoreMeasurement = {
   svelteGzipBytes: number;
   /** Gzip of the Vue layer alone: its gallery and album, with `@useombra/core` left external. */
   vueGzipBytes: number;
+  /** Gzip of the Solid layer alone: its gallery and album, with `@useombra/core` left external. */
+  solidGzipBytes: number;
   /** Gzip of every custom element, as `@useombra/web` registers them, with its packages external. */
   webGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
@@ -141,7 +163,7 @@ function specifiersIn(source: string): string[] {
 function bannedInRegistry(): string[] {
   const banned: string[] = [];
 
-  for (const directory of [registryDir, coreDir, svelteDir, vueDir, webDir]) {
+  for (const directory of [registryDir, coreDir, svelteDir, vueDir, solidDir, webDir]) {
     for (const file of readdirSync(directory)) {
       if (!/\.(tsx?|svelte|vue)$/.test(file)) continue;
 
@@ -153,6 +175,7 @@ function bannedInRegistry(): string[] {
 
   for (const file of [
     "registry.json",
+    "registry/solid/registry.json",
     "registry/svelte/registry.json",
     "registry/vue/registry.json",
   ]) {
@@ -201,7 +224,7 @@ function bundle(contents: string, core: "bundled" | "external", resolveDir = reg
     alias: core === "bundled" ? { "@useombra/core": coreDir } : {},
     write: false,
     jsx: "automatic",
-    plugins: [sveltePlugin, vuePlugin],
+    plugins: [sveltePlugin, vuePlugin, solidPlugin],
     legalComments: "none",
     metafile: true,
     absWorkingDir: root,
@@ -267,6 +290,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
   const react = await bundle(ENTRY, "external");
   const svelte = await bundle(SVELTE_ENTRY, "external", svelteDir);
   const vue = await bundle(VUE_ENTRY, "external", vueDir);
+  const solid = await bundle(SOLID_ENTRY, "external", solidDir);
   const web = await bundle(`export * from "./index.ts";`, "external", webDir);
 
   const eagerLazyFiles = inputsOf(upFront)
@@ -305,6 +329,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
     reactGzipBytes: gzipOf(react.outputFiles ?? []),
     svelteGzipBytes: gzipOf(svelte.outputFiles ?? []),
     vueGzipBytes: gzipOf(vue.outputFiles ?? []),
+    solidGzipBytes: gzipOf(solid.outputFiles ?? []),
     webGzipBytes: gzipOf(web.outputFiles ?? []),
     eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
@@ -346,6 +371,7 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
     `  svelte    ${formatBytes(measurement.svelteGzipBytes)} bytes gzip, the Svelte layer alone`,
     `  vue       ${formatBytes(measurement.vueGzipBytes)} bytes gzip, the Vue layer alone`,
+    `  solid     ${formatBytes(measurement.solidGzipBytes)} bytes gzip, the Solid layer alone`,
     `  web       ${formatBytes(measurement.webGzipBytes)} bytes gzip, the custom elements alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,

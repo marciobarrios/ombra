@@ -4,8 +4,14 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     // UI SDK's and Solid's declarations are checked by their own projects.
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // Where the docs' examples import the installed files from.
+    "paths": { "@/components/ombra/*": ["./src/*"] }
   },
-  // The demo page is the only thing that renders the parts, so it is checked with them.
-  "include": ["src", "../../apps/docs/app/spike/solid/solid-*.tsx"]
+  // The demo page and the docs' examples render the parts, so they are checked with them.
+  "include": [
+    "src",
+    "../../apps/docs/app/spike/solid/solid-*.tsx",
+    "../../apps/docs/examples/solid"
+  ]
 }

@@ -13,6 +13,7 @@ import {
   INP_LIMIT_MS,
   IPHONE_FRAME_LIMIT_MS,
   REACT_LAYER_GZIP_MEASURED_BYTES,
+  SOLID_LAYER_GZIP_MEASURED_BYTES,
   SVELTE_LAYER_GZIP_MEASURED_BYTES,
   VUE_LAYER_GZIP_MEASURED_BYTES,
   WEB_LAYER_GZIP_MEASURED_BYTES,
@@ -26,6 +27,7 @@ const within: Parameters<typeof assertWithinBudget>[0] = {
   reactGzipBytes: 1,
   svelteGzipBytes: 1,
   vueGzipBytes: 1,
+  solidGzipBytes: 1,
   webGzipBytes: 1,
   eagerLazyFiles: [],
   limitBytes: CORE_GZIP_LIMIT_BYTES,
@@ -76,6 +78,7 @@ test("the gallery and album bundle stays inside the gzip budget and loads zoom a
   assert.equal(measurement.reactGzipBytes, REACT_LAYER_GZIP_MEASURED_BYTES);
   assert.equal(measurement.svelteGzipBytes, SVELTE_LAYER_GZIP_MEASURED_BYTES);
   assert.equal(measurement.vueGzipBytes, VUE_LAYER_GZIP_MEASURED_BYTES);
+  assert.equal(measurement.solidGzipBytes, SOLID_LAYER_GZIP_MEASURED_BYTES);
   assert.equal(measurement.webGzipBytes, WEB_LAYER_GZIP_MEASURED_BYTES);
   assert.deepEqual(measurement.eagerLazyFiles, []);
   assertWithinBudget(measurement);
@@ -99,6 +102,7 @@ test("the docs quote the enforced ceilings", () => {
     `${REACT_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US")} bytes`,
     SVELTE_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     VUE_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
+    SOLID_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     WEB_LAYER_GZIP_MEASURED_BYTES.toLocaleString("en-US"),
     `${IPHONE_FRAME_LIMIT_MS} ms`,
     `${CHROMIUM_FRAME_CEILING_MS} ms`,

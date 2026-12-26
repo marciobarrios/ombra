@@ -4,7 +4,7 @@ import { DOCS_ORIGIN } from "./origin";
 
 /**
  * The prompts the docs offer to paste into a coding agent. A prompt for several frameworks has a
- * variant for each, so when Solid ships (MAR-40) it adds an entry here and the panel a picker tab.
+ * variant for each, and the panel a picker tab.
  */
 export type PromptVariant = {
   /** The picker's label. */
@@ -96,12 +96,36 @@ Do not build a lightbox yet. Tell me what you installed and changed.`;
 
 const vueExample = `Add an Ombra lightbox to this page's images: pressing a thumbnail morphs it into the full image, swipe or the arrow keys move between photos, and a pull up or down closes it. Use our existing styles. Follow ${DOCS_ORIGIN}/docs/vue.md.`;
 
+const solidInstallLines = commandLines(layerInstallCommands("solid", "ombra"));
+
+const solidSetup = `Set up Ombra in this project. Ombra is a lightbox for Solid 2 that the shadcn CLI copies into the project as source files. Its guide is ${DOCS_ORIGIN}/docs/solid.md.
+
+Run every command with the project's package manager (pnpm dlx, npx, yarn dlx or bun x). If a package manager policy, such as a minimum release age, blocks an install, stop and ask me rather than working around it.
+
+1. Check the requirements: Solid 2, Tailwind CSS 4 and TypeScript 5 or later. If one is missing or older, such as Solid 1 or SolidStart, stop and tell me. Do not upgrade anything without asking.
+2. If the project has no components.json, write it by hand and add the @ alias, as the guide says for Vite. Do not run shadcn init: it installs React packages. If components.json names solid-ui.com in its $schema, shadcn cannot read it: write components.shadcn.json as "With Solid UI" in the guide says, put it in place of components.json just before the command in step 3, and put Solid UI's file back right after.
+3. Commit or stash nothing yourself, but check that the global CSS file has no uncommitted changes. If the components directory already has an ombra folder, stop and ask me, because the next command overwrites its files. Then add Ombra with the command for the project's package manager, with --yes --overwrite after it so it does not stop to ask:
+
+${solidInstallLines}
+
+   It copies the files into an ombra folder in the components directory (src/components/ombra), installs @ui-sdk/core, @ui-sdk/solid, @useombra/core and cn, and adds a few rules to the global CSS file. If it also added a @custom-variant dark line there, and the site follows the system's colour scheme, delete that line. Pin both @ui-sdk packages in package.json to the exact version it installed: UI SDK is in beta.
+4. Read ombra-root.tsx and ombra-content.tsx in the installed ombra folder. Read the other files there only when you need them. A finished grid gallery and a single-cover album install as their own items, ombra-gallery and ombra-album; add one only when I ask for it.
+5. Add this note to AGENTS.md, creating the file if there is none, with the path where the files landed in place of src/components/ombra:
+
+   ## Ombra
+   Ombra is the lightbox in src/components/ombra, copied from ${DOCS_ORIGIN}. The files are ours to edit; the behaviour under them is the npm package @useombra/core. Before changing or using it, read ${DOCS_ORIGIN}/docs/solid.md. Each file ends with a line naming the Ombra release it came from; keep it.
+
+Do not build a lightbox yet. Tell me what you installed and changed.`;
+
+const solidExample = `Add an Ombra lightbox to this page's images: pressing a thumbnail morphs it into the full image, swipe or the arrow keys move between photos, and a pull up or down closes it. Use our existing styles. Follow ${DOCS_ORIGIN}/docs/solid.md.`;
+
 export const setupPrompt: AgentPrompt = {
   title: "Setup prompt",
   variants: [
     { framework: "React", text: reactSetup },
     { framework: "Svelte", text: svelteSetup },
     { framework: "Vue", text: vueSetup },
+    { framework: "Solid", text: solidSetup },
   ],
 };
 
@@ -111,6 +135,7 @@ export const examplePrompt: AgentPrompt = {
     { framework: "React", text: reactExample },
     { framework: "Svelte", text: svelteExample },
     { framework: "Vue", text: vueExample },
+    { framework: "Solid", text: solidExample },
   ],
 };
 

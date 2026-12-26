@@ -20,6 +20,7 @@ import { DOCS_ORIGIN } from "./origin";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { partMarkdown } from "./surface-markdown";
+import { solid } from "./solid";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 import { vue } from "./vue";
@@ -1155,6 +1156,7 @@ const guides: readonly Guide[] = [
   quickStart,
   svelte,
   vue,
+  solid,
   upgrading,
   changelog,
   anatomy,

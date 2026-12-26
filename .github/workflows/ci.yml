@@ -67,7 +67,7 @@ jobs:
   # Three jobs share the items, and each runs four installs at a time.
   # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
   # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
-  # items, and `vue-vite` and `nuxt` with the Vue ones. It needs the network (npm and shadcn's registry).
+  # items, `vue-vite` and `nuxt` with the Vue ones, and `solid-vite` with the Solid ones. It needs the network (npm and shadcn's registry).
   # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
   # tarball of this commit's core instead, to check it before a release.
   install:
@@ -93,6 +93,7 @@ jobs:
           - sveltekit
           - vue-vite
           - nuxt
+          - solid-vite
           - items --core checkout --shard 1/3
           - items --core checkout --shard 2/3
           - items --core checkout --shard 3/3

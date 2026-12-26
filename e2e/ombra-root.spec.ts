@@ -158,7 +158,7 @@ for (const { name, url } of benches) {
       await expect(viewer(page)).toHaveCount(0);
     });
 
-    test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
+    test("photos added around the one on screen, or rebuilt, never move or replace it", async ({
       page,
     }) => {
       await openFrom(page, "free", third.alt);
@@ -199,6 +199,15 @@ for (const { name, url } of benches) {
       expect(midGlide.back).toBeLessThan(0.05);
       expect(midGlide.travel).toBeLessThan(1.05);
       await expectActive(page, fourth.alt, "8 / 11");
+
+      // The same photos in new objects keep their elements, so nothing on screen loads again.
+      const image = await viewer(page)
+        .locator("[data-slot=ombra-slide][data-active=true] img")
+        .elementHandle();
+
+      await harness(page, { type: "items-rebuilt", section: "free" });
+      await expectActive(page, fourth.alt, "8 / 11");
+      expect(await image?.evaluate((element) => element.isConnected)).toBe(true);
     });
 
     test("controlled: a refused open leaves the viewer closed", async ({ page }) => {

@@ -35,7 +35,8 @@
  * checkout's files, so only `--core checkout` compares them.
  *
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
- * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
+ * `svelte.ts`, the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`, and the
+ * Solid items, with shadcn, into the Vite project of `solid.ts`.
  *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
@@ -514,6 +515,8 @@ const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames
 const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
 
 buildRegistry(path.join(out, "r"), coreSource);
+
+buildLayerRegistry("solid", path.join(out, "r/solid"));
 
 buildLayerRegistry("svelte", path.join(out, "r/svelte"));
 
