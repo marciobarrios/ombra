@@ -40,10 +40,12 @@
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
  * check and every fixture. `--item` limits the items check to one item. The items check runs up to
- * four installs at a time, or `--concurrency`, and `--shard` runs one part of it, as CI does.
+ * four installs at a time, or `--concurrency`, and `--shard` runs one part of it, as CI does. Each
+ * starts from a copy of a consumer whose own packages were installed once per base.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  constants,
   cpSync,
   existsSync,
   mkdirSync,
@@ -53,6 +55,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { cp } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { availableParallelism, tmpdir } from "node:os";
@@ -267,12 +270,41 @@ async function copyCoreInstead(dir: string, origin: string): Promise<void> {
   }
 }
 
+const consumers = new Map<Base, Promise<string>>();
+
+/**
+ * A consumer on `base` with its packages installed and no item added. It is the same for every item,
+ * so npm installs it once, for the first check that asks, and each check works in a copy.
+ */
+function installedConsumer(base: Base): Promise<string> {
+  const install = async () => {
+    const dir = path.join(out, "consumers", base);
+
+    mkdirSync(dir, { recursive: true });
+    writeConsumer(dir, base);
+    await run("npm", ["install", "--no-audit", "--no-fund"], dir);
+
+    return dir;
+  };
+
+  const consumer = consumers.get(base) ?? install();
+
+  consumers.set(base, consumer);
+
+  return consumer;
+}
+
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
   const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
 
   try {
-    writeConsumer(dir, base);
-    await run("npm", ["install", "--no-audit", "--no-fund"], dir);
+    // The links in `node_modules/.bin` are relative, and must stay so to point into the copy. The
+    // file system shares the copied blocks where it can (Btrfs, XFS, APFS).
+    await cp(await installedConsumer(base), dir, {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
 
     const url = `${origin}/r/${item.name}.json`;
     // The spinner writes to stderr, so the report is stdout alone.
