@@ -172,9 +172,9 @@ If it is not clear which page I mean, ask me first. ${runCommands}
 
 ${commandLines(installCommands(item.name))}
 
-   It copies the example into an examples folder (${directory}, under src in a src layout or app in React Router), and installs the Ombra parts and packages it needs.${pages.length > 0 ? ` It also adds these Next.js routes, which the example needs: ${pages.join(", ")}.` : ""} If it asks to overwrite a file that is already there, answer no: the file may hold my edits. If it adds a second copy of a rule to the global CSS file, delete the copy.
+   It copies the example into an examples folder (${directory}, under src in a src layout or app in React Router), and installs the Ombra parts and packages it needs.${pages.length > 0 ? ` In a Next.js app it also adds the routes the example needs, under src in a src layout: ${pages.join(", ")}. Keep them.` : ""} If it asks to overwrite a file that is already there, answer no: the file may hold my edits. If it adds a second copy of a rule to the global CSS file, delete the copy.
 3. Read the installed example and ${DOCS_ORIGIN}${markdownPath}, which explains what each part of it does.
-4. Adapt it to my page. Use the page's own photos and media in place of the example's, and our existing components and styles. Fill in every field the example's items have, with a stable id, alt text and the real width and height for each. Move the finished component to where the page's other components live, then delete the files in the examples folder that nothing imports any more.
+4. Adapt it to my page. Use the page's own photos and media in place of the example's, and our existing components and styles. Fill in every field the example's items have, with a stable id, alt text and the real width and height for each. Move the finished component to where the page's other components live and update every import of it, then delete the files in the examples folder that nothing imports any more.
 5. Run the project's typecheck and lint, and fix what you added.
 
 Constraints:
