@@ -14,6 +14,7 @@ type Landing = { flight: Rect; media: Rect | null; thumb: Rect | null };
 declare global {
   interface Window {
     mediaLandings?: Landing[];
+    flightSources?: string[];
   }
 }
 
@@ -237,6 +238,56 @@ test.describe("video items", () => {
       await expect(dialog).toBeHidden();
     });
   }
+
+  test.describe("on a dense screen", () => {
+    // The tile's `srcset` picks the 960px poster, while the slide starts on the 640px one.
+    test.use({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 4 });
+
+    test("a video flies its tile's poster while the slide's is still loading", async ({ page }) => {
+      // Never answered, so the slide's own image cannot load.
+      await page.route(/flight-640\.webp/, () => {});
+
+      await page.addInitScript(() => {
+        const sources: string[] = [];
+        const decode = HTMLImageElement.prototype.decode;
+
+        window.flightSources = sources;
+
+        // The viewer decodes the slide's sharp file off the page. It is the tile's file here, so
+        // it would be ready at once, unlike the larger file of a real gallery.
+        HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+          return this.isConnected ? decode.call(this) : new Promise<void>(() => {});
+        };
+
+        new MutationObserver(() => {
+          const image = document.querySelector("[data-slot=ombra-flight] img");
+
+          if (!image) return;
+
+          const src = image.getAttribute("src") ?? "";
+
+          if (!sources.includes(src)) sources.push(src);
+        }).observe(document, { childList: true, subtree: true });
+      });
+
+      await page.goto("/docs/examples/video");
+
+      const tile = page.getByRole("button", { name: /^Play video: A girl leaps/ });
+
+      await expect
+        .poll(() =>
+          tile
+            .locator("img")
+            .evaluate((image: HTMLImageElement) => (image.complete ? image.currentSrc : "")),
+        )
+        .toContain("flight-960.webp");
+      await tile.click();
+      await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+      expect(await page.evaluate(() => window.flightSources)).toEqual([
+        expect.stringContaining("flight-960.webp"),
+      ]);
+    });
+  });
 
   test("a finger on a playing video changes slide and pulls to dismiss", async ({
     page,

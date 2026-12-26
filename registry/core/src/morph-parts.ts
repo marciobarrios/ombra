@@ -168,10 +168,8 @@ export function morphPartsAt(
   }
 
   function cachedSrc(itemIndex: number): string {
-    const thumb = thumbAt(itemIndex);
-    const src = thumb instanceof HTMLImageElement ? thumb.currentSrc : "";
-
-    return src || imageIn(heroAt(itemIndex))?.currentSrc || "";
+    // A thumbnail element can wrap its image, as a video's poster and badge do.
+    return imageIn(thumbAt(itemIndex))?.currentSrc || imageIn(heroAt(itemIndex))?.currentSrc || "";
   }
 
   /** The source the viewer shows for a photo, which is decoded, or the thumbnail's. */
