@@ -151,7 +151,12 @@ export default defineConfig({ vite: { plugins: [tailwindcss()] } });
     }
   },
   commands: [npmInstall, ["npx", "astro", "check"], ["npx", "astro", "build"]],
-  serve: (port) => ["npx", "astro", "preview", "--host", "127.0.0.1", "--port", String(port)],
+  // Run by a coding agent, Astro serves in the background and the command exits. `--ignore-lock`
+  // keeps it in the foreground, where the check can stop it.
+  serve: (port) => [
+    ...["npx", "astro", "preview", "--ignore-lock"],
+    ...["--host", "127.0.0.1", "--port", String(port)],
+  ],
   pages: [{ path: "gallery/" }, { path: "lightbox/" }, { path: "tailwind/", closeName: "Cerrar" }],
 };
 
