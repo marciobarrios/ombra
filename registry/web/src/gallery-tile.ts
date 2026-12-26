@@ -3,6 +3,7 @@ import { formatDuration } from "@useombra/core/video-playback";
 import { cn } from "cn";
 
 import { create, setAttributes } from "./attributes";
+import { ENGLISH } from "./labels";
 import { PLAY_MARK, elementFrom } from "./recipe-html";
 
 const TILE =
@@ -86,7 +87,7 @@ export function createGalleryTile(
     { sizes = "(min-width: 768px) 30vw, 50vw", className, label } = {},
   ) => {
     const clock = item.video && item.duration !== undefined ? formatDuration(item.duration) : null;
-    const base = label ?? (item.video ? `Play video: ${item.alt}` : null);
+    const base = label ?? (item.video ? ENGLISH.playVideo(item.alt) : null);
 
     if (item.video) showPoster(clock);
     else showPhoto();

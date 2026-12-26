@@ -23,6 +23,7 @@ import { partMarkdown } from "./surface-markdown";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 import { vue } from "./vue";
+import { webComponents } from "./web-components";
 
 /**
  * Docs pages that are not one registry item: getting started, the anatomy, the composition
@@ -1155,6 +1156,7 @@ const guides: readonly Guide[] = [
   quickStart,
   svelte,
   vue,
+  webComponents,
   upgrading,
   changelog,
   anatomy,

@@ -1,16 +1,18 @@
 import { cn } from "cn";
 
 import { create, setAttributes } from "./attributes";
+import { ENGLISH, nameControls } from "./labels";
+import type { OmbraLabels } from "./labels";
 import { OmbraRootElement, takeEarly } from "./ombra-root";
 import type { OmbraSlidesElement } from "./ombra-slides";
 import {
   CLOSE_ICON,
-  MEDIA_FALLBACK,
   NEXT_ICON,
   PREVIOUS_ICON,
   contentFrom,
   control,
   elementFrom,
+  withFallback,
 } from "./recipe-html";
 
 /** The album recipe's own photo shape. The root needs only the IDs. */
@@ -25,6 +27,8 @@ export type OmbraAlbumPhoto = {
   /** Sources the browser may prefer, such as a modern format, offered through `<source>`. */
   sources?: readonly { srcSet: string; type: string }[];
 };
+
+const ALBUM_ENGLISH: OmbraLabels = { ...ENGLISH, close: "Close album" };
 
 const COVER =
   "relative block w-full overflow-hidden rounded-[6px] text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
@@ -49,9 +53,9 @@ const VIEWER = `
             <ombra-title class="truncate text-base font-medium"></ombra-title>
             <ombra-counter class="font-mono text-xs whitespace-nowrap text-(--ombra-ink)/70 tabular-nums"></ombra-counter>
           </div>
-          ${control("ombra-previous", "Previous photo", PREVIOUS_ICON)}
-          ${control("ombra-next", "Next photo", NEXT_ICON)}
-          ${control("ombra-close", "Close album", CLOSE_ICON)}
+          ${control("ombra-previous", PREVIOUS_ICON)}
+          ${control("ombra-next", NEXT_ICON)}
+          ${control("ombra-close", CLOSE_ICON)}
         </header>
       </ombra-chrome>
       <div class="relative min-h-0 min-w-0 flex-1">
@@ -65,7 +69,7 @@ const VIEWER = `
 const SLIDE = `
 <ombra-slide class="flex-col">
   <div class="flex min-h-0 w-full flex-1 px-3 [container-type:size]">
-    <ombra-media class="group/media rounded-[6px] data-[status=error]:bg-(--ombra-ink)/5">${MEDIA_FALLBACK}</ombra-media>
+    <ombra-media class="group/media rounded-[6px] data-[status=error]:bg-(--ombra-ink)/5"></ombra-media>
   </div>
   <ombra-chrome class="w-full pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
     <ombra-caption described="false"></ombra-caption>
@@ -99,8 +103,8 @@ function writePicture(
   if (image) setAttributes(image, { width, height, src });
 }
 
-function slideFor(photo: OmbraAlbumPhoto): HTMLElement {
-  const slide = elementFrom(SLIDE);
+function slideFor(photo: OmbraAlbumPhoto, labels: OmbraLabels): HTMLElement {
+  const slide = withFallback(elementFrom(SLIDE), labels.failed);
   const media = slide.querySelector("ombra-media");
   const caption = slide.querySelector("ombra-caption");
 
@@ -143,6 +147,8 @@ type Album = {
  * - `name`: the album's name, which is the cover's label and the viewer's visible title. Not
  *   `title`, which browsers show as a tooltip.
  * - `cover-class`: classes for the cover's button, such as its height.
+ *
+ * `labels` replaces the English text the album writes, such as the names of its buttons.
  */
 export class OmbraAlbumElement extends OmbraRootElement {
   static override readonly observedAttributes = [
@@ -152,6 +158,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
   ];
 
   #photos: readonly OmbraAlbumPhoto[] = [];
+  #labels = ALBUM_ENGLISH;
   #album: Album | null = null;
   // The viewer's slides and the cover, with the photo each was made from. A page that sets the same
   // photos again keeps them, and so the image a morph lands on.
@@ -169,9 +176,21 @@ export class OmbraAlbumElement extends OmbraRootElement {
     this.#fill();
   }
 
+  /**
+   * The album's own text, in English unless the page sets it. Set the ones to change before
+   * `photos`: the album writes them as it makes its elements.
+   */
+  get labels(): OmbraLabels {
+    return this.#labels;
+  }
+
+  set labels(labels: Partial<OmbraLabels>) {
+    this.#labels = { ...ALBUM_ENGLISH, ...labels };
+  }
+
   override connectedCallback() {
     super.connectedCallback();
-    takeEarly(this, ["photos"]);
+    takeEarly(this, ["labels", "photos"]);
     this.addEventListener("ombra-render", this.#paint);
     this.#fill();
   }
@@ -202,7 +221,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
       if (known?.key === key) continue;
 
-      const slide = slideFor(photo);
+      const slide = slideFor(photo, this.#labels);
 
       known?.slide.remove();
       slides?.append(slide);
@@ -240,7 +259,14 @@ export class OmbraAlbumElement extends OmbraRootElement {
     const trigger = create("ombra-trigger", {});
     const button = create("button", { type: "button" });
 
-    if (counter) counter.format = ({ position, count }) => `${position} of ${count}`;
+    if (parts) nameControls(parts, this.#labels);
+
+    if (counter) counter.format = ({ position, count }) => this.#labels.position(position, count);
+
+    if (track) {
+      track.announce = (_itemId, position, count) =>
+        this.#labels.announcement(position, count, false);
+    }
 
     trigger.append(button);
 
@@ -269,7 +295,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
     if (coverName) coverName.textContent = name;
 
-    if (coverCount) coverCount.textContent = `${this.#photos.length} photos`;
+    if (coverCount) coverCount.textContent = this.#labels.photos(this.#photos.length);
 
     if (title) title.textContent = name;
 

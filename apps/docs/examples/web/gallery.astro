@@ -1,0 +1,15 @@
+---
+import "@useombra/web/ombra.css";
+
+import { photos } from "../photos";
+---
+
+<ombra-gallery data-items={JSON.stringify(photos)}></ombra-gallery>
+
+<script>
+  import "@useombra/web";
+
+  for (const gallery of document.querySelectorAll("ombra-gallery")) {
+    gallery.items = JSON.parse(gallery.dataset.items ?? "[]");
+  }
+</script>

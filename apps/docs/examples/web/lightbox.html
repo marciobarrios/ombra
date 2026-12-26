@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photos</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/ombra.css" />
+    <style>
+      .photos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        gap: 0.75rem;
+      }
+
+      .photos img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+      }
+
+      .bar {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0.75rem;
+      }
+
+      .stage {
+        flex: 1;
+        min-height: 0;
+        padding-bottom: 0.75rem;
+      }
+    </style>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/cdn/ombra.js"
+    ></script>
+  </head>
+  <body>
+    <ombra-root>
+      <div class="photos">
+        <ombra-trigger item-id="ridge">
+          <button type="button">
+            <img src="/photos/02-960.webp" alt="Hiker on a ridge" width="1600" height="1063" />
+          </button>
+        </ombra-trigger>
+        <ombra-trigger item-id="forest">
+          <button type="button">
+            <img src="/photos/03-960.webp" alt="Path in a forest" width="1600" height="1066" />
+          </button>
+        </ombra-trigger>
+      </div>
+
+      <!-- The viewer waits in a template, so its photos load once it opens. -->
+      <ombra-portal>
+        <template>
+          <ombra-backdrop></ombra-backdrop>
+          <ombra-content aria-label="Photos">
+            <header class="bar">
+              <ombra-close><button type="button" aria-label="Close">×</button></ombra-close>
+            </header>
+            <div class="stage">
+              <ombra-slides>
+                <template>
+                  <ombra-slide item-id="ridge" aria-label="Hiker on a ridge">
+                    <ombra-zoom>
+                      <ombra-media width="1600" height="1063">
+                        <img src="/photos/02-1600.webp" alt="" draggable="false" />
+                      </ombra-media>
+                    </ombra-zoom>
+                  </ombra-slide>
+                  <ombra-slide item-id="forest" aria-label="Path in a forest">
+                    <ombra-zoom>
+                      <ombra-media width="1600" height="1066">
+                        <img src="/photos/03-1600.webp" alt="" draggable="false" />
+                      </ombra-media>
+                    </ombra-zoom>
+                  </ombra-slide>
+                </template>
+              </ombra-slides>
+            </div>
+          </ombra-content>
+        </template>
+      </ombra-portal>
+    </ombra-root>
+  </body>
+</html>

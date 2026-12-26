@@ -3,11 +3,12 @@ import type { OmbraGalleryItem } from "@useombra/core/types";
 import { cn } from "cn";
 
 import { create, setAttributes } from "./attributes";
+import { ENGLISH, nameControls } from "./labels";
+import type { OmbraLabels } from "./labels";
 import { OmbraRootElement, takeEarly } from "./ombra-root";
 import type { OmbraSlidesElement } from "./ombra-slides";
 import {
   CLOSE_ICON,
-  MEDIA_FALLBACK,
   NEXT_ICON,
   PLAY_MARK,
   PREVIOUS_ICON,
@@ -15,14 +16,15 @@ import {
   control,
   elementFrom,
   icon,
+  withFallback,
 } from "./recipe-html";
 
 const RESET_ICON = `<svg viewBox="0 0 20 20" class="size-5" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>`;
 
-const arrow = (tag: string, label: string, content: string, classes: string) => `
+const arrow = (tag: string, content: string, classes: string) => `
   <ombra-chrome class="pointer-events-none absolute inset-y-0 flex items-center ${classes}">
     <div data-slot="ombra-nav" class="flex">
-      ${control(tag, label, content, "pointer-events-auto bg-(--ombra-surface)/40")}
+      ${control(tag, content, "pointer-events-auto bg-(--ombra-surface)/40")}
     </div>
   </ombra-chrome>`;
 
@@ -40,24 +42,24 @@ const VIEWER = `
                 <ombra-counter class="font-mono text-xs tracking-wide whitespace-nowrap text-(--ombra-ink)/80 tabular-nums"></ombra-counter>
               </div>
               <div class="flex items-center gap-1">
-                ${control("ombra-zoom-out", "Zoom out", icon("M4 10 H16"))}
-                ${control("ombra-zoom-reset", "Reset zoom", RESET_ICON)}
-                ${control("ombra-zoom-in", "Zoom in", icon("M10 4 V16 M4 10 H16"))}
-                ${control("ombra-close", "Close", CLOSE_ICON)}
+                ${control("ombra-zoom-out", icon("M4 10 H16"))}
+                ${control("ombra-zoom-reset", RESET_ICON)}
+                ${control("ombra-zoom-in", icon("M10 4 V16 M4 10 H16"))}
+                ${control("ombra-close", CLOSE_ICON)}
               </div>
             </div>
           </header>
         </ombra-chrome>
         <div class="relative min-h-0 min-w-0 flex-1">
-          <ombra-slides aria-label="Photographs"><template></template></ombra-slides>
-          ${arrow("ombra-previous", "Previous photo", PREVIOUS_ICON, "start-0 ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]")}
-          ${arrow("ombra-next", "Next photo", NEXT_ICON, "end-0 pe-[max(0.5rem,env(safe-area-inset-right))] rtl:pe-[max(0.5rem,env(safe-area-inset-left))]")}
+          <ombra-slides><template></template></ombra-slides>
+          ${arrow("ombra-previous", PREVIOUS_ICON, "start-0 ps-[max(0.5rem,env(safe-area-inset-left))] rtl:ps-[max(0.5rem,env(safe-area-inset-right))]")}
+          ${arrow("ombra-next", NEXT_ICON, "end-0 pe-[max(0.5rem,env(safe-area-inset-right))] rtl:pe-[max(0.5rem,env(safe-area-inset-left))]")}
         </div>
         <ombra-chrome>
           <footer class="pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
             <ombra-caption class="mb-3 [@media(max-height:30rem)]:mb-0"></ombra-caption>
             <!-- A short landscape phone needs the height for the photo; the arrows still navigate. -->
-            <ombra-thumbnails aria-label="Thumbnails" class="[@media(max-height:30rem)]:hidden"><template></template></ombra-thumbnails>
+            <ombra-thumbnails class="[@media(max-height:30rem)]:hidden"><template></template></ombra-thumbnails>
           </footer>
         </ombra-chrome>
       </div>
@@ -68,7 +70,6 @@ const VIEWER = `
 const MEDIA = `
 <ombra-media class="group/media rounded-[6px] outline outline-1 -outline-offset-1 outline-(--ombra-ink)/10 data-[status=error]:bg-(--ombra-ink)/5">
   <img data-slot="ombra-image" data-active="false" sizes="100vw" alt="" draggable="false" class="rounded-[inherit] group-data-[status=error]/media:opacity-0">
-  ${MEDIA_FALLBACK}
 </ombra-media>`;
 
 const THUMBNAIL = `
@@ -85,9 +86,9 @@ const VIDEO_MARKER = `
 </span>`;
 
 /** One item's slide. It starts on the thumbnail. */
-function slideFor(item: OmbraGalleryItem): HTMLElement {
+function slideFor(item: OmbraGalleryItem, labels: OmbraLabels): HTMLElement {
   const slide = create("ombra-slide", { "item-id": item.id });
-  const media = elementFrom(MEDIA);
+  const media = withFallback(elementFrom(MEDIA), labels.failed);
   const size = { width: item.width ?? null, height: item.height ?? null };
 
   setAttributes(media, size);
@@ -118,12 +119,12 @@ function slideFor(item: OmbraGalleryItem): HTMLElement {
 }
 
 /** Shows an item on a thumbnail of the strip, whose button is empty while it is far from view. */
-function writeThumbnail(thumbnail: Element, item: OmbraGalleryItem) {
+function writeThumbnail(thumbnail: Element, item: OmbraGalleryItem, labels: OmbraLabels) {
   const button = thumbnail.querySelector("button");
   const image = thumbnail.querySelector("img");
 
   if (button) {
-    setAttributes(button, { "aria-label": item.video ? `Video: ${item.alt}` : item.alt });
+    setAttributes(button, { "aria-label": item.video ? labels.video(item.alt) : item.alt });
   }
 
   if (!button || !image) return;
@@ -136,11 +137,11 @@ function writeThumbnail(thumbnail: Element, item: OmbraGalleryItem) {
 }
 
 /** One item's thumbnail in the strip. */
-function thumbnailFor(item: OmbraGalleryItem): HTMLElement {
+function thumbnailFor(item: OmbraGalleryItem, labels: OmbraLabels): HTMLElement {
   const thumbnail = elementFrom(THUMBNAIL);
 
   setAttributes(thumbnail, { "item-id": item.id });
-  writeThumbnail(thumbnail, item);
+  writeThumbnail(thumbnail, item, labels);
 
   return thumbnail;
 }
@@ -182,9 +183,12 @@ type Viewer = {
  * It takes the attributes, properties and events of `<ombra-root>`, whose `itemIds` it sets.
  * `thumbnails="false"` leaves the thumbnail strip out of the viewer, and is read once. A single
  * photo never has one.
+ *
+ * `labels` replaces the English text the gallery writes, such as the names of its buttons.
  */
 export class OmbraGalleryElement extends OmbraRootElement {
   #items: readonly OmbraGalleryItem[] = [];
+  #labels = ENGLISH;
   #positions: ReadonlyMap<string, number> = new Map();
   #viewer: Viewer | null = null;
   // The items the viewer has a slide and a thumbnail for, and those two.
@@ -213,9 +217,21 @@ export class OmbraGalleryElement extends OmbraRootElement {
     this.#fill();
   }
 
+  /**
+   * The gallery's own text, in English unless the page sets it. Set the ones to change before
+   * `items`: the gallery writes them as it makes its elements.
+   */
+  get labels(): OmbraLabels {
+    return this.#labels;
+  }
+
+  set labels(labels: Partial<OmbraLabels>) {
+    this.#labels = { ...ENGLISH, ...labels };
+  }
+
   override connectedCallback() {
     super.connectedCallback();
-    takeEarly(this, ["items"]);
+    takeEarly(this, ["labels", "items"]);
     this.addEventListener("ombra-render", this.#paint);
 
     // While the page loads, a layout inside it can be missing.
@@ -259,7 +275,11 @@ export class OmbraGalleryElement extends OmbraRootElement {
       if (known?.item === item) continue;
 
       if (!known) {
-        const source = { item, slide: slideFor(item), thumbnail: thumbnailFor(item) };
+        const source = {
+          item,
+          slide: slideFor(item, this.#labels),
+          thumbnail: thumbnailFor(item, this.#labels),
+        };
 
         this.#sources.set(item.id, source);
         viewer.slides?.append(source.slide);
@@ -269,7 +289,7 @@ export class OmbraGalleryElement extends OmbraRootElement {
 
       // The track copies a new slide even while the viewer is open, so it gets one only for a change.
       if (slideKey(known.item) !== slideKey(item)) {
-        const slide = slideFor(item);
+        const slide = slideFor(item, this.#labels);
 
         known.slide.replaceWith(slide);
         known.slide = slide;
@@ -280,9 +300,9 @@ export class OmbraGalleryElement extends OmbraRootElement {
           `ombra-thumbnail[item-id="${CSS.escape(item.id)}"]`,
         );
 
-        writeThumbnail(known.thumbnail, item);
+        writeThumbnail(known.thumbnail, item, this.#labels);
 
-        if (live) writeThumbnail(live, item);
+        if (live) writeThumbnail(live, item, this.#labels);
       }
 
       known.item = item;
@@ -295,10 +315,15 @@ export class OmbraGalleryElement extends OmbraRootElement {
     const track = parts?.querySelector("ombra-slides") ?? null;
     const strip = parts?.querySelector("ombra-thumbnails") ?? null;
 
+    if (parts) nameControls(parts, this.#labels);
+
+    if (strip) setAttributes(strip, { "aria-label": this.#labels.thumbnails });
+
     if (track) {
+      setAttributes(track, { "aria-label": this.#labels.slides });
       track.announce = (itemId, position, count) => {
         const item = this.#items[this.#positions.get(itemId) ?? -1];
-        const slide = `${item?.video ? "Video" : "Image"} ${position} of ${count}`;
+        const slide = this.#labels.announcement(position, count, Boolean(item?.video));
 
         return item?.caption ? `${slide}. ${item.caption}` : slide;
       };
@@ -331,7 +356,7 @@ export class OmbraGalleryElement extends OmbraRootElement {
     if (this.#viewer) {
       const { title, caption } = this.#viewer;
 
-      if (title) title.textContent = item?.alt || item?.caption || "Photo";
+      if (title) title.textContent = item?.alt || item?.caption || this.#labels.untitled;
 
       if (caption) caption.textContent = item?.caption ?? "";
     }
@@ -348,7 +373,9 @@ export class OmbraGalleryElement extends OmbraRootElement {
 
       if (!item) continue;
 
-      setAttributes(slide, { "aria-label": `${position + 1} of ${this.#items.length}` });
+      setAttributes(slide, {
+        "aria-label": this.#labels.position(position + 1, this.#items.length),
+      });
 
       if (!image) continue;
 

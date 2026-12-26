@@ -7,6 +7,7 @@ import { create, setAttributes } from "./attributes";
 import type { Gallery, MountedPart } from "./gallery";
 import { createGalleryTile } from "./gallery-tile";
 import type { GalleryTile, GalleryTileOptions } from "./gallery-tile";
+import { ENGLISH } from "./labels";
 import { onChange } from "./on-change";
 import { OmbraElement } from "./ombra-element";
 import { arrange } from "./sources";
@@ -101,9 +102,13 @@ export abstract class OmbraGalleryLayoutElement extends OmbraElement {
     const optionsAt = this.place(items, layout);
     const shown = items[shownAt];
 
-    const elements = items
-      .slice(0, regular)
-      .map((item, position) => this.#tile(item.id, item, optionsAt(position)).element);
+    const { playVideo } = this.closest("ombra-gallery")?.labels ?? ENGLISH;
+
+    const elements = items.slice(0, regular).map((item, position) => {
+      const label = item.video && playVideo(item.alt);
+
+      return this.#tile(item.id, item, { ...optionsAt(position), label }).element;
+    });
 
     if (shown) {
       // It keeps the first hidden photo's shape while it shows another one, so the page behind the
