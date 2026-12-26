@@ -3,9 +3,9 @@ import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
 import type { Cell } from "@useombra/core/live";
 import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
 import type { ThumbnailStrip } from "@useombra/core/thumbnail-strip";
-import type { MorphEngine } from "@useombra/core/types";
+import type { MorphEngine, OmbraGalleryItem } from "@useombra/core/types";
 import type { Viewer } from "@useombra/core/viewer";
-import { createContext, createSignal } from "solid-js";
+import { createContext, createSignal, useContext } from "solid-js";
 import type { Accessor } from "solid-js";
 
 import type { PartEffects } from "./effects";
@@ -63,6 +63,12 @@ export const SlideContext = createContext<Accessor<string>>();
 
 /** Reports whether a thumbnail is near its strip's view. Null for a thumbnail outside a strip. */
 export const StripContext = createContext<ThumbnailStrip["watch"] | null>(null);
+
+/** Set by `OmbraGallery`, for the layout inside it. */
+export const GalleryItemsContext = createContext<Accessor<readonly OmbraGalleryItem[]>>();
+
+/** The items of the `OmbraGallery` a layout renders in, such as `OmbraBento` or your own. */
+export const useOmbraGalleryItems = () => useContext(GalleryItemsContext);
 
 /** An element UI SDK renders, which can be later than the part that asks for it. */
 export const createElementSignal = <Node extends HTMLElement>() =>

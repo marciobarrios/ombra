@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import type { HarnessAction } from "../apps/docs/app/spike/root/harness-actions";
 import { photos } from "../apps/docs/app/spike/photos";
-import { nuxtPort, svelteKitPort } from "./server-port";
+import { nuxtPort, solidPort, svelteKitPort } from "./server-port";
 
 const items = photos.slice(0, 5);
 
@@ -390,17 +390,16 @@ for (const { name, url } of benches) {
   });
 }
 
-const servers = [
-  {
-    name: "SvelteKit",
-    port: svelteKitPort,
-    // The portal moves to the body as the gallery hydrates.
-    hydrated: async (page: Page) => {
-      const portal = page.locator("body > [data-slot=ombra-portal]").first();
+// Svelte and Solid put the portal in the body as the gallery hydrates.
+const portalInBody = async (page: Page) => {
+  const portal = page.locator("body > [data-slot=ombra-portal]").first();
 
-      await portal.waitFor({ state: "attached" });
-    },
-  },
+  await portal.waitFor({ state: "attached" });
+};
+
+const servers = [
+  { name: "SvelteKit", port: svelteKitPort, hydrated: portalInBody },
+  { name: "Solid", port: solidPort, hydrated: portalInBody },
   {
     name: "Nuxt",
     port: nuxtPort,
@@ -410,8 +409,8 @@ const servers = [
   },
 ];
 
-// `apps/sveltekit` and `apps/nuxt` are development builds, so the warnings of Svelte, Vue and
-// UI SDK reach the console.
+// `apps/sveltekit`, `apps/nuxt` and `apps/solid` are development builds, so the warnings of Svelte,
+// Vue, Solid and UI SDK reach the console.
 for (const { name, port, hydrated } of servers) {
   test(`${name} renders the galleries on the server and hydrates them quietly`, async ({
     page,

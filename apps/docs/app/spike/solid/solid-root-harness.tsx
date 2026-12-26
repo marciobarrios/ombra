@@ -1,9 +1,9 @@
 /** @jsxImportSource @solidjs/web */
+import { OmbraGallery } from "@ombra/solid/ombra-gallery";
 import { createSignal, onSettled } from "solid-js";
 
 import type { HarnessAction } from "../root/harness-actions";
 import { harnessReducer, initialHarness, initialItems } from "../root/harness-state";
-import { SolidGallery } from "./solid-gallery";
 import { SolidPayloadBench } from "./solid-payload-bench";
 
 /** The `/spike/root` bench's galleries on the Solid root, with the same parent state and test IDs. */
@@ -39,7 +39,7 @@ export function SolidRootHarness() {
         >
           {`Controlled: open ${String(controlled().open)}, active ${controlled().activeId ?? "none"}`}
         </output>
-        <SolidGallery
+        <OmbraGallery
           items={controlled().items}
           morph="fade"
           open={controlled().open}
@@ -61,7 +61,7 @@ export function SolidRootHarness() {
         >
           {`Uncontrolled: ${free().items.length} items`}
         </output>
-        <SolidGallery
+        <OmbraGallery
           items={free().items}
           morph="fade"
           defaultActiveId={initialItems[2]?.id}
@@ -78,7 +78,7 @@ export function SolidRootHarness() {
         <output data-testid="active-only-readout" data-active={activeOnly().activeId ?? ""}>
           {`Controlled item, answered later: ${activeOnly().activeId ?? "none"}`}
         </output>
-        <SolidGallery
+        <OmbraGallery
           items={initialItems}
           morph="fade"
           activeId={activeOnly().activeId}
