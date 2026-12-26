@@ -57,7 +57,8 @@ export class OmbraSlidesElement extends OmbraElement {
     const whole = Number.isInteger(reachAsked) || reachAsked === Infinity;
     const reach = whole && reachAsked >= 0 ? reachAsked : 3;
     const slides = new Map<string, HTMLElement>();
-    const filled = new WeakSet<HTMLElement>();
+    // The template's slide that each filled one is a copy of.
+    const filled = new WeakMap<HTMLElement, HTMLElement | undefined>();
     const spacers = new Map<number, HTMLElement>();
     let trackState: TrackState = { centredId: null, targetId: null };
     // The open's first frame mounts only the slide the morph lands on, so the tap's frame does
@@ -119,10 +120,13 @@ export class OmbraSlidesElement extends OmbraElement {
     };
 
     const fill = (itemId: string, slide: HTMLElement) => {
-      if (filled.has(slide)) return;
+      const source = sourceOf(itemId);
 
-      filled.add(slide);
-      slide.append(...copyContent(sourceOf(itemId)));
+      // The page can put another slide in the template for an item on screen.
+      if (filled.has(slide) && filled.get(slide) === source) return;
+
+      filled.set(slide, source);
+      slide.replaceChildren(...copyContent(source));
     };
 
     const empty = (slide: HTMLElement) => {

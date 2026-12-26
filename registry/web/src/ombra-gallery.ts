@@ -117,31 +117,48 @@ function slideFor(item: OmbraGalleryItem): HTMLElement {
   return slide;
 }
 
-/** One item's thumbnail in the strip. */
-function thumbnailFor(item: OmbraGalleryItem): HTMLElement {
-  const thumbnail = elementFrom(THUMBNAIL);
+/** Shows an item on a thumbnail of the strip, whose button is empty while it is far from view. */
+function writeThumbnail(thumbnail: Element, item: OmbraGalleryItem) {
   const button = thumbnail.querySelector("button");
-  // The grid's source, so the strip costs no extra request.
   const image = thumbnail.querySelector("img");
-
-  setAttributes(thumbnail, { "item-id": item.id });
-
-  if (image) setAttributes(image, { src: item.thumbSrc });
 
   if (button) {
     setAttributes(button, { "aria-label": item.video ? `Video: ${item.alt}` : item.alt });
-
-    if (item.video) button.append(elementFrom(VIDEO_MARKER));
   }
+
+  if (!button || !image) return;
+
+  // The grid's source, so the strip costs no extra request.
+  setAttributes(image, { src: item.thumbSrc });
+  button.querySelector("[data-slot=ombra-video-marker]")?.remove();
+
+  if (item.video) button.append(elementFrom(VIDEO_MARKER));
+}
+
+/** One item's thumbnail in the strip. */
+function thumbnailFor(item: OmbraGalleryItem): HTMLElement {
+  const thumbnail = elementFrom(THUMBNAIL);
+
+  setAttributes(thumbnail, { "item-id": item.id });
+  writeThumbnail(thumbnail, item);
 
   return thumbnail;
 }
+
+/** What a slide is made from. The rest of an item is written to it as it shows. */
+const slideKey = ({ width, height, thumbSrc, video }: OmbraGalleryItem) =>
+  JSON.stringify([width, height, thumbSrc, video]);
+
+/** What a thumbnail of the strip is made from. */
+const thumbnailKey = ({ alt, thumbSrc, video }: OmbraGalleryItem) =>
+  JSON.stringify([alt, thumbSrc, Boolean(video)]);
 
 /** The viewer's elements the recipe writes to. They stay the same from one opening to the next. */
 type Viewer = {
   title: HTMLElement | null;
   caption: HTMLElement | null;
   track: OmbraSlidesElement | null;
+  strip: HTMLElement | null;
   /** Where the track and the strip look for an item's slide and thumbnail. */
   slides: DocumentFragment | undefined;
   thumbnails: DocumentFragment | undefined;
@@ -241,14 +258,34 @@ export class OmbraGalleryElement extends OmbraRootElement {
 
       if (known?.item === item) continue;
 
-      known?.slide.remove();
-      known?.thumbnail.remove();
+      if (!known) {
+        const source = { item, slide: slideFor(item), thumbnail: thumbnailFor(item) };
 
-      const source = { item, slide: slideFor(item), thumbnail: thumbnailFor(item) };
+        this.#sources.set(item.id, source);
+        viewer.slides?.append(source.slide);
+        viewer.thumbnails?.append(source.thumbnail);
+        continue;
+      }
 
-      this.#sources.set(item.id, source);
-      viewer.slides?.append(source.slide);
-      viewer.thumbnails?.append(source.thumbnail);
+      // The track copies a new slide even while the viewer is open, so it gets one only for a change.
+      if (slideKey(known.item) !== slideKey(item)) {
+        const slide = slideFor(item);
+
+        known.slide.replaceWith(slide);
+        known.slide = slide;
+      }
+
+      if (thumbnailKey(known.item) !== thumbnailKey(item)) {
+        const live = viewer.strip?.querySelector(
+          `ombra-thumbnail[item-id="${CSS.escape(item.id)}"]`,
+        );
+
+        writeThumbnail(known.thumbnail, item);
+
+        if (live) writeThumbnail(live, item);
+      }
+
+      known.item = item;
     }
   };
 
@@ -256,7 +293,7 @@ export class OmbraGalleryElement extends OmbraRootElement {
     const content = contentFrom(VIEWER);
     const parts = content.querySelector("template")?.content;
     const track = parts?.querySelector("ombra-slides") ?? null;
-    const strip = parts?.querySelector("ombra-thumbnails");
+    const strip = parts?.querySelector("ombra-thumbnails") ?? null;
 
     if (track) {
       track.announce = (itemId, position, count) => {
@@ -271,6 +308,7 @@ export class OmbraGalleryElement extends OmbraRootElement {
       title: parts?.querySelector("ombra-title") ?? null,
       caption: parts?.querySelector("ombra-caption") ?? null,
       track,
+      strip,
       slides: track?.querySelector("template")?.content,
       thumbnails: strip?.querySelector("template")?.content,
     };

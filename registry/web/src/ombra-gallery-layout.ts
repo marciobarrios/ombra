@@ -42,6 +42,14 @@ export abstract class OmbraGalleryLayoutElement extends OmbraElement {
     return defaultOverflowLabel(hidden);
   }
 
+  static readonly observedAttributes = ["max"];
+
+  #redraw: (() => void) | null = null;
+
+  attributeChangedCallback() {
+    this.#redraw?.();
+  }
+
   protected mount(gallery: Gallery): MountedPart {
     const owner = this.closest("ombra-gallery");
 
@@ -49,6 +57,7 @@ export abstract class OmbraGalleryLayoutElement extends OmbraElement {
 
     this.dataset.slot = this.localName;
     this.#pageClasses ??= this.className;
+    this.#redraw = gallery.queueRender;
 
     // `shownAt` is the photo on the overflow tile, and -1 without one.
     const drawn = onChange(
@@ -79,7 +88,10 @@ export abstract class OmbraGalleryLayoutElement extends OmbraElement {
           viewing,
         );
       },
-      stop: drawn.stop,
+      stop: () => {
+        this.#redraw = null;
+        drawn.stop();
+      },
     };
   }
 

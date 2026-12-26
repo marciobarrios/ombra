@@ -145,6 +145,10 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
   #photos: readonly OmbraAlbumPhoto[] = [];
   #album: Album | null = null;
+  // The viewer's slides and the cover, with the photo each was made from. A page that sets the same
+  // photos again keeps them, and so the image a morph lands on.
+  readonly #slides = new Map<string, { key: string; slide: HTMLElement }>();
+  #coverKey: string | null = null;
 
   /** The photos, in order. Set a new array to change them. */
   get photos(): readonly OmbraAlbumPhoto[] {
@@ -177,7 +181,25 @@ export class OmbraAlbumElement extends OmbraRootElement {
 
     const { trigger, button, label, slides } = (this.#album ??= this.#build());
 
-    slides?.replaceChildren(...this.#photos.map(slideFor));
+    for (const [itemId, { slide }] of this.#slides) {
+      if (this.#photos.some(({ id }) => id === itemId)) continue;
+
+      slide.remove();
+      this.#slides.delete(itemId);
+    }
+
+    for (const photo of this.#photos) {
+      const key = JSON.stringify(photo);
+      const known = this.#slides.get(photo.id);
+
+      if (known?.key === key) continue;
+
+      const slide = slideFor(photo);
+
+      known?.slide.remove();
+      slides?.append(slide);
+      this.#slides.set(photo.id, { key, slide });
+    }
 
     if (!cover) {
       trigger.remove();
@@ -185,13 +207,20 @@ export class OmbraAlbumElement extends OmbraRootElement {
       return;
     }
 
+    const coverKey = JSON.stringify(cover);
+
     setAttributes(trigger, { "item-id": cover.id });
-    // Without a height from `cover-class`, the image's width and height give the cover its ratio,
-    // before it loads too.
-    button.replaceChildren(
-      pictureFor(cover, "(min-width: 768px) 40vw, 100vw", "h-full w-full object-cover"),
-      label,
-    );
+
+    if (this.#coverKey !== coverKey) {
+      this.#coverKey = coverKey;
+      // Without a height from `cover-class`, the image's width and height give the cover its ratio,
+      // before it loads too.
+      button.replaceChildren(
+        pictureFor(cover, "(min-width: 768px) 40vw, 100vw", "h-full w-full object-cover"),
+        label,
+      );
+    }
+
     this.#paint();
 
     if (trigger.parentNode !== this) this.prepend(trigger);
@@ -244,9 +273,13 @@ export class OmbraAlbumElement extends OmbraRootElement {
     let active: Element | null = null;
 
     for (const slide of track?.querySelectorAll("ombra-slide") ?? []) {
+      const itemId = slide.getAttribute("item-id");
       const caption = slide.querySelector("ombra-caption");
+      const photo = this.#photos.find(({ id }) => id === itemId);
 
-      if (slide.getAttribute("item-id") === this.activeId && caption?.textContent) active = caption;
+      if (photo) setAttributes(slide, { "aria-label": photo.alt });
+
+      if (itemId === this.activeId && caption?.textContent) active = caption;
       else if (caption) setAttributes(caption, { described: "false" });
     }
 
