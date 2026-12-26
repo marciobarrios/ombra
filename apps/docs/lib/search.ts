@@ -4,7 +4,7 @@ import { docsNavigation } from "./navigation";
 import type { SearchEntry, SearchGroup } from "./search-match";
 
 /** Sections every page of a kind has, which a search would only list over and over. */
-const SKIPPED_SECTIONS = new Set(["next", "install", "source"]);
+const SKIPPED_SECTIONS = new Set(["next", "agent-prompt", "install", "source"]);
 
 const API_PATH = "/docs/api";
 

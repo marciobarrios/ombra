@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 
+import { exampleInstallPrompt } from "./agent-prompts";
 import type { AgentPrompt } from "./agent-prompts";
 import type { CodeLanguage } from "./highlight";
 import { images, largeGalleries, stateAndLifecycle, troubleshooting } from "./concern-guides";
@@ -208,7 +209,27 @@ function withInstall(guide: Guide): Guide {
     ],
   };
 
-  return { ...guide, sections: [install, ...guide.sections] };
+  const withYourAgent: GuideSection = {
+    id: "agent-prompt",
+    title: "With your agent",
+    blocks: [
+      {
+        kind: "text",
+        text: "Copy this prompt into your coding agent to have it install the example and fit it to your page.",
+      },
+      {
+        kind: "prompt",
+        prompt: exampleInstallPrompt({
+          title: guide.title,
+          description: guide.description,
+          item,
+          markdownPath: guideMarkdownPath(guide),
+        }),
+      },
+    ],
+  };
+
+  return { ...guide, sections: [withYourAgent, install, ...guide.sections] };
 }
 
 const typecheckNote =
@@ -1240,7 +1261,7 @@ function blockMarkdown(block: GuideBlock): string {
       return block.prompt.variants
         .map(
           (variant) =>
-            `${block.prompt.title} (${variant.framework}):\n\n\`\`\`text\n${variant.text}\n\`\`\``,
+            `${block.prompt.title}${block.prompt.variants.length > 1 ? ` (${variant.framework})` : ""}:\n\n\`\`\`text\n${variant.text}\n\`\`\``,
         )
         .join("\n\n");
 

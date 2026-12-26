@@ -2,6 +2,13 @@ import Link from "next/link";
 
 import { OmbraGallery } from "../../../registry/ombra/ombra-gallery";
 import { OmbraMosaic } from "../../../registry/ombra/ombra-mosaic";
+import { setupPrompt } from "../lib/agent-prompts";
+import {
+  linkClassName as docsLinkClassName,
+  panelClassName,
+  panelHeaderClassName,
+} from "./docs/code";
+import { PromptPanel } from "./docs/prompt-panel";
 import { PhotoCredit } from "./photo-credit";
 import { ThemeControl } from "./theme-control";
 import { photos } from "./spike/photos";
@@ -55,6 +62,26 @@ export default function Home() {
           </OmbraGallery>
         </div>
         <PhotoCredit />
+      </section>
+      <section aria-labelledby="with-your-agent" className="mt-20">
+        <h2 id="with-your-agent" className="font-display text-2xl">
+          Set it up with your agent
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-foreground/70">
+          Copy this prompt into your coding agent. It checks your project, installs Ombra and tells
+          you what it changed. The{" "}
+          <Link href="/docs/installation" className={docsLinkClassName}>
+            installation guide
+          </Link>{" "}
+          has the same steps by hand.
+        </p>
+        <div className="mt-6">
+          <PromptPanel
+            prompt={setupPrompt}
+            className={panelClassName}
+            headerClassName={panelHeaderClassName}
+          />
+        </div>
       </section>
     </main>
   );
