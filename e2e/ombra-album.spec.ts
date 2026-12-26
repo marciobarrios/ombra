@@ -93,11 +93,12 @@ function recipeLayouts(page: Page) {
   });
 }
 
-// MAR-744, MAR-774, MAR-359: the projects cover the phone and desktop widths.
+// MAR-744, MAR-774, MAR-359, MAR-358: the projects cover the phone and desktop widths.
 for (const { name, url } of [
   { name: "Svelte", url: "/spike/svelte?bench=recipes" },
   { name: "Vue", url: "/spike/vue?bench=recipes" },
   { name: "Web Components", url: "/spike/web?bench=recipes" },
+  { name: "Solid", url: "/spike/solid?bench=recipes" },
 ]) {
   test(`the ${name} recipes render the React recipes' layout, with no inline styles`, async ({
     page,

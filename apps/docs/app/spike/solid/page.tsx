@@ -3,8 +3,8 @@ import { SolidMount } from "./mount";
 /**
  * Test bench for Ombra's Solid layer (MAR-788): the spike's gallery on `@ombra/solid`. It takes
  * `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`. `?bench=zoom` is the
- * `/spike/zoom` bench with its `?zoom=`, `?bench=root` the `/spike/root` one, and `?bench=video`
- * opens on a video.
+ * `/spike/zoom` bench with its `?zoom=`, `?bench=root` the `/spike/root` one, `?bench=recipes`
+ * the `/spike/recipes` one, and `?bench=video` opens on a video.
  */
 export default function SolidPage() {
   return (
