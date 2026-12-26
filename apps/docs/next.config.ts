@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
     },
   },
   partialPrefetching: true,
+  // The modal routes guide shows these route files. Next does not trace them by itself, because
+  // the guide reads them by a path that leaves `examples`, and the server then answered 500.
+  outputFileTracingIncludes: {
+    "/docs/examples/*": ["./app/examples/modal-routes/**/*"],
+    "/agent-md/docs/examples/*": ["./app/examples/modal-routes/**/*"],
+  },
   async rewrites() {
     return [
       { source: "/docs.md", destination: "/agent-md/docs" },

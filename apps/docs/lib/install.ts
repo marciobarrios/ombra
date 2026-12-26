@@ -101,6 +101,14 @@ export function itemContents(item: RegistryItem): ItemContents {
   };
 }
 
+/** The items that hold the core's own files, which a project has only if it copies the core. */
+const COPIED_CORE = new Set(["ombra-core", "ombra-morph"]);
+
+/** The React layer's files, by name: every library file but the copied core's. */
+export const libraryFiles: readonly string[] = registryItems()
+  .filter((item) => !COPIED_CORE.has(item.name))
+  .flatMap((item) => itemContents(item).files);
+
 /** The core with the range the items declare, such as `@useombra/core@^0.1.0`. */
 export const coreDependency =
   registry.items

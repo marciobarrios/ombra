@@ -1,5 +1,6 @@
+import { upgradePrompt } from "./agent-prompts";
 import type { Guide, GuideSection } from "./guides";
-import { documentedItems, registryItems } from "./install";
+import { documentedItems, libraryFiles } from "./install";
 import { DOCS_ORIGIN } from "./origin";
 
 /**
@@ -120,18 +121,7 @@ const BEHAVIOUR_TSX = new Set([
   "ombra-video.tsx",
 ]);
 
-function fileName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-/** The items that hold the core's own files, which a project has only if it copies the core. */
-const COPIED_CORE = new Set(["ombra-core", "ombra-morph"]);
-
 /** The React layer's files, split into those you style and compose, and the wiring under them. */
-const libraryFiles = registryItems()
-  .filter((item) => !COPIED_CORE.has(item.name))
-  .flatMap((item) => item.files.map((file) => fileName(file.path)));
-
 const editable = libraryFiles.filter((file) => file.endsWith(".tsx") && !BEHAVIOUR_TSX.has(file));
 const behaviourFiles = libraryFiles.filter((file) => !editable.includes(file));
 
@@ -149,13 +139,24 @@ export const upgrading: Guide = {
     "Update the behaviour core from npm, find out which Ombra release your copied files came from, and take a newer one into files you have edited.",
   sections: [
     {
-      id: "core",
-      title: "Update the behaviour core",
+      id: "with-your-agent",
+      title: "With your agent",
       blocks: [
         {
           kind: "text",
           text: "This page is for the React files. For the others, see Upgrading in the [Svelte](/docs/svelte#upgrading) or the [Vue](/docs/vue#upgrading) guide.",
         },
+        {
+          kind: "text",
+          text: "Commit your work, then copy this prompt into your coding agent. It takes the newest release, keeps the edits you made to Ombra's files, and asks before it deletes anything. The sections below are the same steps by hand.",
+        },
+        { kind: "prompt", prompt: upgradePrompt },
+      ],
+    },
+    {
+      id: "core",
+      title: "Update the behaviour core",
+      blocks: [
         {
           kind: "text",
           text: "The gestures, the morphs, zoom and the gallery's state are the npm package `@useombra/core`, with a version of its own. Update it like any other package:",

@@ -19,9 +19,30 @@ function pickerReducer(state: PickerState, action: PickerAction): PickerState {
   }
 }
 
+/** The prompt text exactly as Copy writes it. A long one scrolls, so the page goes on below it. */
+function PromptText({ id, text }: { id: string; text: string }) {
+  return (
+    <div className="relative">
+      <pre
+        data-agent-prompt={id}
+        tabIndex={0}
+        aria-label="Prompt text"
+        className="max-h-[26rem] overflow-y-auto px-4 pt-4 pb-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:text-[13px] sm:leading-6"
+      >
+        {text}
+      </pre>
+      {/* Says the prompt goes on below the fold. The bottom padding lets the last line clear it. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-card to-transparent"
+      />
+    </div>
+  );
+}
+
 /**
- * A prompt to paste into a coding agent: a framework picker, the Copy prompt button, and the
- * prompt text exactly as Copy writes it.
+ * A prompt to paste into a coding agent: the Copy prompt button, the text, and a framework
+ * picker when the prompt has more than one variant.
  */
 export function PromptPanel({
   prompt,
@@ -38,6 +59,7 @@ export function PromptPanel({
   const selected =
     prompt.variants.find((variant) => variant.framework === state.framework) ?? prompt.variants[0];
 
+  const picks = prompt.variants.length > 1;
   const id = prompt.title.toLowerCase().replaceAll(" ", "-");
 
   return (
@@ -50,7 +72,8 @@ export function PromptPanel({
           if (variant) dispatch({ type: "framework-selected", framework: variant.framework });
         }}
       >
-        <div className={`${headerClassName} flex-wrap`}>
+        {/* With a picker, the title takes a row of its own on a phone and needs room above it. */}
+        <div className={`${headerClassName} flex-wrap ${picks ? "pt-2 sm:pt-0" : ""}`}>
           <div className="flex min-w-0 items-center gap-2 pl-1">
             <Sparkles aria-hidden="true" className="size-4 shrink-0 text-brand" />
             <h3 id={id} className="text-sm font-medium">
@@ -58,35 +81,32 @@ export function PromptPanel({
             </h3>
           </div>
           <div className="flex min-w-0 items-center gap-3">
-            <Tabs.List aria-label="Framework" className={tabListClassName}>
-              {prompt.variants.map((variant) => (
-                <Tabs.Tab
-                  key={variant.framework}
-                  value={variant.framework}
-                  className={tabClassName}
-                >
-                  {variant.framework}
-                </Tabs.Tab>
-              ))}
-              <Tabs.Indicator className={tabIndicatorClassName} />
-            </Tabs.List>
+            {picks ? (
+              <Tabs.List aria-label="Framework" className={tabListClassName}>
+                {prompt.variants.map((variant) => (
+                  <Tabs.Tab
+                    key={variant.framework}
+                    value={variant.framework}
+                    className={tabClassName}
+                  >
+                    {variant.framework}
+                  </Tabs.Tab>
+                ))}
+                <Tabs.Indicator className={tabIndicatorClassName} />
+              </Tabs.List>
+            ) : null}
             {selected ? <CopyButton text={selected.text} variant="prompt" /> : null}
           </div>
         </div>
-        {prompt.variants.map((variant) => (
-          <Tabs.Panel
-            key={variant.framework}
-            value={variant.framework}
-            className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-          >
-            <pre
-              data-agent-prompt={id}
-              className="px-4 py-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 sm:text-[13px] sm:leading-6"
-            >
-              {variant.text}
-            </pre>
-          </Tabs.Panel>
-        ))}
+        {picks ? (
+          prompt.variants.map((variant) => (
+            <Tabs.Panel key={variant.framework} value={variant.framework} tabIndex={-1}>
+              <PromptText id={id} text={variant.text} />
+            </Tabs.Panel>
+          ))
+        ) : (
+          <PromptText id={id} text={selected?.text ?? ""} />
+        )}
       </Tabs.Root>
     </section>
   );

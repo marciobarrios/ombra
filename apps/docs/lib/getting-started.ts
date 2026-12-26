@@ -200,6 +200,17 @@ export const installation: Guide = {
     "Add Ombra with the shadcn CLI. Each registry item has one command, which copies its React files into your project and installs the behaviour under them from npm.",
   sections: [
     {
+      id: "with-your-agent",
+      title: "With your agent",
+      blocks: [
+        {
+          kind: "text",
+          text: "Pick your framework, then copy this prompt into your coding agent. It checks the requirements and installs Ombra. To do it by hand, follow the rest of this page.",
+        },
+        { kind: "prompt", prompt: setupPrompt },
+      ],
+    },
+    {
       id: "requirements",
       title: "Requirements",
       blocks: [
