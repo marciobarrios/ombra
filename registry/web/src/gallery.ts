@@ -387,6 +387,13 @@ export function createGallery(read: () => GalleryProps, rendered: () => void) {
 
   const start = () => {
     starting = setTimeout(() => {
+      // Items can come one by one, and the first takes the place of a default not there yet.
+      root.flush();
+
+      if (own.phase === "closed" && props.defaultActiveId !== null) {
+        change(galleryReducer(own, { type: "active-changed", itemId: props.defaultActiveId }));
+      }
+
       ready = true;
       queueRender();
     });
@@ -394,16 +401,7 @@ export function createGallery(read: () => GalleryProps, rendered: () => void) {
 
   // In a task of its own: a trigger the parser made before its button mounts on the same event.
   const loaded = () => {
-    starting = setTimeout(() => {
-      // The items came one by one, so the first took the place of a default that was not there yet.
-      root.flush();
-
-      if (own.phase === "closed" && props.defaultActiveId !== null) {
-        change(galleryReducer(own, { type: "active-changed", itemId: props.defaultActiveId }));
-      }
-
-      start();
-    });
+    starting = setTimeout(start);
   };
 
   // While the page still loads, its last triggers and its viewer can be missing.

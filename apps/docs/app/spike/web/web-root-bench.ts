@@ -50,9 +50,10 @@ export function mountRootBench(host: HTMLElement): () => void {
         setItems: (items: Harness["free"]["items"]) => void;
       },
     ) => void,
+    defaultActiveId?: string,
   ) => {
     const { readout, gallery } = addSection(name);
-    const mounted = mountGallery(gallery, initialItems);
+    const mounted = mountGallery(gallery, initialItems, defaultActiveId);
 
     if (!mounted) return;
 
@@ -95,7 +96,6 @@ export function mountRootBench(host: HTMLElement): () => void {
   addGallery(
     "free",
     (root) => {
-      root.setAttribute("default-active-id", initialItems[2]?.id ?? "");
       root.addEventListener("ombra-open-change", ({ detail }) => {
         dispatch({ type: "open-change-asked", section: "free", open: detail.open });
       });
@@ -109,6 +109,7 @@ export function mountRootBench(host: HTMLElement): () => void {
       readout.textContent = `Uncontrolled: ${free.items.length} items`;
       setItems(free.items);
     },
+    initialItems[2]?.id,
   );
 
   addGallery(

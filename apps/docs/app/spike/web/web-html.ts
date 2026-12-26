@@ -83,11 +83,11 @@ const arrow = (tag: string, label: string, path: string, side: string) => `
 const RESET = `<svg viewBox="0 0 20 20" class="size-5" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>`;
 
 /** The page's HTML, as a server or a person would write it. */
-export function galleryHtml(items: readonly SpikePhoto[]): string {
+export function galleryHtml(items: readonly SpikePhoto[], defaultActiveId = ""): string {
   const tiles = masonryClasses(items.map((item) => frameRatio(item.frame)));
 
   return `
-<ombra-root data-slot="ombra-root" class="text-foreground">
+<ombra-root data-slot="ombra-root" class="text-foreground"${defaultActiveId && ` default-active-id="${defaultActiveId}"`}>
   <div data-slot="ombra-gallery-grid" class="${MASONRY_GRID}">
     ${items.map((item, index) => tileHtml(item, tiles[index])).join("")}
   </div>

@@ -45,8 +45,12 @@ export type WebGallery = {
  * A gallery with every part, and the page's own script for it: the title, the caption and the
  * full-size files.
  */
-export function mountGallery(host: HTMLElement, first: readonly SpikePhoto[]): WebGallery | null {
-  host.innerHTML = galleryHtml(first);
+export function mountGallery(
+  host: HTMLElement,
+  first: readonly SpikePhoto[],
+  defaultActiveId?: string,
+): WebGallery | null {
+  host.innerHTML = galleryHtml(first, defaultActiveId);
 
   const root = host.querySelector("ombra-root");
   const viewer = root && viewerOf(root);
