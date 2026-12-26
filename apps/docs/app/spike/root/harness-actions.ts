@@ -10,6 +10,8 @@ export type HarnessAction =
   | { type: "parent-closed"; section?: "vt" }
   | { type: "parent-selected"; activeId: string; section?: "activeOnly" }
   | { type: "items-reversed"; section: Section }
+  /** The same photos in new objects, as a list mapped again from its data. */
+  | { type: "items-rebuilt"; section: Section }
   /** New photos the section does not show yet, before its first item or after its last. */
   | { type: "items-added"; section: Section; at: "start" | "end"; count: number }
   | { type: "item-removed"; section: Section; itemId: string }
