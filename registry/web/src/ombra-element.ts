@@ -14,6 +14,9 @@ export const galleries = new WeakMap<Element, Gallery>();
 /** Marks the place in the body a viewer opens in. */
 export const VIEWER_HOST = "[data-slot=ombra-portal]";
 
+/** The elements that hold a gallery: the root, and the recipes that are one. */
+const ROOTS = "ombra-root, ombra-gallery, ombra-album";
+
 /** The order the parts of an opening viewer mount in: a part before the one it sits in. */
 export const ORDER = { page: 0, slides: 0, control: 1, backdrop: 2, content: 3 } as const;
 
@@ -39,7 +42,7 @@ export abstract class OmbraElement extends PageElement {
   }
 
   connectedCallback() {
-    const owner = this.closest(`ombra-root, ${VIEWER_HOST}`);
+    const owner = this.closest(`${ROOTS}, ${VIEWER_HOST}`);
     const gallery = owner && galleries.get(owner);
 
     if (!gallery) {

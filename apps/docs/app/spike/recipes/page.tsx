@@ -1,8 +1,8 @@
 import { RecipesBench } from "./recipes-bench";
 
 /**
- * Every gallery recipe on one page. `/spike/svelte?bench=recipes` and
- * `/spike/vue?bench=recipes` show the same ones, and a spec compares them (MAR-744, MAR-774).
+ * Every gallery recipe on one page. `/spike/svelte`, `/spike/vue` and `/spike/web` show the same
+ * ones with `?bench=recipes`, and a spec compares them (MAR-744, MAR-774, MAR-359).
  */
 export default function RecipesPage() {
   return (

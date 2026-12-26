@@ -42,7 +42,7 @@ function dropFrom<Key>(elements: Map<Key, HTMLElement>, kept: ReadonlySet<HTMLEl
  * before its trigger.
  *
  * `mount-reach` is how many slides on each side of the active one, and of the centred one, keep
- * their content: 3 unless it is set.
+ * their content: 3 unless it is set. `Infinity` keeps every slide's.
  */
 export class OmbraSlidesElement extends OmbraElement {
   protected override readonly order = ORDER.slides;
@@ -54,9 +54,11 @@ export class OmbraSlidesElement extends OmbraElement {
   protected mount(gallery: Gallery): MountedPart {
     const { root, viewer } = gallery;
     const reachAsked = Number(this.getAttribute("mount-reach") ?? 3);
-    const reach = Number.isInteger(reachAsked) && reachAsked >= 0 ? reachAsked : 3;
+    const whole = Number.isInteger(reachAsked) || reachAsked === Infinity;
+    const reach = whole && reachAsked >= 0 ? reachAsked : 3;
     const slides = new Map<string, HTMLElement>();
-    const filled = new WeakSet<HTMLElement>();
+    // The template's slide that each filled one is a copy of.
+    const filled = new WeakMap<HTMLElement, HTMLElement | undefined>();
     const spacers = new Map<number, HTMLElement>();
     let trackState: TrackState = { centredId: null, targetId: null };
     // The open's first frame mounts only the slide the morph lands on, so the tap's frame does
@@ -118,10 +120,16 @@ export class OmbraSlidesElement extends OmbraElement {
     };
 
     const fill = (itemId: string, slide: HTMLElement) => {
-      if (filled.has(slide)) return;
+      const source = sourceOf(itemId);
 
-      filled.add(slide);
-      slide.append(...copyContent(sourceOf(itemId)));
+      // The page can put another slide in the template for an item on screen. While a morph runs it
+      // holds the photo that is there, so the new one waits for it to land.
+      if (filled.has(slide) && (filled.get(slide) === source || gallery.state.phase !== "open")) {
+        return;
+      }
+
+      filled.set(slide, source);
+      slide.replaceChildren(...copyContent(source));
     };
 
     const empty = (slide: HTMLElement) => {

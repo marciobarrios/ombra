@@ -20,6 +20,7 @@ The reason is who edits what. Nobody wants to edit gesture arbitration, wheel mo
 | React parts, recipes (gallery, album, bento, mosaic) and hooks (`use-zoom`, `use-pull`, `use-reduced-motion`) | `registry/ombra`, every file       | shadcn registry items    |
 | Svelte parts and recipes                                                                                      | `registry/svelte/src`, every file  | shadcn-svelte items      |
 | Vue parts and recipes                                                                                         | `registry/vue/src`, every file     | shadcn-vue items         |
+| Web Components parts and recipes                                                                              | `registry/web/src`, every file     | `@useombra/web`, later   |
 | `gallery-layout.ts`                                                                                           | `registry/ombra`                   | the `ombra-gallery` item |
 | Global CSS the viewer needs                                                                                   | the `css` field in `registry.json` | the `ombra` item         |
 
@@ -30,6 +31,13 @@ Other frameworks follow the same split. A layer uses its framework's shadcn-styl
 **Svelte (MAR-746): a shadcn-svelte registry.** Its CLI installs plain JSON items like shadcn's, with npm dependencies, files in a folder of their own, dependencies between items and global CSS, so the format fits and no npm package is needed. The items are in `registry/svelte/registry.json` and build to `/r/svelte/<item>.json`. They take their global CSS from the React `ombra` item, so there is one copy to maintain. Two things differ from shadcn: there are no registry names, so people install by URL, and no `--diff`. npm also saves the exact UI SDK version an item asks for with a caret, so the docs tell people to pin it.
 
 **Vue (MAR-776): a shadcn-vue registry.** It fits for the same reasons, and it has registry names. The items are in `registry/vue/registry.json`, build to `/r/vue/<item>.json` and take their global CSS from the React `ombra` item too. A shadcn-vue target is a path from the project's root, which would put the files outside a Nuxt project's `app/components`, so the items have none: without a target, the CLI copies `ombra/<file>` into the folder of the `components` alias. It has no `--diff` yet, and npm saves UI SDK's version with a caret here as well.
+
+**Web Components (MAR-359): an npm package, `@useombra/web`.** No registry format exists for custom elements, and a plain page has no source folder to copy into. The recipes ship in it as elements too: `<ombra-gallery>`, `<ombra-bento>`, `<ombra-mosaic>` and `<ombra-album>`. People who want other markup compose the parts in their own HTML instead of editing a copy. Nothing is published yet.
+
+Tailwind does not look inside `node_modules`, so the package brings the classes in one of two ways:
+
+- **A page with Tailwind** adds `@import "@useombra/web/tailwind.css"`. That file points Tailwind at the package's code with `@source`, so the page's own theme applies and each class exists once. It also lists the digit classes of `gallery-layout.ts` with `@source inline(…)`: the code builds those, their only full spelling is a comment, and a minified build drops comments. (Checked with Tailwind 4.3.5 on a minified bundle: `@source` alone finds none of the 171 digit classes, and with the list it finds all of them.) It carries the global CSS and the `foreground` and `background` colours the recipes name, for a project without shadcn's theme.
+- **A page without Tailwind** links a stylesheet built from the same classes. It has to work without Tailwind's reset, such as the one for a button's border.
 
 ## Package name
 

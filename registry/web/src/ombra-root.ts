@@ -13,6 +13,18 @@ type Asked = Pick<GalleryProps, "open" | "activeId" | "payload" | "itemIds">;
 
 const ASKED = ["open", "activeId", "payload", "itemIds"] as const;
 
+/** Sets again what the page set before the element was defined, which hides the setter. */
+export function takeEarly(element: HTMLElement, names: readonly string[]) {
+  for (const name of names) {
+    const early = Object.getOwnPropertyDescriptor(element, name);
+
+    if (!early) continue;
+
+    Reflect.deleteProperty(element, name);
+    Object.assign(element, { [name]: early.value });
+  }
+}
+
 /**
  * Holds a gallery: its triggers, whose order in the page is the gallery's, and one
  * `<ombra-portal>` with the viewer.
@@ -38,7 +50,7 @@ const ASKED = ["open", "activeId", "payload", "itemIds"] as const;
  * within about a second, or leave it to refuse. Set it to `undefined` to hand it back.
  */
 export class OmbraRootElement extends PageElement {
-  static readonly observedAttributes = ["morph", "morph-fallback", "slow"];
+  static readonly observedAttributes: readonly string[] = ["morph", "morph-fallback", "slow"];
 
   #gallery: Gallery | null = null;
 
@@ -124,17 +136,8 @@ export class OmbraRootElement extends PageElement {
   }
 
   connectedCallback() {
-    this.classList.add("contents");
-
-    // A property the page set before this element was defined hides its setter, so it is set again.
-    for (const name of ASKED) {
-      const early = Object.getOwnPropertyDescriptor(this, name);
-
-      if (!early) continue;
-
-      delete this[name];
-      Object.assign(this, { [name]: early.value });
-    }
+    this.addRootClasses();
+    takeEarly(this, ASKED);
 
     const gallery = createGallery(
       () => ({
@@ -174,6 +177,11 @@ export class OmbraRootElement extends PageElement {
 
   attributeChangedCallback() {
     this.#gallery?.queueRender();
+  }
+
+  /** It has no box of its own. A recipe on top of it can have one. */
+  protected addRootClasses() {
+    this.classList.add("contents");
   }
 
   #ask(asked: Partial<Asked>) {

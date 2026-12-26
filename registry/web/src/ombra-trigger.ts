@@ -1,11 +1,13 @@
 import type { Gallery, MountedPart } from "./gallery";
+import { onChange } from "./on-change";
 import { OmbraElement } from "./ombra-element";
 
 // UI SDK tells triggers apart by key, and one item can have several.
 let triggers = 0;
 
 /**
- * Makes the button inside it open an item, the one `item-id` names.
+ * Makes the button inside it open an item, the one `item-id` names. That can change while the
+ * trigger is on the page.
  *
  * - `media`: a selector for what the morph flies from, inside the button, for markup such as a
  *   poster that shares a box with its badge. Without it, that is the button's first image.
@@ -14,6 +16,10 @@ let triggers = 0;
  *   collection stays.
  */
 export class OmbraTriggerElement extends OmbraElement {
+  static readonly observedAttributes = ["item-id"];
+
+  #register: ((itemId: string) => void) | null = null;
+
   protected mount(gallery: Gallery): MountedPart {
     this.addClasses("contents");
 
@@ -32,10 +38,10 @@ export class OmbraTriggerElement extends OmbraElement {
 
     triggers += 1;
 
-    const stops = [
+    const registered = onChange((currentId: string) =>
       gallery.addTrigger(
         {
-          itemId,
+          itemId: currentId,
           element: button,
           media: () => {
             const selector = this.getAttribute("media");
@@ -47,14 +53,26 @@ export class OmbraTriggerElement extends OmbraElement {
         // This element gives the item its place, which a button the page takes away would lose.
         this,
       ),
-      gallery.dialog.trigger(button, `${triggers}`),
-    ];
+    );
+
+    registered.set(itemId);
+    this.#register = registered.set;
+
+    const detach = gallery.dialog.trigger(button, `${triggers}`);
 
     return {
       stop: () => {
-        for (const stop of stops) stop();
+        this.#register = null;
+        registered.stop();
+        detach();
       },
     };
+  }
+
+  attributeChangedCallback() {
+    const itemId = this.getAttribute("item-id");
+
+    if (itemId !== null) this.#register?.(itemId);
   }
 
   /** A script that runs before the page has loaded sees this element before its button. */
