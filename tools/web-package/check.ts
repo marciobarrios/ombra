@@ -65,7 +65,8 @@ await inConsumer(async (consumer) => {
     assert.match(css, /ombra-sheet/, `${name} misses the global styles`);
   }
 
-  const selectors = [...read("ombra.css").matchAll(/(?<=[{};])[^{};@]+(?=\{)/g)].map(String);
+  // Not the at-rules, but a class can have an `@` too: `.\@container`.
+  const selectors = [...read("ombra.css").matchAll(/(?<=[{};])[^{};@][^{};]*(?=\{)/g)].map(String);
 
   // A `group` ancestor needs no scope: the class after it has one.
   const global = selectors.filter((selector) =>
