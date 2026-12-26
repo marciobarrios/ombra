@@ -1,28 +1,69 @@
 /** @jsxImportSource @solidjs/web */
 import type { JSX } from "@solidjs/web";
 import { Dialog } from "@ui-sdk/solid/dialog";
-import { createGalleryRoot } from "@useombra/core/gallery-root";
+import { activeFor, collectionOf, createGalleryRoot } from "@useombra/core/gallery-root";
+import type { ResolvedActive, RootCommit, RootItemIds } from "@useombra/core/gallery-root";
 import { createGalleryState, galleryReducer, isOpen } from "@useombra/core/gallery-state";
-import type { GalleryAction } from "@useombra/core/gallery-state";
+import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
 import type { Cell } from "@useombra/core/live";
 import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+import type { RevealResult } from "@useombra/core/reveal-wait";
 import type { MorphEngine } from "@useombra/core/types";
 import { navigateTo, stepFrom } from "@useombra/core/viewer";
 import type { Viewer } from "@useombra/core/viewer";
-import { createMemo, createRenderEffect, createSignal, onCleanup, onSettled } from "solid-js";
+import {
+  createMemo,
+  createRenderEffect,
+  createSignal,
+  onCleanup,
+  onSettled,
+  untrack,
+} from "solid-js";
 
 import { DEPTH, createPartEffects } from "./effects";
 import { RootContext } from "./ombra-context";
 
 export type OmbraRootProps = {
-  /** The collection, in navigation order. */
-  itemIds: readonly string[];
+  /**
+   * The collection, in navigation order. A function builds it from the payload of the trigger
+   * pressed, so one root can hold a gallery per message or post.
+   */
+  itemIds?: RootItemIds | undefined;
   /** The morph between a trigger and the viewer. Reduced motion always fades. */
   morph?: MorphEngine;
   /** `auto` steps down to a cheaper morph on a device that cannot keep up. */
   morphFallback?: OmbraMorphFallback;
   /** Triples every morph's duration, to inspect one frame by frame. */
   slow?: boolean;
+  /** Controlled open state. A closing viewer already counts as closed. */
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  /**
+   * Called when the viewer asks to open or close. A controlled parent may ignore it, or answer
+   * later: a request made from a trigger is kept for about a second.
+   */
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Controlled active item. */
+  activeId?: string | null | undefined;
+  defaultActiveId?: string | null | undefined;
+  /** Called when the viewer asks to show another item. A controlled parent may ignore it. */
+  onActiveIdChange?: ((itemId: string) => void) | undefined;
+  /**
+   * Brings back an item whose trigger is not mounted, such as a row a virtualized list left out:
+   * scroll the list to it. Called when the active item changes while the viewer is open, and when
+   * it closes. The close waits a few frames for the trigger, or for a returned Promise first, and
+   * morphs onto it. Return `false` when the item cannot be shown, and the close fades at once.
+   */
+  revealItem?: ((itemId: string) => RevealResult) | undefined;
+  /** Controlled payload. Null when no gallery is chosen. */
+  payload?: string | null | undefined;
+  /** The payload before any trigger is pressed, so a deep-linked viewer opens on its gallery. */
+  defaultPayload?: string | null | undefined;
+  /**
+   * Called when a trigger with another payload asks to open. The open waits for the payload: a
+   * controlled parent that keeps its own refuses it.
+   */
+  onPayloadChange?: ((payload: string) => void) | undefined;
   children?: JSX.Element;
 };
 
@@ -56,12 +97,38 @@ export function OmbraRoot(props: OmbraRootProps) {
 
   const viewer: Cell<Viewer | null> = { current: null };
 
+  // The root's own state. A controlled item or payload can differ from the one it holds.
   // The core also sends as a part unmounts, which Solid counts as a write from a component.
-  const [gallery, setGallery] = createSignal(createGalleryState(), { ownedWrite: true });
+  const [own, setOwn] = createSignal(
+    untrack(() => createGalleryState(props.defaultActiveId ?? null, props.defaultPayload ?? null)),
+    { ownedWrite: true },
+  );
 
   const send = (action: GalleryAction) => {
-    setGallery((state) => galleryReducer(state, action));
+    setOwn((state) => galleryReducer(state, action));
   };
+
+  const requested = createMemo(() =>
+    props.activeId === undefined ? own().activeId : props.activeId,
+  );
+
+  const payload = createMemo(() => (props.payload === undefined ? own().payload : props.payload));
+
+  // It remembers the collection the requested item was last seen in, so a controlled item that was
+  // removed resolves to its neighbour before the parent has picked one.
+  const resolved = createMemo<ResolvedActive>((last) =>
+    activeFor(requested(), own().itemIds, last?.seen ?? null),
+  );
+
+  const activeId = createMemo(() => resolved().activeId);
+
+  const gallery = createMemo((): GalleryState => {
+    const state = own();
+
+    return activeId() === state.activeId && payload() === state.payload
+      ? state
+      : { ...state, activeId: activeId(), payload: payload() };
+  });
 
   const root = createGalleryRoot({
     send,
@@ -75,26 +142,82 @@ export function OmbraRoot(props: OmbraRootProps) {
 
   const behavior = (): ScrollBehavior => (reduced() ? "auto" : "smooth");
 
+  // Counts the triggers that mounted. An open needs its item's trigger, so one that mounts late
+  // commits again, and an open still waiting on it runs.
+  const [mounted, setMounted] = createSignal(0);
+
+  const registerTrigger: typeof root.registerTrigger = (trigger) => {
+    setMounted((count) => count + 1);
+
+    return root.registerTrigger(trigger);
+  };
+
+  // UI SDK checks that each trigger has a name in a task after it mounts, and the opening morph
+  // hides the thumbnail that names one. So a gallery that starts open opens in the task after that.
+  const [named, setNamed] = createSignal(false);
+
+  onSettled(() => {
+    const checked = setTimeout(() => {
+      setNamed(true);
+    });
+
+    return () => {
+      clearTimeout(checked);
+    };
+  });
+
+  // A new object for each render that changes any of it, so the root hears of each one.
+  const commit = createMemo((): RootCommit => {
+    mounted();
+
+    const { phase, itemIds } = own();
+
+    return {
+      phase,
+      itemIds,
+      payload: payload(),
+      open: props.open && named(),
+      defaultOpen: props.defaultOpen === true && named(),
+      activeId: activeId(),
+      activeProp: props.activeId,
+    };
+  });
+
   // Before the parts' effects, so they read this render's values.
   createRenderEffect(
-    () => ({ state: gallery(), itemIds: props.itemIds }),
-    ({ state: { phase, activeId, payload }, itemIds }) => {
+    () => ({
+      commit: commit(),
+      requested: requested(),
+      props: {
+        controlledOpen: props.open !== undefined,
+        controlledActive: props.activeId !== undefined,
+        controlledPayload: props.payload !== undefined,
+        onOpenChange: props.onOpenChange,
+        onActiveIdChange: props.onActiveIdChange,
+        onPayloadChange: props.onPayloadChange,
+        revealItem: props.revealItem,
+        itemIds: props.itemIds,
+      },
+    }),
+    (next) => {
+      const { phase, activeId: shown, payload: key, activeProp } = next.commit;
+
       root.rendered(
-        { phase, activeId, payload, requested: activeId, activeProp: undefined },
-        { controlledOpen: false, controlledActive: false, controlledPayload: false, itemIds },
+        { phase, activeId: shown, payload: key, requested: next.requested, activeProp },
+        next.props,
       );
     },
   );
 
   // By content, so a list the parent builds anew with the same IDs registers once.
-  const itemIds = createMemo(() => props.itemIds, {
+  const collection = createMemo(() => collectionOf(props.itemIds, payload()) ?? [], {
     equals: (last, next) =>
       last.length === next.length && next.every((itemId, at) => itemId === last[at]),
   });
 
   effect(
     DEPTH.root,
-    () => [itemIds()],
+    () => [collection()],
     ([ids]) => {
       const stops = ids.map((itemId) => root.registerItem(itemId));
 
@@ -108,17 +231,56 @@ export function OmbraRoot(props: OmbraRootProps) {
 
   effect(
     DEPTH.root,
-    () => [gallery()],
-    ([state]) => {
-      root.committed({
-        phase: state.phase,
-        itemIds: state.itemIds,
-        payload: state.payload,
-        open: undefined,
-        defaultOpen: false,
-        activeId: state.activeId,
-        activeProp: undefined,
-      });
+    () => [commit()],
+    ([latest]) => {
+      root.committed(latest);
+    },
+  );
+
+  const warnUnmatched = (prop: "activeId" | "defaultActiveId", itemId: string) => {
+    root.warnOnce(`unmatched:${itemId}`, `${prop} "${itemId}" matches no registered item.`);
+  };
+
+  effect(
+    DEPTH.root,
+    () => [props.activeId, own().itemIds],
+    ([itemId, itemIds]) => {
+      if (itemId === undefined || itemId === null || itemIds.length === 0) return;
+
+      if (!itemIds.includes(itemId) && resolved().seen?.itemId !== itemId) {
+        warnUnmatched("activeId", itemId);
+      }
+    },
+  );
+
+  // Checked once, against the first items that register.
+  let defaultChecked = false;
+
+  effect(
+    DEPTH.root,
+    () => [own().itemIds],
+    ([itemIds]) => {
+      if (defaultChecked || itemIds.length === 0) return;
+
+      defaultChecked = true;
+
+      const itemId = props.defaultActiveId;
+
+      if (props.activeId !== undefined || itemId === undefined || itemId === null) return;
+
+      if (!itemIds.includes(itemId)) warnUnmatched("defaultActiveId", itemId);
+    },
+  );
+
+  // The page behind follows the viewer: an active item with no trigger mounted, such as a row a
+  // virtualized list left out, asks the consumer to bring it back, so a close finds it in place.
+  effect(
+    DEPTH.root,
+    () => [own().phase, activeId()],
+    ([phase, itemId]) => {
+      if (phase !== "open" || itemId === null) return;
+
+      if (!root.triggerFor(itemId)) root.revealItem(itemId);
     },
   );
 
@@ -148,7 +310,7 @@ export function OmbraRoot(props: OmbraRootProps) {
   return (
     <RootContext
       value={{
-        root,
+        root: { ...root, registerTrigger },
         get gallery() {
           return gallery();
         },

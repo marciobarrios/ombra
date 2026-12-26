@@ -2,6 +2,7 @@ import type { GalleryRoot } from "@useombra/core/gallery-root";
 import type { GalleryAction, GalleryState } from "@useombra/core/gallery-state";
 import type { Cell } from "@useombra/core/live";
 import type { OmbraMorphFallback } from "@useombra/core/morph-fallback";
+import type { ThumbnailStrip } from "@useombra/core/thumbnail-strip";
 import type { MorphEngine } from "@useombra/core/types";
 import type { Viewer } from "@useombra/core/viewer";
 import { createContext, createSignal } from "solid-js";
@@ -12,6 +13,7 @@ import type { PartEffects } from "./effects";
 /** What `OmbraRoot` gives its parts. The getters are reactive; the rest never changes. */
 export type OmbraRootContext = {
   root: GalleryRoot;
+  /** The phase and collection. `activeId` and `payload` are the resolved ones, controlled or not. */
   readonly gallery: GalleryState;
   /** The morph asked for, before the session's fallback and reduced motion have their say. */
   readonly morph: MorphEngine;
@@ -30,7 +32,7 @@ export type OmbraRootContext = {
   effect: PartEffects;
 };
 
-/** The viewer `OmbraPortal` runs, for the backdrop and the content it drives. */
+/** The viewer `OmbraPortal` runs, for the parts inside it. The getters are reactive. */
 export type OmbraViewerContext = {
   viewer: Viewer;
   /**
@@ -38,6 +40,10 @@ export type OmbraViewerContext = {
    * would make Solid render the element's children again.
    */
   readonly attributes: Readonly<Record<`data-${string}`, string>>;
+  /** Whether the active slide has an `OmbraZoom`. */
+  readonly zoomable: boolean;
+  /** Whether the active photo rests above its fitted size. */
+  readonly zoomed: boolean;
 };
 
 /** What `OmbraSlides` tells its slides. Both answers are reactive. */
@@ -54,6 +60,9 @@ export const TrackContext = createContext<OmbraTrackContext>();
 
 /** The item of the `OmbraSlide` a part renders in. */
 export const SlideContext = createContext<Accessor<string>>();
+
+/** Reports whether a thumbnail is near its strip's view. Null for a thumbnail outside a strip. */
+export const StripContext = createContext<ThumbnailStrip["watch"] | null>(null);
 
 /** An element UI SDK renders, which can be later than the part that asks for it. */
 export const createElementSignal = <Node extends HTMLElement>() =>

@@ -109,13 +109,14 @@ async function asks(page: Page, readout: string, kind: "open" | "active") {
   return JSON.parse(value ?? "[]") as unknown[];
 }
 
-// The same parents and test IDs around the React, Svelte (MAR-743) and Vue (MAR-773) roots, and
-// around the custom elements (MAR-359).
+// The same parents and test IDs around the React, Svelte (MAR-743), Vue (MAR-773) and Solid
+// (MAR-358) roots, and around the custom elements (MAR-359).
 const benches = [
   { name: "React", url: "/spike/root" },
   { name: "Svelte", url: "/spike/svelte?bench=root" },
   { name: "Vue", url: "/spike/vue?bench=root" },
   { name: "Web Components", url: "/spike/web?bench=root" },
+  { name: "Solid", url: "/spike/solid?bench=root" },
 ] as const;
 
 for (const { name, url } of benches) {
