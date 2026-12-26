@@ -117,10 +117,11 @@ jobs:
           browsers: chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 
-  # Each Playwright project runs as four shards, side by side, and each job installs one browser.
+  # Each Playwright project runs as shards, side by side, and each job installs one browser. The
+  # slowest, webkit-mobile, gets four and the others two, so no job waits long for the last one.
   # The frame budget samples on a runner of its own, so no other test competes with it for the CPU.
   e2e:
-    name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
+    name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.name == 'webkit-mobile' && 4 || 2) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -131,6 +132,12 @@ jobs:
         # shares most of its engine behaviour, so most WebKit regressions still block the merge.
         exclude:
           - name: ${{ github.event_name == 'pull_request' && 'webkit' || 'none' }}
+          - { name: chromium, shard: 3 }
+          - { name: chromium, shard: 4 }
+          - { name: chromium-mobile, shard: 3 }
+          - { name: chromium-mobile, shard: 4 }
+          - { name: webkit, shard: 3 }
+          - { name: webkit, shard: 4 }
         include:
           - name: frame-budget
     steps:
@@ -157,10 +164,13 @@ jobs:
         run: |
           case "$PROJECT" in
             frame-budget) args="--project=frame-budget --no-deps" ;;
-            *) args="--project=$PROJECT --shard=$SHARD/4" ;;
+            webkit-mobile) args="--project=$PROJECT --shard=$SHARD/4" ;;
+            *) args="--project=$PROJECT --shard=$SHARD/2" ;;
           esac
+          # WebKit paints on the CPU, and with four tests at once some waits run out.
+          if [[ "$PROJECT" = webkit* ]]; then args="$args --workers=2"; fi
           # The unit specs need no browser and take seconds. Sharded with the browser tests, they
-          # would fill a shard and leave the slow tests to the other three.
+          # would fill a shard and leave the slow tests to the other shard.
           if [ "$PROJECT" = chromium ] && [ "$SHARD" = 1 ]; then pnpm test:e2e --project=unit; fi
           pnpm test:e2e $args
       - name: Upload Playwright failure output
