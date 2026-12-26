@@ -205,6 +205,7 @@ test.describe("video items", () => {
     ["React", "/docs/examples/video"],
     ["Svelte", "/spike/svelte?bench=video"],
     ["Vue", "/spike/vue?bench=video"],
+    ["Web Components", "/spike/web?bench=video"],
   ] as const) {
     test(`a video plays once the viewer opens and pauses on a swipe away (${name})`, async ({
       page,

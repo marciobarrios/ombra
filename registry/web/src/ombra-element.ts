@@ -33,6 +33,11 @@ export abstract class OmbraElement extends PageElement {
 
   protected abstract mount(gallery: Gallery): MountedPart;
 
+  /** The item of the `<ombra-slide>` a part sits in. */
+  protected get slideItemId(): string {
+    return this.closest("ombra-slide")?.getAttribute("item-id") ?? "";
+  }
+
   connectedCallback() {
     const owner = this.closest(`ombra-root, ${VIEWER_HOST}`);
     const gallery = owner && galleries.get(owner);

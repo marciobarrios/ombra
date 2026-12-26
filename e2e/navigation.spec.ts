@@ -33,14 +33,16 @@ describeStartedGalleries("spike navigation", (gallery) => {
 
       // The controls mirror: previous sits at the inline start and next at the end, and the
       // strip runs from the start edge.
-      const lefts = await page.evaluate(() =>
-        [
-          "[data-slot=ombra-previous]",
-          "[data-slot=ombra-next]",
-          "[data-slot=ombra-thumbnail]",
-          "[data-slot=ombra-thumbnail] + [data-slot=ombra-thumbnail]",
-        ].map((selector) => document.querySelector(selector)!.getBoundingClientRect().left),
-      );
+      const lefts = await page.evaluate(() => {
+        const thumbnails = document.querySelectorAll("[data-slot=ombra-thumbnail]");
+
+        return [
+          document.querySelector("[data-slot=ombra-previous]"),
+          document.querySelector("[data-slot=ombra-next]"),
+          thumbnails[0],
+          thumbnails[1],
+        ].map((element) => element!.getBoundingClientRect().left);
+      });
 
       const forward = dir === "rtl" ? -1 : 1;
 

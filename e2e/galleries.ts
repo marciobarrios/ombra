@@ -39,6 +39,13 @@ const galleries: readonly Gallery[] = [
     url: (query = "") => `/spike/vue?${query}`,
     zoomUrl: (mode) => `/spike/vue?bench=zoom&zoom=${mode}`,
   },
+  // Ombra's custom elements (MAR-359).
+  {
+    name: "Web Components",
+    pathname: "/spike/web",
+    url: (query = "") => `/spike/web?${query}`,
+    zoomUrl: (mode) => `/spike/web?bench=zoom&zoom=${mode}`,
+  },
 ];
 
 const noZoomBench = () => {
@@ -52,13 +59,6 @@ const started: readonly Gallery[] = [
     name: "Solid",
     pathname: "/spike/solid",
     url: (query = "") => `/spike/solid?${query}`,
-    zoomUrl: noZoomBench,
-  },
-  // Ombra's custom elements (MAR-359).
-  {
-    name: "Web Components",
-    pathname: "/spike/web",
-    url: (query = "") => `/spike/web?${query}`,
     zoomUrl: noZoomBench,
   },
 ];
