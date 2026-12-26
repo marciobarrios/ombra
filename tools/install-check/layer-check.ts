@@ -1,6 +1,6 @@
 /**
- * The Svelte and Vue half of the install matrix. The check adds a layer's recipes and layouts (their
- * dependencies bring every other item) to a project with the layer's own CLI, renders them with the
+ * The Solid, Svelte and Vue half of the install matrix. The check adds a layer's recipes and layouts
+ * (their dependencies bring every other item) to a project with the CLI the layer's docs name, renders them with the
  * docs' examples for that layer, runs its typecheck and production build, then the browser smoke test.
  */
 import {
@@ -23,12 +23,20 @@ import { npmInstall } from "./fixtures.ts";
 import type { LayerFixture } from "./layer-fixture.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeTest } from "./smoke.ts";
+import { solidFixtures } from "./solid.ts";
 import { svelteFixtures } from "./svelte.ts";
 import { vueFixtures } from "./vue.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const layerFixtures = { ...svelteFixtures, ...vueFixtures } as const;
+const layerFixtures = { ...solidFixtures, ...svelteFixtures, ...vueFixtures } as const;
+
+/** Each layer's fixtures, and the CLI that installs its items. */
+const layers = [
+  { layer: "solid", cli: "shadcn", fixtures: solidFixtures },
+  { layer: "svelte", cli: "shadcn-svelte", fixtures: svelteFixtures },
+  { layer: "vue", cli: "shadcn-vue", fixtures: vueFixtures },
+] as const satisfies readonly { layer: Layer; cli: string; fixtures: object }[];
 
 type LayerFixtureName = keyof typeof layerFixtures;
 
@@ -43,12 +51,16 @@ export async function checkLayerFixture(
   name: LayerFixtureName,
   registryUrl: string,
 ): Promise<void> {
-  const layer: Layer = Object.hasOwn(vueFixtures, name) ? "vue" : "svelte";
+  const found = layers.find(({ fixtures }) => Object.hasOwn(fixtures, name));
+
+  if (!found) throw new Error(`No layer has the fixture ${name}.`);
+
+  const { layer, cli } = found;
   const fixture: LayerFixture = layerFixtures[name];
   const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
   const { items } = layerRegistry(layer);
 
-  // `local:ombra` in the Svelte registry, and the item's URL in the Vue one.
+  // `local:ombra` in the Svelte registry, and the item's URL in the others.
   const needed = new Set(
     items.flatMap((item) =>
       item.registryDependencies.map((entry) =>
@@ -71,8 +83,6 @@ export async function checkLayerFixture(
   };
 
   // `--overwrite` also answers shadcn-svelte's question about the global CSS, which has no other flag.
-  const cli = `shadcn-${layer}`;
-
   const add = () =>
     run(path.join(root, "node_modules/.bin", cli), ["add", ...added, "--yes", "--overwrite"], dir);
 

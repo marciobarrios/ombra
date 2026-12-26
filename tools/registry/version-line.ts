@@ -37,7 +37,7 @@ export function coreVersionLine(item: string, version: string): string {
 }
 
 /** The framework layers with a registry of their own, each in `registry/<layer>/registry.json`. */
-export type Layer = "svelte" | "vue";
+export type Layer = "solid" | "svelte" | "vue";
 
 /** The line of a file in a layer's built registry, as a comment in that file's language. */
 export function layerVersionLine(
