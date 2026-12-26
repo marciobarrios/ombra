@@ -37,6 +37,8 @@
  * The Svelte items install the same way, with shadcn-svelte, into the Vite and SvelteKit projects of
  * `svelte.ts`, and the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`.
  *
+ * The projects go in `~/.cache/ombra/tmp`, or in `TMPDIR` when it is set (`tools/temp-folder.ts`).
+ *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
  * check and every fixture. `--item` limits the items check to one item. The items check runs up to
@@ -47,7 +49,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -55,7 +56,7 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { availableParallelism, tmpdir } from "node:os";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -64,6 +65,7 @@ import { buildRegistry } from "../registry/build.ts";
 import { COPIED_CORE_ITEMS, CORE_PACKAGE, coreDependency } from "../registry/core-source.ts";
 import type { CoreSource } from "../registry/core-source.ts";
 import { buildLayerRegistry } from "../registry/layers.ts";
+import { openTempFolder, removeTempFolder, removeTempFoldersWhenStopped } from "../temp-folder.ts";
 import { compilers, fixtures, isFixtureName } from "./fixtures.ts";
 import type { Fixture, FixtureName, JsonValue } from "./fixtures.ts";
 import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./layer-check.ts";
@@ -148,7 +150,7 @@ function checkSnapshot(item: string, actual: string): void {
 
   if (expected === actual) return;
 
-  const received = path.join(mkdtempSync(path.join(tmpdir(), `${item}-snapshot-`)), `${item}.txt`);
+  const received = path.join(openTempFolder(`${item}-snapshot-`), `${item}.txt`);
 
   writeFileSync(received, actual);
 
@@ -268,7 +270,7 @@ async function copyCoreInstead(dir: string, origin: string): Promise<void> {
 }
 
 async function checkItem(item: RegistryItem, base: Base, origin: string): Promise<void> {
-  const dir = mkdtempSync(path.join(tmpdir(), `${item.name}-${base}-consumer-`));
+  const dir = openTempFolder(`${item.name}-${base}-consumer-`);
 
   try {
     writeConsumer(dir, base);
@@ -330,7 +332,7 @@ async function checkItem(item: RegistryItem, base: Base, origin: string): Promis
       console.log(`✔ copy-only (${bases[base].label}): every library item, without the package`);
     }
 
-    rmSync(dir, { recursive: true, force: true });
+    removeTempFolder(dir);
     console.log(
       `✔ ${item.name} (${bases[base].label}): installs and typechecks with TypeScript ${Object.values(compilers).join(", ")}`,
     );
@@ -406,7 +408,7 @@ ${elements.join("\n")}
 
 async function checkFixture(name: FixtureName, origin: string): Promise<void> {
   const fixture = fixtures[name];
-  const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
+  const dir = openTempFolder(`ombra-${name}-fixture-`);
 
   // A Next.js-only item (it depends on `next`) belongs only in a Next.js app.
   const items = registry.items.filter(
@@ -466,7 +468,7 @@ async function checkFixture(name: FixtureName, origin: string): Promise<void> {
 
     await smokeTest(app, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
 
-    rmSync(dir, { recursive: true, force: true });
+    removeTempFolder(dir);
     console.log(
       `✔ ${fixture.label}: ${items.length} items install, pass ${fixture.commands.map((command) => command.slice(1).join(" ")).join(", ")}, and open, browse and close on Chromium and WebKit`,
     );
@@ -511,7 +513,10 @@ if (!Number.isInteger(concurrency) || concurrency < 1) {
 const shard = parseShard(options.shard);
 const coreSource: CoreSource = options.core;
 const targets = positionals.length > 0 ? positionals : ["items", ...fixtureNames];
-const out = mkdtempSync(path.join(tmpdir(), "ombra-registry-"));
+
+removeTempFoldersWhenStopped();
+
+const out = openTempFolder("ombra-registry-");
 
 buildRegistry(path.join(out, "r"), coreSource);
 
@@ -605,5 +610,5 @@ try {
   }
 } finally {
   server.close();
-  rmSync(out, { recursive: true, force: true });
+  removeTempFolder(out);
 }
