@@ -167,15 +167,15 @@ export function exampleInstallPrompt({
 
 If it is not clear which page I mean, ask me first. ${runCommands}
 
-1. Check the requirements: React 19, Tailwind CSS 4, TypeScript 5 or later, and a components.json from shadcn. If one is missing or older, stop and tell me. ${DOCS_ORIGIN}/docs/installation.md has the setup. If git shows uncommitted changes, stop and ask me to commit them. If the components directory already has an ombra folder, the last line of each file in it names its release: if that is older than the newest one in ${DOCS_ORIGIN}/docs/changelog.md, or there is no such line, stop and tell me to upgrade first with ${DOCS_ORIGIN}/docs/upgrading.md.
+1. Check the requirements: React 19, Tailwind CSS 4, TypeScript 5 or later, and a components.json from shadcn. If one is missing or older, stop and tell me. ${DOCS_ORIGIN}/docs/installation.md has the setup. If git shows uncommitted changes, stop and ask me to commit them. If the components directory already has ombra/ombra-root.tsx, its last line names the Ombra release: if that is older than the newest one in ${DOCS_ORIGIN}/docs/changelog.md, or there is no such line, stop and tell me to upgrade first with ${DOCS_ORIGIN}/docs/upgrading.md.
 2. Install the example with the command for the project's package manager:
 
 ${commandLines(installCommands(item.name))}
 
-   It copies the example into an examples folder (${directory}, under src in a src layout or app in React Router), and installs the Ombra parts and packages it needs.${pages.length > 0 ? ` In a Next.js app it also adds the routes the example needs, under src in a src layout: ${pages.join(", ")}. Keep them.` : ""} If it asks to overwrite a file that is already there, answer no: the file may hold my edits. If it adds a second copy of a rule to the global CSS file, delete the copy.
+   It copies the example into an examples folder (${directory}, under src in a src layout or app in React Router), and installs the Ombra parts and packages it needs.${pages.length > 0 ? ` In a Next.js app it also adds the routes the example needs, under src in a src layout: ${pages.join(", ")}. Keep them. You can rename the gallery folder to fit my page: the components read it from the URL.` : ""} If it asks to overwrite a file that is already there, answer no: the file may hold my edits. If it adds a second copy of a rule to the global CSS file, delete the copy.
 3. Read the installed example and ${DOCS_ORIGIN}${markdownPath}, which explains what each part of it does.
 4. Adapt it to my page. Use the page's own photos and media in place of the example's, and our existing components and styles. Fill in every field the example's items have, with a stable id, alt text and the real width and height for each. Move the finished component to where the page's other components live and update every import of it, then delete the files this install added to the examples folder that nothing imports any more. Leave the files that were there before.
-5. Run the project's typecheck and lint, and fix what you added.
+5. Run the project's typecheck and lint, if it has them, and fix what you added.
 
 Constraints:
 ${item.docs}
