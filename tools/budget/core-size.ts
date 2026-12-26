@@ -20,6 +20,8 @@ const svelteDir = path.join(root, "registry/svelte/src");
 
 const vueDir = path.join(root, "registry/vue/src");
 
+const webDir = path.join(root, "registry/web/src");
+
 /**
  * The two recipes are the public entry of the `ombra` item. Bundling them pulls in the
  * viewer, the morph, pull, and zoom. Packages stay external, so React, Base UI, and `cn`
@@ -96,6 +98,8 @@ export type CoreMeasurement = {
   svelteGzipBytes: number;
   /** Gzip of the Vue layer alone: its gallery and album, with `@useombra/core` left external. */
   vueGzipBytes: number;
+  /** Gzip of every custom element, as `@useombra/web` registers them, with its packages external. */
+  webGzipBytes: number;
   /** Registry files that ended up in the up-front chunks but should load on first use. */
   eagerLazyFiles: readonly string[];
   limitBytes: number;
@@ -137,7 +141,7 @@ function specifiersIn(source: string): string[] {
 function bannedInRegistry(): string[] {
   const banned: string[] = [];
 
-  for (const directory of [registryDir, coreDir, svelteDir, vueDir]) {
+  for (const directory of [registryDir, coreDir, svelteDir, vueDir, webDir]) {
     for (const file of readdirSync(directory)) {
       if (!/\.(tsx?|svelte|vue)$/.test(file)) continue;
 
@@ -263,6 +267,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
   const react = await bundle(ENTRY, "external");
   const svelte = await bundle(SVELTE_ENTRY, "external", svelteDir);
   const vue = await bundle(VUE_ENTRY, "external", vueDir);
+  const web = await bundle(`export * from "./index.ts";`, "external", webDir);
 
   const eagerLazyFiles = inputsOf(upFront)
     .map((file) => path.basename(file))
@@ -300,6 +305,7 @@ export async function measureCore(): Promise<CoreMeasurement> {
     reactGzipBytes: gzipOf(react.outputFiles ?? []),
     svelteGzipBytes: gzipOf(svelte.outputFiles ?? []),
     vueGzipBytes: gzipOf(vue.outputFiles ?? []),
+    webGzipBytes: gzipOf(web.outputFiles ?? []),
     eagerLazyFiles: [...new Set(eagerLazyFiles)],
     limitBytes: CORE_GZIP_LIMIT_BYTES,
     banned: [...new Set(banned)],
@@ -340,6 +346,7 @@ export function formatReport(measurement: CoreMeasurement): string {
     `  react     ${formatBytes(measurement.reactGzipBytes)} bytes gzip, the React layer alone`,
     `  svelte    ${formatBytes(measurement.svelteGzipBytes)} bytes gzip, the Svelte layer alone`,
     `  vue       ${formatBytes(measurement.vueGzipBytes)} bytes gzip, the Vue layer alone`,
+    `  web       ${formatBytes(measurement.webGzipBytes)} bytes gzip, the custom elements alone`,
     `  limit     ${formatBytes(measurement.limitBytes)} bytes (${formatKb(measurement.limitBytes)})`,
     `  libraries ${measurement.banned.length === 0 ? "none" : measurement.banned.join(", ")}`,
     `  status    ${status}`,

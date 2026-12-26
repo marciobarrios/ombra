@@ -1,17 +1,47 @@
 {
-  "name": "@ombra/web",
+  "name": "@useombra/web",
   "version": "0.0.0",
-  "private": true,
+  "description": "Ombra's lightbox for photos and videos as custom elements, for plain HTML, Astro and any framework.",
+  "keywords": [
+    "custom-elements",
+    "gallery",
+    "lightbox",
+    "photos",
+    "web-components"
+  ],
+  "homepage": "https://www.useombra.dev",
+  "bugs": "https://github.com/marciobarrios/ombra/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marciobarrios/ombra.git",
+    "directory": "registry/web"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "type": "module",
+  "unpkg": "./dist/cdn/ombra.js",
+  "jsdelivr": "./dist/cdn/ombra.js",
   "exports": {
     ".": "./src/index.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./ombra.css": "./dist/ombra.css",
+      "./tailwind.css": "./dist/tailwind.css"
+    },
+    "access": "public"
+  },
   "scripts": {
+    "prepack": "node ../../tools/web-package/build.ts",
     "typecheck": "tsc -p ./tsconfig.json --noEmit"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.26",
-    "@useombra/core": "workspace:*",
+    "@useombra/core": "workspace:^",
     "cn": "^0.5.2"
   },
   "devDependencies": {

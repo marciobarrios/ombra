@@ -19,7 +19,7 @@
     "typecheck:svelte": "pnpm --filter @ombra/svelte typecheck",
     "typecheck:vue": "pnpm --filter @ombra/vue typecheck",
     "typecheck:solid": "pnpm --filter @ombra/solid typecheck",
-    "typecheck:web": "pnpm --filter @ombra/web typecheck",
+    "typecheck:web": "pnpm --filter @useombra/web typecheck",
     "typecheck:sveltekit": "pnpm --filter sveltekit typecheck",
     "typecheck:nuxt": "pnpm --filter nuxt-app typecheck",
     "typecheck:root": "tsc -p tsconfig.json --noEmit",
@@ -27,6 +27,7 @@
     "test:e2e": "playwright test",
     "test:install": "node tools/install-check/install-check.ts",
     "core:check": "node tools/core-package/check.ts",
+    "web:check": "node tools/web-package/check.ts",
     "registry:build": "node tools/registry/build.ts apps/docs/public/r",
     "registry:stamp": "node tools/registry/version-line.ts",
     "registry:validate": "shadcn registry validate registry.json"
@@ -36,6 +37,8 @@
     "@changesets/cli": "3.2.0",
     "@oxlint/plugins": "1.91.0",
     "@playwright/test": "1.64.1",
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
     "@types/node": "26.6.11",
     "esbuild": "0.28.2",
     "oxfmt": "0.76.0",
@@ -45,6 +48,7 @@
     "shadcn-svelte": "1.8.2",
     "shadcn-vue": "2.9.0",
     "svelte": "5.63.0",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vue": "3.5.48"
   },

@@ -1,10 +1,10 @@
 name: Release
 
-# Releases the behaviour core, `@useombra/core`, to npm (DISTRIBUTION.md, Release process). Every
-# push to main keeps a version pull request open while there are changesets. Merging it bumps the
-# version, and the push that follows publishes it. Pull requests that touch the package run the
-# same `pack` job as a dry run. npm's trusted publisher names this file, so renaming it stops
-# releases.
+# Releases the behaviour core, `@useombra/core`, and the custom elements, `@useombra/web`, to npm
+# (DISTRIBUTION.md, Release process). Every push to main keeps a version pull request open while
+# there are changesets. Merging it bumps the versions, and the push that follows publishes them. Pull
+# requests that touch a package run the same `pack` job as a dry run. npm's trusted publishers name
+# this file, so renaming it stops releases.
 
 on:
   push:
@@ -14,8 +14,13 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - registry/core/**
+      - registry/web/**
+      # The elements' package takes its layout classes and its global CSS from these two.
+      - registry/ombra/gallery-layout.ts
+      - registry.json
       - .changeset/**
       - tools/core-package/**
+      - tools/web-package/**
       - tools/registry/version-line.ts
       - tools/install-check/fixtures.ts
       - package.json
@@ -36,8 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       pending: ${{ steps.state.outputs.pending }}
-      version: ${{ steps.state.outputs.version }}
-      release: ${{ steps.state.outputs.release }}
+      releases: ${{ steps.state.outputs.releases }}
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -45,42 +49,48 @@ jobs:
       # A pull request shows the version and changelog its changesets lead to.
       - if: github.event_name == 'pull_request'
         run: pnpm changeset version --allow-no-changes
-      # A release is due when no changeset waits and the version has no tag yet. 0.0.0 is the
-      # placeholder that reserves the name.
+      # A package's release is due when no changeset waits and its version has no tag yet. 0.0.0 is
+      # the placeholder that reserves the name. The core comes first: the elements depend on it.
       - id: state
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version registry/core/package.json)
           pending=false
           if [ -n "$(find .changeset -name '*.md')" ]; then pending=true; fi
-          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/@useombra/core@$version" \
-            --jq "map(select(.ref == \"refs/tags/@useombra/core@$version\")) | length")
-          release=false
-          if [ "$pending" = false ] && [ "$version" != 0.0.0 ] && [ "$tags" = 0 ]; then
-            if ! grep -qxF "## $version" registry/core/CHANGELOG.md; then
-              echo "::error::$version has no changelog entry. Changesets sets the version; don't edit it by hand."
-              exit 1
+          releases='[]'
+          for folder in core web; do
+            name="@useombra/$folder"
+            version=$(jq -r .version "registry/$folder/package.json")
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$name@$version" \
+              --jq "map(select(.ref == \"refs/tags/$name@$version\")) | length")
+            if [ "$pending" = false ] && [ "$version" != 0.0.0 ] && [ "$tags" = 0 ]; then
+              if ! grep -qxF "## $version" "registry/$folder/CHANGELOG.md"; then
+                echo "::error::$name $version has no changelog entry. Changesets sets the version; don't edit it by hand."
+                exit 1
+              fi
+              releases=$(jq -c --arg folder "$folder" --arg version "$version" \
+                '. + [{ folder: $folder, version: $version }]' <<< "$releases")
             fi
-            release=true
-          fi
-          printf '%s\n' "version=$version" "pending=$pending" "release=$release" | tee -a "$GITHUB_OUTPUT"
+          done
+          printf '%s\n' "pending=$pending" "releases=$releases" | tee -a "$GITHUB_OUTPUT"
       - run: pnpm core:check release
+      - run: pnpm web:check release
       # npm refuses even a dry run of a version it already has, so list that one's files instead.
       - name: npm publish --dry-run
-        env:
-          VERSION: ${{ steps.state.outputs.version }}
         run: |
-          tarball="./release/useombra-core-$VERSION.tgz"
-          if npm view "@useombra/core@$VERSION" version > /dev/null 2>&1; then
-            echo "npm already has $VERSION, so this would publish nothing."
-            tar -tzf "$tarball"
-          else
-            npm publish "$tarball" --dry-run --access public
-          fi
+          for folder in core web; do
+            version=$(jq -r .version "registry/$folder/package.json")
+            tarball="./release/useombra-$folder-$version.tgz"
+            if npm view "@useombra/$folder@$version" version > /dev/null 2>&1; then
+              echo "npm already has @useombra/$folder@$version, so this would publish nothing."
+              tar -tzf "$tarball"
+            else
+              npm publish "$tarball" --dry-run --access public
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: useombra-core
+          name: useombra
           path: release/
           if-no-files-found: error
 
@@ -99,23 +109,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: changesets/action/version@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          commit-message: Release @useombra/core
-          pr-title: Release @useombra/core
+          commit-message: Release the npm packages
+          pr-title: Release the npm packages
           pr-draft: always
 
   # Only this job can ask npm for a publish token, so it runs none of the repo's code or packages:
   # it publishes the tarball that `pack` checked.
   publish:
     needs: pack
-    if: github.event_name == 'push' && needs.pack.outputs.release == 'true'
+    if: github.event_name == 'push' && needs.pack.outputs.releases != '[]'
+    # One at a time and in order, so elements never go out after a core that failed to.
+    strategy:
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.pack.outputs.releases) }}
     runs-on: ubuntu-latest
-    # Limited to `main` in the repo settings, and named in npm's trusted publisher.
+    # Limited to `main` in the repo settings, and named in each package's trusted publisher on npm.
     environment: npm
     permissions:
       contents: write
       id-token: write
     env:
-      VERSION: ${{ needs.pack.outputs.version }}
+      NAME: "@useombra/${{ matrix.folder }}"
+      TARBALL: ./useombra-${{ matrix.folder }}-${{ matrix.version }}.tgz
+      VERSION: ${{ matrix.version }}
     steps:
       # Trusted publishing needs npm 11.5.1 or later, which Node.js 26 includes.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -124,24 +141,23 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: useombra-core
+          name: useombra
       # Safe to run again after a failure below: npm having this very tarball counts as published.
       - run: |
-          tarball="./useombra-core-$VERSION.tgz"
-          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
-          published=$(npm view "@useombra/core@$VERSION" dist.integrity 2> /dev/null || true)
+          integrity="sha512-$(openssl dgst -sha512 -binary "$TARBALL" | base64 -w0)"
+          published=$(npm view "$NAME@$VERSION" dist.integrity 2> /dev/null || true)
           if [ -z "$published" ]; then
-            npm publish "$tarball" --access public
+            npm publish "$TARBALL" --access public
           elif [ "$published" != "$integrity" ]; then
-            echo "::error::npm has a different @useombra/core@$VERSION. Tag the commit it came from, or release a new version."
+            echo "::error::npm has a different $NAME@$VERSION. Tag the commit it came from, or release a new version."
             exit 1
           fi
-      # The tag marks the source the registry's copied core files are built from.
+      # The core's tag marks the source the registry's copied core files are built from.
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tar -xzOf "useombra-core-$VERSION.tgz" package/CHANGELOG.md |
+          tar -xzOf "$TARBALL" package/CHANGELOG.md |
             awk -v heading="## $VERSION" '/^## /{ on = ($0 == heading); next } on' > notes.md
-          gh release create "@useombra/core@$VERSION" --target "$GITHUB_SHA" \
-            --title "@useombra/core@$VERSION" --notes-file notes.md
+          gh release create "$NAME@$VERSION" --target "$GITHUB_SHA" \
+            --title "$NAME@$VERSION" --notes-file notes.md

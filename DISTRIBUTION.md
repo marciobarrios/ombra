@@ -20,7 +20,7 @@ The reason is who edits what. Nobody wants to edit gesture arbitration, wheel mo
 | React parts, recipes (gallery, album, bento, mosaic) and hooks (`use-zoom`, `use-pull`, `use-reduced-motion`) | `registry/ombra`, every file       | shadcn registry items    |
 | Svelte parts and recipes                                                                                      | `registry/svelte/src`, every file  | shadcn-svelte items      |
 | Vue parts and recipes                                                                                         | `registry/vue/src`, every file     | shadcn-vue items         |
-| Web Components parts and recipes                                                                              | `registry/web/src`, every file     | `@useombra/web`, later   |
+| Web Components parts and recipes                                                                              | `registry/web/src`, every file     | `@useombra/web`          |
 | `gallery-layout.ts`                                                                                           | `registry/ombra`                   | the `ombra-gallery` item |
 | Global CSS the viewer needs                                                                                   | the `css` field in `registry.json` | the `ombra` item         |
 
@@ -32,12 +32,14 @@ Other frameworks follow the same split. A layer uses its framework's shadcn-styl
 
 **Vue (MAR-776): a shadcn-vue registry.** It fits for the same reasons, and it has registry names. The items are in `registry/vue/registry.json`, build to `/r/vue/<item>.json` and take their global CSS from the React `ombra` item too. A shadcn-vue target is a path from the project's root, which would put the files outside a Nuxt project's `app/components`, so the items have none: without a target, the CLI copies `ombra/<file>` into the folder of the `components` alias. It has no `--diff` yet, and npm saves UI SDK's version with a caret here as well.
 
-**Web Components (MAR-359): an npm package, `@useombra/web`.** No registry format exists for custom elements, and a plain page has no source folder to copy into. The recipes ship in it as elements too: `<ombra-gallery>`, `<ombra-bento>`, `<ombra-mosaic>` and `<ombra-album>`. People who want other markup compose the parts in their own HTML instead of editing a copy. Nothing is published yet.
+**Web Components (MAR-359): an npm package, `@useombra/web`.** No registry format exists for custom elements, and a plain page has no source folder to copy into. The recipes ship in it as elements too: `<ombra-gallery>`, `<ombra-bento>`, `<ombra-mosaic>` and `<ombra-album>`. People who want other markup compose the parts in their own HTML instead of editing a copy.
 
-Tailwind does not look inside `node_modules`, so the package brings the classes in one of two ways:
+Tailwind does not look inside `node_modules`, so the package brings the classes in one of two ways. `tools/web-package/styles.ts` writes both, with the global CSS of the `ombra` item in `registry.json`:
 
-- **A page with Tailwind** adds `@import "@useombra/web/tailwind.css"`. That file points Tailwind at the package's code with `@source`, so the page's own theme applies and each class exists once. It also lists the digit classes of `gallery-layout.ts` with `@source inline(…)`: the code builds those, their only full spelling is a comment, and a minified build drops comments. (Checked with Tailwind 4.3.5 on a minified bundle: `@source` alone finds none of the 171 digit classes, and with the list it finds all of them.) It carries the global CSS and the `foreground` and `background` colours the recipes name, for a project without shadcn's theme.
-- **A page without Tailwind** links a stylesheet built from the same classes. It has to work without Tailwind's reset, such as the one for a button's border.
+- **A page with Tailwind** adds `@import "@useombra/web/tailwind.css"`. That file points Tailwind at the package's code with `@source`, so the page's own theme applies and each class exists once. It also lists the digit classes of `gallery-layout.ts` with `@source inline(…)`, because the code builds those and their only full spelling is a comment. It carries the global CSS and the `foreground` and `background` colours the recipes name, as Tailwind `default` values, so a project's own win.
+- **A page without Tailwind** links `ombra.css`, built from the same classes. Three things differ from Tailwind's own output. It resets Ombra's elements alone, such as a button's border. Its classes sit outside any cascade layer, or a page's plain `img { … }` would beat them. And they apply only to Ombra's elements, since a page can have a `.grid` or a `.hidden` of its own that means something else.
+
+The CDN build, `dist/cdn/ombra.js`, is one file with the core, UI SDK and `cn` inside, and their licences next to it. It loads the zoom and pull engines up front instead of on first use: a CDN resolves a range such as `@0.1` for each file on its own, so an engine fetched later could come from another version.
 
 ## Package name
 
@@ -59,6 +61,8 @@ The core and the registry have separate versions.
 - **The core** has its own semver version in `registry/core/package.json`. A core fix does not restamp the copied files.
 - **The registry** release stays the root `package.json` version, written as the last line of each copied file. The copied core files name the core's version there instead.
 
+- **The elements** have their own semver version in `registry/web/package.json`. A core release always releases them too, because the CDN build holds a copy of the core (`updateInternalDependents` in `.changeset/config.json`).
+
 A core change is breaking when a layer already copied into a project would stop compiling or behave wrongly with it. That covers more than exported names and types:
 
 - the contract each controller sets in its doc comments: the callbacks it calls, and when the layer must call its methods;
@@ -69,11 +73,11 @@ Before 1.0, a breaking change raises the minor version and everything else raise
 
 ## Release process
 
-1. A pull request that changes the core adds a [Changesets](https://github.com/changesets/changesets) entry, which holds the version bump and the changelog line.
+1. A pull request that changes the core or the elements adds a [Changesets](https://github.com/changesets/changesets) entry, which holds the version bump and the changelog line.
 2. Changesets keeps a version pull request open, as a draft. Mark it ready for review to start its checks: GitHub starts none for a pull request that a workflow opened. Merging it is the decision to release.
-3. A GitHub Actions job packs the core with pnpm and publishes the tarball with the npm CLI, through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers). That needs no stored npm token and adds provenance by itself. It then tags the commit `@useombra/core@<version>`, with the changelog entry as a GitHub release. Pull requests that touch the package run the same checks and an `npm publish --dry-run`.
+3. A GitHub Actions job packs both packages with pnpm and publishes the tarball of each new version with the npm CLI, the core first, through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers). That needs no stored npm token and adds provenance by itself. It then tags the commit `@useombra/core@<version>` or `@useombra/web@<version>`, with the changelog entry as a GitHub release. Pull requests that touch a package run the same checks and an `npm publish --dry-run`.
 
-The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the core and checks the tarball: every module typechecks with TypeScript 5, 6 and 7 and loads in Node.
+The jobs are in `.github/workflows/release.yml`. `pnpm core:check` packs the core and checks the tarball: every module typechecks with TypeScript 5, 6 and 7 and loads in Node. `pnpm web:check` does the same for the elements, and checks that the CDN file imports nothing and that both stylesheets hold the classes.
 
 Registry releases keep the process in the [README](README.md#releases).
 
@@ -123,6 +127,7 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | React layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
 | Svelte layer alone           | the gallery and album recipes, with the core left external                  | exact size                                |
 | Vue layer alone              | the gallery and album recipes, with the core left external                  | exact size                                |
+| Web Components layer alone   | every element, bento and mosaic included, with the core left external       | exact size                                |
 | Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
 | Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
 
@@ -139,4 +144,8 @@ The split changes none of this. The ceiling stays on core + React up front, beca
 3. **MAR-298, done:** the React items depend on the published core, the copied core files come from its release tag, and the install check covers both install modes.
 4. **MAR-746, done:** the Svelte layer ships as shadcn-svelte items on the published core.
 5. **MAR-776, done:** the Vue layer ships as shadcn-vue items on the published core.
-6. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.
+6. **MAR-359, first release of `@useombra/web`, by hand once:**
+   1. Run `pnpm web:check release`, then `npm publish ./release/useombra-web-0.0.0.tgz --access public`, which reserves the name with a placeholder.
+   2. On the day of the release, add a trusted publisher to the package on npmjs.com, with the same values as the core's: GitHub Actions, `marciobarrios/ombra`, workflow `release.yml`, environment `npm`, with `npm publish` allowed.
+   3. Mark the version pull request ready for review and merge it. Without the first two steps the core still releases, but the job that publishes the elements fails until they are done.
+7. **MAR-296, not approved to start yet:** replace Base UI with UI SDK in the React layer.

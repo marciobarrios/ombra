@@ -1,4 +1,4 @@
-import type { OmbraRootElement } from "@ombra/web";
+import type { OmbraRootElement } from "@useombra/web";
 
 import type { SpikePhoto } from "../photos";
 
