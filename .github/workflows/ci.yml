@@ -11,9 +11,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each job's timeout is well above its slowest healthy run, so a hung download fails instead of
+# holding a runner for GitHub's default of six hours.
 jobs:
   static:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -36,8 +39,10 @@ jobs:
   # install check itself. Pushes to main always run the install check.
   install-changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       run: ${{ steps.diff.outputs.run }}
+      core: ${{ steps.diff.outputs.core }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,17 +54,29 @@ jobs:
         # A failed diff fails the job, and `check` with it, rather than skipping the install.
         run: |
           if [ "$EVENT" != pull_request ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' run=true core=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # The Solid and Web Components layers are not registry items yet, and no project gets the
+          # core's tests. Take a layer out of this list when it ships.
           changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
             apps/docs/examples apps/docs/app/examples apps/docs/public/photos \
             apps/docs/public/videos tools/install-check tools/registry tools/core-package package.json \
-            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml)
+            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml \
+            ':!registry/solid' ':!registry/web' ':!registry/*/test')
+          # What only an install of this commit's core can break.
+          core=$(git diff --name-only --no-renames "$BASE" HEAD -- registry/core registry.json \
+            tools/install-check tools/registry tools/core-package .github/workflows/ci.yml \
+            ':!registry/core/test')
           if [ -n "$changed" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$core" ]; then
+            echo "core=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "core=false" >> "$GITHUB_OUTPUT"
           fi
 
   # `items` runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
@@ -69,12 +86,14 @@ jobs:
   # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
   # items, and `vue-vite` and `nuxt` with the Vue ones. It needs the network (npm and shadcn's registry).
   # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
-  # tarball of this commit's core instead, to check it before a release.
+  # tarball of this commit's core instead, to check it before a release. A pull request that leaves
+  # the core and the registry's tools alone skips those four; pushes to main always run them.
   install:
     name: install (${{ matrix.target }})
     needs: install-changes
     if: needs.install-changes.outputs.run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -97,6 +116,12 @@ jobs:
           - items --core checkout --shard 2/3
           - items --core checkout --shard 3/3
           - next --core checkout
+        # Each entry must repeat a target above exactly, or it excludes nothing.
+        exclude:
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 1/3' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 2/3' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 3/3' || 'none' }}
+          - target: ${{ needs.install-changes.outputs.core == 'false' && 'next --core checkout' || 'none' }}
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -122,6 +147,7 @@ jobs:
   e2e:
     name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -179,6 +205,7 @@ jobs:
     if: always()
     needs: [static, install-changes, install, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # The install check is skipped when a pull request cannot change what it installs.
       - run: |
