@@ -1,6 +1,6 @@
 # Ombra
 
-Ombra (Catalan for “shadow”) is an open-source lightbox for React, Svelte, Vue and Solid. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
+Ombra (Catalan for “shadow”) is an open-source lightbox for React, Svelte, Vue, Solid, and plain HTML. The React version is distributed as a [shadcn registry](https://ui.shadcn.com): `shadcn add` copies the React source into your app and installs the behaviour under it, [`@useombra/core`](https://www.npmjs.com/package/@useombra/core), from npm. You can also copy the core and own every line. [DISTRIBUTION.md](DISTRIBUTION.md) explains the split.
 
 The core is React, [Base UI](https://base-ui.com) Dialog, and Tailwind. There is no animation library in the core. The public API is composition-first: assemble triggers, slides, media, and controls in JSX, with editable defaults copied into your app. Two editable recipes, a grid gallery and a single-cover album, are built from the same parts. See the [composition guide](COMPOSITION.md) for the parts, the recipes, and the morph-engine spike at `/spike`.
 
@@ -70,6 +70,8 @@ Solid 2 projects use shadcn's own CLI, with the items under `/r/solid/`. It need
 ```bash
 npx shadcn@latest add https://www.useombra.dev/r/solid/ombra-gallery.json
 ```
+
+For plain HTML, Astro and other frameworks, the custom elements come from npm as `@useombra/web`, or from a CDN. The guide is at `/docs/web-components`.
 
 To name the React items as `@ombra/<item>` (`npx shadcn add @ombra/ombra-gallery`, `npx shadcn search @ombra`), add `"registries": { "@ombra": "https://www.useombra.dev/r/{name}.json" }` to the project's `components.json`. `shadcn build` publishes the index, `/r/registry.json`, next to the items, which `shadcn search`, `shadcn list` and the shadcn MCP server read.
 
