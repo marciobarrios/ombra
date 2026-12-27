@@ -3,22 +3,13 @@
  * (their dependencies bring every other item) to a project with the CLI the layer's docs name, renders them with the
  * docs' examples for that layer, runs its typecheck and production build, then the browser smoke test.
  */
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { layerRegistry } from "../registry/layers.ts";
 import type { Layer } from "../registry/version-line.ts";
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 import { npmInstall } from "./fixtures.ts";
 import type { LayerFixture } from "./layer-fixture.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
@@ -57,7 +48,7 @@ export async function checkLayerFixture(
 
   const { layer, cli } = found;
   const fixture: LayerFixture = layerFixtures[name];
-  const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
+  const dir = openTempFolder(`ombra-${name}-fixture-`);
   const { items } = layerRegistry(layer);
 
   // `local:ombra` in the Svelte registry, and the item's URL in the others.
@@ -138,7 +129,7 @@ export async function checkLayerFixture(
 
     await smokeTest(dir, fixture.serve, (line) => console.log(`  ${name}: ${line}`));
 
-    rmSync(dir, { recursive: true, force: true });
+    removeTempFolder(dir);
     console.log(
       `✔ ${fixture.label}: ${items.length} items install, typecheck, build, and open, browse and close on Chromium and WebKit`,
     );

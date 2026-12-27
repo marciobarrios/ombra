@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { compilers } from "../install-check/fixtures.ts";
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 
 // What the checks of the npm packages share: pack one as a release does, and use it from a fresh
 // project. It installs from npm, so it needs the network.
@@ -35,12 +35,12 @@ export function pack(folder: "core" | "web", out: string): PackedPackage {
 
 /** A fresh project folder, gone once `check` returns. */
 export async function inConsumer(check: (consumer: string) => Promise<void> | void) {
-  const consumer = mkdtempSync(path.join(tmpdir(), "ombra-package-consumer-"));
+  const consumer = openTempFolder("ombra-package-consumer-");
 
   try {
     await check(consumer);
   } finally {
-    rmSync(consumer, { recursive: true, force: true });
+    removeTempFolder(consumer);
   }
 }
 

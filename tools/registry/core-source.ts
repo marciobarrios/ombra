@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 
 // Where the copied core files (`ombra-core` and `ombra-morph`) come from. The other items import
 // `@useombra/core` from npm, so the copies must be the source of a version npm already has, not
@@ -120,8 +121,8 @@ export function checkOutCore(source: CoreSource): CoreCheckout {
     throw new Error(`No ${CORE_PACKAGE} release in ${range}. Release the core before its layer.`);
   }
 
-  const dir = mkdtempSync(path.join(tmpdir(), "ombra-core-release-"));
-  const dispose = () => rmSync(dir, { recursive: true, force: true });
+  const dir = openTempFolder("ombra-core-release-");
+  const dispose = () => removeTempFolder(dir);
 
   try {
     const tag = `${CORE_PACKAGE}@${version}`;

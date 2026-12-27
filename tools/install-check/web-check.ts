@@ -3,22 +3,13 @@
  * core, on a plain HTML page and in an Astro project. The pages are the docs' own examples
  * (`apps/docs/examples/web`), and each goes through the browser smoke test.
  */
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { pack } from "../core-package/consumer.ts";
 import type { PackedPackage } from "../core-package/consumer.ts";
+import { openTempFolder, removeTempFolder } from "../temp-folder.ts";
 import { npmInstall, strict, writer } from "./fixtures.ts";
 import { run } from "./project.ts";
 import { smokeTest } from "./smoke.ts";
@@ -173,7 +164,7 @@ export const webFixtureNames = Object.keys(webFixtures).filter(isWebFixtureName)
 /** Packs the elements and their core, and checks them on the fixture's pages. */
 export async function checkWebFixture(name: WebFixtureName): Promise<void> {
   const fixture: WebFixture = webFixtures[name];
-  const dir = mkdtempSync(path.join(tmpdir(), `ombra-${name}-fixture-`));
+  const dir = openTempFolder(`ombra-${name}-fixture-`);
 
   try {
     const packages = { core: pack("core", dir), web: pack("web", dir) };
@@ -198,7 +189,7 @@ export async function checkWebFixture(name: WebFixtureName): Promise<void> {
 
     await smokeTest(dir, fixture.serve, (line) => console.log(`  ${name}: ${line}`), fixture.pages);
 
-    rmSync(dir, { recursive: true, force: true });
+    removeTempFolder(dir);
     console.log(
       `✔ ${fixture.label}: ${fixture.pages.map((page) => page.path).join(", ")} open, browse and close on Chromium and WebKit`,
     );
