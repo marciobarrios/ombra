@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { MinimalLightbox } from "../../../examples/minimal-lightbox";
+import { MinimalLightbox } from "../client-demos";
 import { photos } from "../../../examples/photos";
 import { quickStart } from "../../../lib/getting-started";
 import { exampleSource, guideMarkdownPath, guidePath, walkLines } from "../../../lib/guides";
