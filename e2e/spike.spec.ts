@@ -333,7 +333,9 @@ describeGalleries("strict style CSP", (gallery) => {
       const viewer = page.locator("[data-slot=ombra-viewer]");
 
       await page.getByRole("button", { name: firstPhoto }).click();
-      await expect(viewer).toHaveAttribute("data-phase", "open");
+      // WebKit draws on the CPU here, and one `vt` frame of the React page can take it 0.3 s with
+      // the machine to itself, so on a busy CI runner the opening takes several seconds.
+      await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
       await page.keyboard.press("ArrowRight");
       await expect(page.locator("[data-slot=ombra-slide][data-active=true]")).toHaveAttribute(
         "aria-label",
