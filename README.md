@@ -8,7 +8,7 @@ The architecture has three layers: behavior primitives, editable styled parts, a
 
 ## Develop
 
-Node.js 26 and pnpm 12: `mise install` (from `mise.toml`), or `nvm use` (from `.nvmrc`) for Node alone.
+Node.js 26 and pnpm 12: `mise install` (from `mise.toml`), or `nvm use` (from `.nvmrc`) for Node alone. `pnpm lint`, `pnpm format` and `pnpm typecheck` also need [Bun](https://bun.com) 1.5.0, the version CI pins.
 
 ```bash
 pnpm install
@@ -23,9 +23,9 @@ The docs app serves the home page and the spike at <https://ombra.localhost/spik
 | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `pnpm dev`                          | Next.js dev server for `apps/docs`                                              |
 | `pnpm build`                        | Registry JSON, the Next.js production build, then the test apps                 |
-| `pnpm lint`                         | Oxlint, including the vendored anti-slop plugin                                 |
-| `pnpm format` / `pnpm format:check` | Oxfmt                                                                           |
-| `pnpm typecheck`                    | `next typegen` and `tsc`                                                        |
+| `pnpm lint`                         | `bun lint`, including the vendored anti-slop plugin                             |
+| `pnpm format` / `pnpm format:check` | `bun fmt`                                                                       |
+| `pnpm typecheck`                    | `next typegen` and `bun check`; `svelte-check` and `vue-tsc` for Svelte and Vue |
 | `pnpm test:e2e`                     | Playwright (Chromium, WebKit, and mobile device profiles)                       |
 | `pnpm budget`                       | Core gzip size, animation libraries, and the overrun test                       |
 | `pnpm registry:build`               | `shadcn build` into `apps/docs/public/r`, core copies from npm's newest release |

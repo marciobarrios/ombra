@@ -8,6 +8,7 @@ Everything in `AGENTS.md` still applies (stack, state rules, Linear and PR rules
 - Base branch: `main`. Merge method: `gh pr merge <n> --squash --delete-branch`.
 - Linear team: MAR. Confirm the issue belongs to Ombra before starting.
 - Package manager: pnpm 12 on Node 26 (`mise.toml`). Put the Node 26 bin first on `PATH`.
+- Lint, format and typecheck need Bun 1.5.0 on `PATH`.
 
 ## Worktree setup
 
@@ -110,7 +111,7 @@ when the PR:
 - adds a runtime dependency to the registry, even one `AGENTS.md` allows,
 - changes `registry.json` item names or the public props/API of an `ombra-*`
   item (users copy these files, so a break can't be rolled back for them),
-- relaxes an Oxlint rule or touches `tools/oxlint/` or `oxlint.config.ts`,
+- relaxes a lint rule or touches `tools/oxlint/` or `oxlint.config.ts`,
 - changes deploy config (`vercel.json`): a wrong pattern can stop production
   deploys,
 - changes CI (`.github/workflows/`).

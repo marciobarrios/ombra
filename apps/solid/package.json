@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "preview": "node dist/server/node.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --noEmit"
   },
   "dependencies": {
     "@ombra/solid": "workspace:*",
@@ -18,7 +18,6 @@
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "^4",
     "tailwindcss": "^4",
-    "typescript": "7.0.2",
     "vite": "8.4.5"
   }
 }
