@@ -37,14 +37,11 @@
   },
   "scripts": {
     "prepack": "node ../../tools/web-package/build.ts",
-    "typecheck": "tsc -p ./tsconfig.json --noEmit"
+    "typecheck": "bun check -p ./tsconfig.json --noEmit"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.26",
     "@useombra/core": "workspace:^",
     "cn": "^0.5.2"
-  },
-  "devDependencies": {
-    "typescript": "7.0.2"
   }
 }
