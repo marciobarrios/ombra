@@ -48,6 +48,9 @@ test.describe("album recipe", () => {
  * Every element of each recipe on the page as text: its tag, attributes and box, relative to the
  * recipe. React and UI SDK add their own IDs and dialog attributes to the triggers, so only those
  * Ombra sets are here, and any inline style.
+ *
+ * An Ombra custom element counts as the `<div>` it stands for, and not at all when it has no box of
+ * its own, as around a button.
  */
 function recipeLayouts(page: Page) {
   return page.locator("main section[data-testid]").evaluateAll((sections) => {
@@ -61,34 +64,43 @@ function recipeLayouts(page: Page) {
       "style",
     ];
 
+    const custom = (element: Element) => element.localName.startsWith("ombra-");
+
     return sections.map((section) => {
       const origin = section.getBoundingClientRect();
 
       return {
         recipe: section.getAttribute("data-testid"),
         // The Svelte layer keeps a hidden, empty element for its portal.
-        elements: Array.from(section.querySelectorAll(":not([hidden], [hidden] *)"), (element) =>
-          [
-            element.localName,
-            [...element.classList].toSorted().join(" "),
-            ...names.map((name) => `${name}=${element.getAttribute(name)}`),
-            // `<picture>` has no box of its own.
-            ...Array.from(element.getClientRects(), ({ x, y, width, height }) =>
-              [x - origin.x, y - origin.y, width, height].map(Math.round).join(" "),
-            ),
-          ].join(" | "),
-        ),
+        elements: Array.from(section.querySelectorAll(":not([hidden], [hidden] *)"))
+          .filter((element) => !custom(element) || getComputedStyle(element).display !== "contents")
+          .map((element) =>
+            [
+              custom(element) ? "div" : element.localName,
+              [...element.classList]
+                .filter((name) => !custom(element) || name !== "block")
+                .toSorted()
+                .join(" "),
+              ...names.map((name) => `${name}=${element.getAttribute(name)}`),
+              // `<picture>` has no box of its own.
+              ...Array.from(element.getClientRects(), ({ x, y, width, height }) =>
+                [x - origin.x, y - origin.y, width, height].map(Math.round).join(" "),
+              ),
+            ].join(" | "),
+          ),
       };
     });
   });
 }
 
-// MAR-744, MAR-774: the projects cover the phone and desktop widths.
+// MAR-744, MAR-774, MAR-359, MAR-358: the projects cover the phone and desktop widths.
 for (const { name, url } of [
   { name: "Svelte", url: "/spike/svelte?bench=recipes" },
   { name: "Vue", url: "/spike/vue?bench=recipes" },
+  { name: "Web Components", url: "/spike/web?bench=recipes" },
+  { name: "Solid", url: "/spike/solid?bench=recipes" },
 ]) {
-  test(`the ${name} recipes render the React recipes' layout, with no inline styles`, async ({
+  test(`the ${name} recipes render the React recipes' layout, with no inline styles, and open`, async ({
     page,
   }) => {
     const recipes = ["masonry", "squares", "bento", "mosaic", "album"];
@@ -106,5 +118,16 @@ for (const { name, url } of [
     expect(react.map(({ recipe }) => recipe)).toEqual(recipes);
     expect(port).toEqual(react);
     expect(JSON.stringify(port)).not.toMatch(/style=(?!null)/);
+
+    // The bento shows four of its eight photos, so its "+4" tile opens the fifth.
+    await page.getByTestId("bento").getByRole("button", { name: "4 more photos" }).click();
+    await expect(page.locator("[data-slot=ombra-counter]")).toHaveText("5 / 8");
+    await expect(page.locator("[data-slot=ombra-viewer]")).toHaveAttribute("data-phase", "open");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await cover(page).last().click();
+    await expect(page.getByRole("dialog", { name: "Coast and city" })).toBeVisible();
+    await expect(viewer(page)).toHaveAttribute("data-phase", "open");
   });
 }

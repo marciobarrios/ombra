@@ -4,10 +4,11 @@ import { basename, dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { installation } from "../apps/docs/lib/getting-started.ts";
-import { exampleGuide } from "../apps/docs/lib/guides.ts";
+import { setupPrompt, upgradePrompt } from "../apps/docs/lib/agent-prompts.ts";
+import { installation, quickStart } from "../apps/docs/lib/getting-started.ts";
+import { exampleGuide, exampleNames, guideMarkdown } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
-import { releases, versionLineExample } from "../apps/docs/lib/upgrading.ts";
+import { releases, upgrading, versionLineExample } from "../apps/docs/lib/upgrading.ts";
 import {
   MORPH_EASING,
   MORPHING_ATTRIBUTE,
@@ -441,6 +442,60 @@ test.describe("registry items", () => {
 test.describe("install docs", () => {
   test.setTimeout(60_000);
 
+  test("every page's agent prompts are plain text and in its Markdown", () => {
+    const examples = exampleNames().map((name) => {
+      const guide = exampleGuide(name);
+
+      if (!guide) throw new Error(`No guide for ${name}`);
+
+      return { name, guide };
+    });
+
+    for (const guide of [quickStart, installation, upgrading, ...examples.map((e) => e.guide)]) {
+      // Only the prompts: the Markdown of an example's files reads them from the docs app's folder.
+      const sections = guide.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.filter((block) => block.kind === "prompt"),
+      }));
+
+      const prompts = sections.flatMap((section) => section.blocks.map((block) => block.prompt));
+      const markdown = guideMarkdown({ ...guide, sections });
+
+      expect(prompts.length, guide.slug).toBeGreaterThan(0);
+
+      for (const { text } of prompts.flatMap((prompt) => prompt.variants)) {
+        expect(markdown).toContain(`\`\`\`text\n${text}\n\`\`\``);
+        // Markdown would reach the agent's chat as typed.
+        expect(text, guide.slug).not.toMatch(/\]\(|```|\*\*|undefined/);
+        expect(text, guide.slug).not.toMatch(/claude|codex|cursor|copilot|gemini/i);
+      }
+
+      if (guide === installation) expect(prompts).toEqual([setupPrompt]);
+
+      const example = examples.find((entry) => entry.guide === guide);
+      const item = registry.items.find((entry) => entry.name === `ombra-example-${example?.name}`);
+
+      if (!example) continue;
+
+      expect(markdown, guide.slug).toContain(
+        `pnpm dlx shadcn add https://www.useombra.dev/r/ombra-example-${example.name}.json`,
+      );
+      expect(markdown, guide.slug).toContain(`Constraints:\n${item?.docs}`);
+    }
+  });
+
+  // The prompt tells an agent that any other Ombra file is an old copy of the core to delete.
+  test("the upgrade prompt names every file of the React layer, and none of the core's", () => {
+    const text = upgradePrompt.variants[0]?.text ?? "";
+    const listed = /now only these: (.*?)\. Any other/.exec(text)?.[1]?.split(", ");
+
+    const layer = registry.items
+      .filter((item) => !isExample(item) && !COPIED_CORE_ITEMS.includes(item.name))
+      .flatMap((item) => item.files.map((file) => basename(file.path)));
+
+    expect(listed?.toSorted()).toEqual(layer.toSorted());
+  });
+
   test("every install step matches the built registry JSON", () => {
     const out = mkdtempSync(join(tmpdir(), "ombra-built-registry-"));
 
@@ -565,24 +620,36 @@ function listed(names: readonly string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-// MAR-746 and MAR-776: shadcn-svelte installs these from `/r/svelte/<item>.json`, and shadcn-vue from
-// `/r/vue/<item>.json`. `pnpm test:install` checks that they compile in a project; these checks need
+// MAR-746, MAR-776 and MAR-358: shadcn-svelte installs these from `/r/svelte/<item>.json`, shadcn-vue
+// from `/r/vue/<item>.json`, and shadcn itself from `/r/solid/<item>.json`. `pnpm test:install` checks that they compile in a project; these checks need
 // no network. `dependency` is how an item names another in the source, and `built` in what the CLI
 // builds from it.
 const layers = [
   {
+    layer: "solid",
+    dependency: (name: string) => `https://www.useombra.dev/r/solid/${name}.json`,
+    built: (name: string) => `https://www.useombra.dev/r/solid/${name}.json`,
+    target: (file: string) => `@components/ombra/${file}`,
+    framework: ["solid-js", "@solidjs/web"],
+  },
+  {
     layer: "svelte",
     dependency: (name: string) => `local:${name}`,
     built: (name: string) => `./${name}.json`,
+    target: (file: string) => `ombra/${file}`,
+    framework: ["svelte"],
   },
   {
     layer: "vue",
     dependency: (name: string) => `https://www.useombra.dev/r/vue/${name}.json`,
     built: (name: string) => `https://www.useombra.dev/r/vue/${name}.json`,
+    // shadcn-vue has no target: it copies a file to its path inside the components folder.
+    target: () => undefined,
+    framework: ["vue"],
   },
 ] as const;
 
-for (const { layer, dependency, built: builtDependency } of layers) {
+for (const { layer, dependency, built: builtDependency, target, framework } of layers) {
   test.describe(`${layer} registry items`, () => {
     const { items } = layerRegistry(layer);
 
@@ -602,7 +669,7 @@ for (const { layer, dependency, built: builtDependency } of layers) {
       expect([...paths].sort()).toEqual([...sources, "registry/ombra/gallery-layout.ts"].sort());
 
       for (const file of items.flatMap((item) => item.files)) {
-        expect(file.target).toBe(layer === "svelte" ? `ombra/${basename(file.path)}` : undefined);
+        expect(file.target).toBe(target(basename(file.path)));
       }
     });
 
@@ -636,14 +703,14 @@ for (const { layer, dependency, built: builtDependency } of layers) {
             const resolved = join(dirname(file.path), specifier);
 
             expect(
-              shipped.includes(resolved) || shipped.includes(`${resolved}.ts`),
+              ["", ".ts", ".tsx"].some((extension) => shipped.includes(`${resolved}${extension}`)),
               `${item.name}: ${file.path} imports ${specifier}`,
             ).toBe(true);
           }
         }
 
         // The project brings the framework itself.
-        packages.delete(layer);
+        for (const name of framework) packages.delete(name);
 
         const declared = item.dependencies.map((entry) => entry.replace(/(?<=.)@.*$/, ""));
 
@@ -672,9 +739,8 @@ for (const { layer, dependency, built: builtDependency } of layers) {
               .filter((other) => item.registryDependencies.includes(dependency(other.name)))
               .map((other) => builtDependency(other.name)),
           );
-          // shadcn-vue has no target: it copies a file to its path inside the components folder.
           expect(built.files.map((file) => file.target ?? file.path)).toEqual(
-            item.files.map((file) => `ombra/${basename(file.path)}`),
+            item.files.map(({ path }) => target(basename(path)) ?? `ombra/${basename(path)}`),
           );
 
           for (const [index, file] of built.files.entries()) {

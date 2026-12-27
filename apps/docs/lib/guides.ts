@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 
+import { exampleInstallPrompt } from "./agent-prompts";
 import type { AgentPrompt } from "./agent-prompts";
 import type { CodeLanguage } from "./highlight";
+import { exampleGroups } from "./example-catalog";
 import { images, largeGalleries, stateAndLifecycle, troubleshooting } from "./concern-guides";
 import { installation, introduction, quickStart } from "./getting-started";
 import {
@@ -19,9 +21,11 @@ import { DOCS_ORIGIN } from "./origin";
 import { playground } from "./playground";
 import { behaviour, styling } from "./styling-behaviour";
 import { partMarkdown } from "./surface-markdown";
+import { solid } from "./solid";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 import { vue } from "./vue";
+import { webComponents } from "./web-components";
 
 /**
  * Docs pages that are not one registry item: getting started, the anatomy, the composition
@@ -42,10 +46,17 @@ export type GuideBlock =
   | { kind: "install"; item: string; layer?: Layer }
   /** A prompt to copy into a coding agent, with a variant per framework. */
   | { kind: "prompt"; prompt: AgentPrompt }
+  /**
+   * A file explained a part at a time. Each step marks the lines from the first that holds
+   * `from` to the next that holds `to`.
+   */
+  | { kind: "walk"; file: string; title: string; steps: readonly WalkStep[] }
   /** One public part's API section, from `item-surface.ts`. */
   | { kind: "api"; part: ApiPart }
   /** A snippet that is not an example file, such as the registry's global CSS. */
   | { kind: "code"; lang: CodeLanguage; title: string; text: string };
+
+export type WalkStep = { id: string; title: string; text: string; from: string; to: string };
 
 export type GuideSection = { id: string; title: string; blocks: readonly GuideBlock[] };
 
@@ -208,7 +219,27 @@ function withInstall(guide: Guide): Guide {
     ],
   };
 
-  return { ...guide, sections: [install, ...guide.sections] };
+  const withYourAgent: GuideSection = {
+    id: "agent-prompt",
+    title: "With your agent",
+    blocks: [
+      {
+        kind: "text",
+        text: "Copy this prompt into your coding agent to have it install the example and fit it to your page.",
+      },
+      {
+        kind: "prompt",
+        prompt: exampleInstallPrompt({
+          title: guide.title,
+          description: guide.description,
+          item,
+          markdownPath: guideMarkdownPath(guide),
+        }),
+      },
+    ],
+  };
+
+  return { ...guide, sections: [withYourAgent, install, ...guide.sections] };
 }
 
 const typecheckNote =
@@ -1128,21 +1159,49 @@ export const apiReference: Guide = {
   })),
 };
 
+const examples: readonly Guide[] = [
+  ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
+  ...scenarioExamples,
+  ...productExamples,
+];
+
+function exampleItem(name: string): string {
+  const guide = examples.find((entry) => entry.slug === `${EXAMPLES}${name}`);
+
+  if (!guide) throw new Error(`example-catalog.ts lists ${name}, which has no guide.`);
+
+  return `[${guide.title}](${guidePath(guide)}): ${guide.description}`;
+}
+
+/** The page at `/docs/examples`. It draws a card for each; the Markdown lists them. */
+export const examplesIndex: Guide = {
+  slug: "examples",
+  title: "Examples",
+  description:
+    "Working galleries with their source. Pick the one closest to your page and install it with one command.",
+  sections: exampleGroups.map((group) => ({
+    id: group.id,
+    title: group.title,
+    blocks: [{ kind: "list", items: group.examples.map(exampleItem) }],
+  })),
+};
+
 const guides: readonly Guide[] = [
   introduction,
   installation,
   quickStart,
   svelte,
   vue,
+  solid,
+  webComponents,
   upgrading,
   changelog,
   anatomy,
   apiReference,
-  ...[minimal, fullGallery, album, jsxChanges, controlled, video].map(withInstall),
+  examplesIndex,
+  ...examples,
   recipes,
-  ...scenarioExamples,
   plannedExamples,
-  ...productExamples,
   playground,
   stateAndLifecycle,
   images,
@@ -1208,6 +1267,17 @@ export function exampleSource(file: string): string {
   return source;
 }
 
+/** The first and last line, from 0, that a walkthrough step marks in its file. */
+export function walkLines(file: string, step: WalkStep) {
+  const lines = exampleSource(file).split("\n");
+  const first = lines.findIndex((line) => line.includes(step.from));
+  const last = lines.findIndex((line, index) => index >= first && line.includes(step.to));
+
+  if (first < 0 || last < 0) throw new Error(`${file} has no lines for the step "${step.title}".`);
+
+  return { first, last };
+}
+
 /** The page links within the site; the Markdown is read elsewhere, so its links carry the origin. */
 function absoluteLinks(text: string): string {
   return text.replaceAll("](/", `](${DOCS_ORIGIN}/`);
@@ -1240,9 +1310,15 @@ function blockMarkdown(block: GuideBlock): string {
       return block.prompt.variants
         .map(
           (variant) =>
-            `${block.prompt.title} (${variant.framework}):\n\n\`\`\`text\n${variant.text}\n\`\`\``,
+            `${block.prompt.title}${block.prompt.variants.length > 1 ? ` (${variant.framework})` : ""}:\n\n\`\`\`text\n${variant.text}\n\`\`\``,
         )
         .join("\n\n");
+
+    case "walk":
+      return [
+        `\`${block.title}\`:\n\n\`\`\`${extname(block.file).slice(1)}\n${exampleSource(block.file)}\n\`\`\``,
+        block.steps.map((step) => `- **${step.title}**: ${absoluteLinks(step.text)}`).join("\n"),
+      ].join("\n\n");
 
     case "api":
       return partMarkdown(block.part);

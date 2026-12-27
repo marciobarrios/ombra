@@ -9,22 +9,14 @@ import {
 import type { TrackAction, TrackSettings, TrackState } from "@useombra/core/slide-track";
 import { slideRuns, slideSpan } from "@useombra/core/slide-window";
 
-import { setAttributes } from "./attributes";
-import type { Attributes } from "./attributes";
+import { create, setAttributes } from "./attributes";
 import type { Gallery, MountedPart } from "./gallery";
 import { onChange } from "./on-change";
 import { ORDER, OmbraElement } from "./ombra-element";
+import { arrange, copyContent, templateSources } from "./sources";
 
 /** Lets the first and last slides rest in the centre. */
 const END = { "aria-hidden": "true", class: "shrink-0 basis-[max(0px,calc(7cqi-1rem))]" };
-
-function create(tag: string, attributes: Attributes): HTMLElement {
-  const node = document.createElement(tag);
-
-  setAttributes(node, attributes);
-
-  return node;
-}
 
 /** Holds the place of a run of slides too far away to render. */
 function sizeSpacer(spacer: HTMLElement, slides: number) {
@@ -46,10 +38,11 @@ function dropFrom<Key>(elements: Map<Key, HTMLElement>, kept: ReadonlySet<HTMLEl
 /**
  * The native scroll-snap track, run by the core's `createSlideTrack`. Its `<template>` holds an
  * `<ombra-slide>` for each item. It copies the ones near view to the page, holds the rest of the
- * track with spacers, and announces the slide it rests on.
+ * track with spacers, and announces the slide it rests on. Add a new item's slide to the template
+ * before its trigger.
  *
  * `mount-reach` is how many slides on each side of the active one, and of the centred one, keep
- * their content: 3 unless it is set.
+ * their content: 3 unless it is set. `Infinity` keeps every slide's.
  */
 export class OmbraSlidesElement extends OmbraElement {
   protected override readonly order = ORDER.slides;
@@ -61,9 +54,11 @@ export class OmbraSlidesElement extends OmbraElement {
   protected mount(gallery: Gallery): MountedPart {
     const { root, viewer } = gallery;
     const reachAsked = Number(this.getAttribute("mount-reach") ?? 3);
-    const reach = Number.isInteger(reachAsked) && reachAsked >= 0 ? reachAsked : 3;
+    const whole = Number.isInteger(reachAsked) || reachAsked === Infinity;
+    const reach = whole && reachAsked >= 0 ? reachAsked : 3;
     const slides = new Map<string, HTMLElement>();
-    const filled = new WeakSet<HTMLElement>();
+    // The template's slide that each filled one is a copy of.
+    const filled = new WeakMap<HTMLElement, HTMLElement | undefined>();
     const spacers = new Map<number, HTMLElement>();
     let trackState: TrackState = { centredId: null, targetId: null };
     // The open's first frame mounts only the slide the morph lands on, so the tap's frame does
@@ -94,14 +89,7 @@ export class OmbraSlidesElement extends OmbraElement {
 
     this.append(live, start, end);
 
-    const sources = new Map<string, HTMLElement>();
-    const template = this.querySelector("template");
-
-    for (const source of template?.content.querySelectorAll("ombra-slide") ?? []) {
-      const itemId = source.getAttribute("item-id");
-
-      if (itemId !== null) sources.set(itemId, source);
-    }
+    const sourceOf = templateSources(this, "ombra-slide");
 
     const settings: Cell<TrackSettings> = {
       current: { reduced: gallery.reduced, reach, positions: new Map() },
@@ -116,13 +104,15 @@ export class OmbraSlidesElement extends OmbraElement {
     });
 
     const slideOf = (itemId: string): HTMLElement => {
-      const source = sources.get(itemId);
+      const known = slides.get(itemId);
 
-      const slide =
-        slides.get(itemId) ??
-        (source
-          ? document.importNode(source, false)
-          : create("ombra-slide", { "item-id": itemId }));
+      if (known) return known;
+
+      const source = sourceOf(itemId);
+
+      const slide = source
+        ? document.importNode(source, false)
+        : create("ombra-slide", { "item-id": itemId });
 
       slides.set(itemId, slide);
 
@@ -130,14 +120,16 @@ export class OmbraSlidesElement extends OmbraElement {
     };
 
     const fill = (itemId: string, slide: HTMLElement) => {
-      if (filled.has(slide)) return;
+      const source = sourceOf(itemId);
 
-      filled.add(slide);
-      slide.append(
-        ...[...(sources.get(itemId)?.childNodes ?? [])].map((node) =>
-          document.importNode(node, true),
-        ),
-      );
+      // The page can put another slide in the template for an item on screen. While a morph runs it
+      // holds the photo that is there, so the new one waits for it to land.
+      if (filled.has(slide) && (filled.get(slide) === source || gallery.state.phase !== "open")) {
+        return;
+      }
+
+      filled.set(slide, source);
+      slide.replaceChildren(...copyContent(source));
     };
 
     const empty = (slide: HTMLElement) => {
@@ -192,15 +184,7 @@ export class OmbraSlidesElement extends OmbraElement {
       dropFrom(slides, kept);
       dropFrom(spacers, kept);
 
-      // A slide that stays is never moved while the order holds, since that would drop its scroll
-      // snap and reload its image. Each new element goes before the next one that stayed.
-      let next = end;
-
-      for (const element of order.reverse()) {
-        if (element.nextSibling !== next) next.before(element);
-
-        next = element;
-      }
+      arrange(this, order, end);
 
       for (const [itemId, slide, position] of near) {
         const span = slideSpan(position, anchors, reach, itemIds.length, opened ? reach : 0);
