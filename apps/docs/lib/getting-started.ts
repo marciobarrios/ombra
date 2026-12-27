@@ -344,15 +344,41 @@ export const quickStart: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "`OmbraRoot` holds the state. Each `OmbraTrigger` opens its photo, and `OmbraPortal` renders the viewer: a backdrop, and the dialog with a close button and one slide per photo.",
+          text: "One component holds the grid and the viewer. Build it from the parts, from the outside in.",
         },
-        { kind: "file", file: "minimal-lightbox.tsx", title: "app/minimal-lightbox.tsx" },
         {
-          kind: "list",
-          items: [
-            "The `itemId` on each trigger and slide matches an entry in `itemIds`. That is how the viewer knows which thumbnail to close back onto.",
-            "`aria-label` on `OmbraContent` names the dialog, and the close button needs a label too. Ombra ships no visible text, so the words are yours.",
-            "The thumbnail image needs a laid-out size and `object-fit`, so the morph has a box to start from.",
+          kind: "walk",
+          file: "minimal-lightbox.tsx",
+          title: "app/minimal-lightbox.tsx",
+          steps: [
+            {
+              id: "lightbox-root",
+              title: "Hold the state",
+              text: "`OmbraRoot` knows which photo is open. `itemIds` lists the photos in the order the viewer moves through them.",
+              from: "<OmbraRoot",
+              to: "<OmbraRoot",
+            },
+            {
+              id: "lightbox-triggers",
+              title: "Make each thumbnail a trigger",
+              text: "`OmbraTrigger` opens the photo its `itemId` names. The thumbnail needs a laid-out size and `object-fit`, so the morph has a box to start from.",
+              from: "<OmbraTrigger",
+              to: "</OmbraTrigger>",
+            },
+            {
+              id: "lightbox-viewer",
+              title: "Add the viewer",
+              text: "`OmbraPortal` renders the backdrop and the dialog. `aria-label` on `OmbraContent` names the dialog, and the close button needs a label too. Ombra ships no visible text, so the words are yours.",
+              from: "<OmbraPortal>",
+              to: "</header>",
+            },
+            {
+              id: "lightbox-slides",
+              title: "Give every photo a slide",
+              text: "Each slide's `itemId` matches a trigger's. That is how the viewer knows which thumbnail to close back onto.",
+              from: "<OmbraSlides>",
+              to: "</OmbraSlides>",
+            },
           ],
         },
       ],
@@ -368,7 +394,7 @@ export const quickStart: Guide = {
         { kind: "file", file: "quick-start-page.tsx", title: "app/page.tsx" },
         {
           kind: "text",
-          text: "Press a photo, swipe or use the arrow keys, then close with the button, Escape, or a pull up or down. The demo above is this code.",
+          text: "Press a photo, swipe or use the arrow keys, then close with the button, Escape, or a pull up or down. The demo at the top of the page is this code.",
         },
       ],
     },

@@ -20,14 +20,14 @@ function pickerReducer(state: PickerState, action: PickerAction): PickerState {
 }
 
 /** The prompt text exactly as Copy writes it. A long one scrolls, so the page goes on below it. */
-function PromptText({ id, text }: { id: string; text: string }) {
+function PromptText({ id, text, height }: { id: string; text: string; height: string }) {
   return (
     <div className="relative">
       <pre
         data-agent-prompt={id}
         tabIndex={0}
         aria-label="Prompt text"
-        className="max-h-[26rem] overflow-y-auto px-4 pt-4 pb-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:text-[13px] sm:leading-6"
+        className={`${height} overflow-y-auto px-4 pt-4 pb-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:text-[13px] sm:leading-6`}
       >
         {text}
       </pre>
@@ -48,10 +48,13 @@ export function PromptPanel({
   prompt,
   className,
   headerClassName,
+  height = "max-h-[26rem]",
 }: {
   prompt: AgentPrompt;
   className: string;
   headerClassName: string;
+  /** The tallest the text gets before it scrolls. */
+  height?: string;
 }) {
   const first = prompt.variants[0]?.framework ?? "";
   const [state, dispatch] = useReducer(pickerReducer, { framework: first });
@@ -104,11 +107,11 @@ export function PromptPanel({
         {picks ? (
           prompt.variants.map((variant) => (
             <Tabs.Panel key={variant.framework} value={variant.framework} tabIndex={-1}>
-              <PromptText id={id} text={variant.text} />
+              <PromptText id={id} text={variant.text} height={height} />
             </Tabs.Panel>
           ))
         ) : (
-          <PromptText id={id} text={selected?.text ?? ""} />
+          <PromptText id={id} text={selected?.text ?? ""} height={height} />
         )}
       </Tabs.Root>
     </section>

@@ -50,8 +50,8 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="mt-14">
-      <h2 id={id} className="font-display scroll-mt-8 text-2xl">
+    <section aria-labelledby={id} className="mt-16">
+      <h2 id={id} className="font-display text-2xl sm:text-[1.75rem]">
         {title}
       </h2>
       {intro ? <p className="mt-2 text-sm leading-6 text-foreground/70">{intro}</p> : null}
@@ -66,7 +66,7 @@ function Section({
  */
 function PromptPanel({ doc }: { doc: ItemDoc }) {
   return (
-    <section aria-labelledby="prompt" className={`mt-10 scroll-mt-8 ${panelClassName}`}>
+    <section aria-labelledby="prompt" className={`mt-10 ${panelClassName}`}>
       <div className={`${panelHeaderClassName} flex-wrap py-2`}>
         <div className="flex min-w-0 items-center gap-2 pl-1">
           <Sparkles aria-hidden="true" className="size-4 shrink-0 text-brand" />
@@ -153,7 +153,7 @@ export default async function ItemDocsPage({ params }: ItemPageProps) {
 
   return (
     <DocsArticle path={`/docs/${doc.name}`} title={doc.title} toc={tocFor(doc)}>
-      <p className="mt-6 text-lg leading-8 text-foreground/80">{doc.description}</p>
+      <p className="mt-5 text-lg leading-8 text-pretty text-foreground/80">{doc.description}</p>
       <PageActions markdown={doc.markdownPath} />
       <PromptPanel doc={doc} />
       <Section

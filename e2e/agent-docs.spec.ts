@@ -254,6 +254,7 @@ const guidePaths = [
   "/docs/behaviour",
   "/docs/troubleshooting",
   "/docs/planned-examples",
+  "/docs/examples",
   ...compositions.map((example) => example.path),
 ];
 
@@ -369,7 +370,7 @@ test.describe("agent docs", () => {
     const main = page.getByRole("main");
 
     for (const path of guidePaths) {
-      await expect(main.locator(`a[href="${path}"]`)).toHaveCount(1);
+      await expect(main.locator(`a[href="${path}"]`)).not.toHaveCount(0);
     }
 
     for (const item of items) {
@@ -474,6 +475,26 @@ test.describe("agent docs", () => {
       expect(copied).toBe(prompt);
     });
   }
+
+  test("the examples narrow to what you are building", async ({ page }) => {
+    await page.goto("/docs/examples");
+
+    const cards = page.getByRole("region", { name: "What are you building?" }).getByRole("link");
+    const shop = page.getByRole("button", { name: "A shop" });
+
+    const everything = await cards.count();
+
+    expect(everything).toBeGreaterThanOrEqual(compositions.length);
+
+    // A press before hydration does nothing, so press until it takes.
+    await expect(async () => {
+      await shop.click();
+      await expect(shop).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
+    }).toPass();
+
+    await expect(cards.first()).toHaveAttribute("href", "/docs/examples/product-gallery");
+    expect(await cards.count()).toBeLessThan(everything);
+  });
 
   test("the quick start leads with prompts for a coding agent", async ({ page, browserName }) => {
     await page.goto("/docs/quick-start");

@@ -10,8 +10,7 @@ export const metadata: Metadata = {
 export default function PerformancePage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-      <p className="font-display text-sm tracking-[0.22em] text-brand">OMBRA</p>
-      <h1 className="font-display mt-4 text-5xl leading-none">Performance budget</h1>
+      <h1 className="font-display text-5xl leading-none">Performance budget</h1>
       <p className="mt-6 text-lg leading-8 text-foreground/80">
         The core is the gallery and album recipes bundled together, zoom included. The ceiling
         applies to the code a page loads up front; the zoom and pull gestures load on first use.

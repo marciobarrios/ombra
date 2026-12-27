@@ -66,9 +66,9 @@ export function ApiPartView({ part }: { part: ApiPart }) {
   return (
     <article
       aria-labelledby={id}
-      className="mt-4 flex scroll-mt-6 flex-col gap-5 border-t border-foreground/10 pt-8"
+      className="mt-4 flex flex-col gap-5 border-t border-foreground/10 pt-8"
     >
-      <h3 id={id} className="scroll-mt-10 font-mono text-lg font-medium break-words">
+      <h3 id={id} className="font-mono text-lg font-medium break-words">
         {part.name}
       </h3>
       <p className="leading-7 text-foreground/80">
