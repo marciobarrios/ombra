@@ -10,8 +10,7 @@ export const metadata: Metadata = {
 export default function PerformancePage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-      <p className="font-display text-sm tracking-[0.22em] text-brand">OMBRA</p>
-      <h1 className="font-display mt-4 text-5xl leading-none">Performance budget</h1>
+      <h1 className="font-display text-5xl leading-none">Performance budget</h1>
       <p className="mt-6 text-lg leading-8 text-foreground/80">
         The core is the gallery and album recipes bundled together, zoom included. The ceiling
         applies to the code a page loads up front; the zoom and pull gestures load on first use.
@@ -73,10 +72,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,571 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 245 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,780 bytes up front, so
+        the enforced ceiling is 34 KB (34 × 1024 bytes). 36 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        41,070 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        41,404 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -137,10 +136,13 @@ export default function PerformancePage() {
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
-        31,126 bytes gzipped, with every export of every module the recipes load. The React layer
-        alone is 12,667 bytes, with the core left external. Measured the same way, the Svelte layer
-        alone is 15,150 bytes and the Vue layer alone 15,918. Each part compresses separately there,
-        so a layer and the core add up to more than their total.
+        31,477 bytes gzipped, with every export of every module the recipes load. The React layer
+        alone is 12,699 bytes, with the core left external. Measured the same way, the Svelte layer
+        alone is 15,200 bytes, the Vue layer alone 15,960, the Solid layer alone 13,846, and the
+        custom elements, bento and mosaic included, 16,493. A page without a bundler loads the
+        custom elements from a CDN in one file of 106,412 bytes, with the core and UI SDK inside,
+        and a stylesheet of 8,982. Each part compresses separately there, so a layer and the core
+        add up to more than their total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         <code className="font-mono">pnpm budget</code> bundles{" "}

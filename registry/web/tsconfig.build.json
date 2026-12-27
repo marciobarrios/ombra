@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    // `gallery-layout.ts` belongs to the React layer. `tools/web-package/build.ts` puts it with the
+    // rest.
+    "rootDir": ".."
+  },
+  "include": ["src"]
+}

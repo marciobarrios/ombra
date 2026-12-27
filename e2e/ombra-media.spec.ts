@@ -14,6 +14,7 @@ type Landing = { flight: Rect; media: Rect | null; thumb: Rect | null };
 declare global {
   interface Window {
     mediaLandings?: Landing[];
+    flightSources?: string[];
   }
 }
 
@@ -205,6 +206,8 @@ test.describe("video items", () => {
     ["React", "/docs/examples/video"],
     ["Svelte", "/spike/svelte?bench=video"],
     ["Vue", "/spike/vue?bench=video"],
+    ["Web Components", "/spike/web?bench=video"],
+    ["Solid", "/spike/solid?bench=video"],
   ] as const) {
     test(`a video plays once the viewer opens and pauses on a swipe away (${name})`, async ({
       page,
@@ -235,4 +238,101 @@ test.describe("video items", () => {
       await expect(dialog).toBeHidden();
     });
   }
+
+  test.describe("on a dense screen", () => {
+    // The tile's `srcset` picks the 960px poster, while the slide starts on the 640px one.
+    test.use({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 4 });
+
+    test("a video flies its tile's poster while the slide's is still loading", async ({ page }) => {
+      // Never answered, so the slide's own image cannot load.
+      await page.route(/flight-640\.webp/, () => {});
+
+      await page.addInitScript(() => {
+        const sources: string[] = [];
+        const decode = HTMLImageElement.prototype.decode;
+
+        window.flightSources = sources;
+
+        // The viewer decodes the slide's sharp file off the page. It is the tile's file here, so
+        // it would be ready at once, unlike the larger file of a real gallery.
+        HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+          return this.isConnected ? decode.call(this) : new Promise<void>(() => {});
+        };
+
+        new MutationObserver(() => {
+          const image = document.querySelector("[data-slot=ombra-flight] img");
+
+          if (!image) return;
+
+          const src = image.getAttribute("src") ?? "";
+
+          if (!sources.includes(src)) sources.push(src);
+        }).observe(document, { childList: true, subtree: true });
+      });
+
+      await page.goto("/docs/examples/video");
+
+      const tile = page.getByRole("button", { name: /^Play video: A girl leaps/ });
+
+      await expect
+        .poll(() =>
+          tile
+            .locator("img")
+            .evaluate((image: HTMLImageElement) => (image.complete ? image.currentSrc : "")),
+        )
+        .toContain("flight-960.webp");
+      await tile.click();
+      await expect(viewer(page)).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
+      expect(await page.evaluate(() => window.flightSources)).toEqual([
+        expect.stringContaining("flight-960.webp"),
+      ]);
+    });
+  });
+
+  test("a finger on a playing video changes slide and pulls to dismiss", async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium" || !test.info().project.name.includes("mobile"),
+      "Needs CDP touch input",
+    );
+
+    await page.goto("/docs/examples/video");
+
+    const cdp = await context.newCDPSession(page);
+    const dialog = page.getByRole("dialog");
+    const active = page.locator("[data-slot=ombra-slide][data-active=true]");
+    const video = active.locator("video");
+
+    const drag = async (dx: number, dy: number) => {
+      await page.getByRole("button", { name: /^Play video: A girl leaps/ }).tap();
+      await expect(video).toHaveAttribute("data-shown", "true");
+
+      const box = await video.boundingBox();
+
+      if (!box) throw new Error("video had no box");
+
+      const x = box.x + box.width * 0.7;
+      const y = box.y + box.height * 0.3;
+
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+
+      for (let step = 1; step <= 8; step += 1) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x + dx * step, y: y + dy * step }],
+        });
+      }
+
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    await drag(0, 25);
+    await expect(dialog).toBeHidden();
+
+    await drag(-25, 0);
+    await expect(active).toHaveAttribute("aria-label", /^2 of /);
+  });
 });

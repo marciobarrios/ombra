@@ -2,7 +2,7 @@ import { WebMount } from "./mount";
 
 /**
  * Test bench for Ombra's custom elements (MAR-359): the spike's gallery as plain HTML, on
- * `@ombra/web`. It takes `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`.
+ * `@useombra/web`. It takes `/spike`'s `engine`, `slow`, `tilt`, `photos`, `dir` and `fallback`.
  */
 export default function WebPage() {
   return (

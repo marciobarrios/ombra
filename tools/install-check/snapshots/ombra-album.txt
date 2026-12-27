@@ -21,7 +21,7 @@ $ shadcn add --dry-run (before the install)
 │
 ├ Dependencies (3)
 │ + cn
-│ + @useombra/core@^0.1.0
+│ + @useombra/core@^0.1.1
 │ + @base-ui/react
 │
 ├ CSS

@@ -66,8 +66,8 @@
 :root {
   color-scheme: light;
   --brand: #8f3d2b;
-  --background: oklch(0.955 0.012 85);
-  --foreground: oklch(0.25 0.02 55);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -147,12 +147,26 @@
     @apply font-sans;
     scrollbar-gutter: stable;
   }
+
+  /* The docs header stays on screen, so a linked section or a focused control stops below it. */
+  html:has([data-docs-header]) {
+    scroll-padding-top: 8rem;
+
+    @variant lg {
+      scroll-padding-top: 6rem;
+    }
+  }
 }
 
 @source "../../../registry";
 
-.font-display {
-  font-family: var(--font-display), "Iowan Old Style", Palatino, serif;
+/* Headings: the text face, large and close-set. In a layer, so a utility can still change it. */
+@layer components {
+  .font-display {
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
 }
 
 /* Docs code highlighting. Shiki writes both theme colours on each token; the page picks one

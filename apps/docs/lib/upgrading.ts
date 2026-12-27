@@ -1,5 +1,6 @@
+import { upgradePrompt } from "./agent-prompts";
 import type { Guide, GuideSection } from "./guides";
-import { documentedItems, registryItems } from "./install";
+import { documentedItems, libraryFiles } from "./install";
 import { DOCS_ORIGIN } from "./origin";
 
 /**
@@ -21,6 +22,79 @@ export type Release = {
 };
 
 export const releases: readonly Release[] = [
+  {
+    version: "0.2.0",
+    date: "2026-12-25",
+    summary:
+      "A finger can swipe and pull from a playing video, one viewer can serve a feed of galleries, and the behaviour core comes from npm as `@useombra/core`. Svelte and Vue have items of their own. Files you added between 16 and 25 December name 0.1.0 and may already have some of these changes, so check them with `--diff`.",
+    breaking: [
+      "The state, gestures, morphs and zoom engine are no longer copied: the parts import `@useombra/core`. If your own code imports one of those files, such as `./gallery-state`, import it from the package instead, as `@useombra/core/gallery-state`. Then delete the old copies, as the [upgrade guide](/docs/upgrading#core) describes. If you edited one, your edits stop applying unless you [copy the core](/docs/installation#core).",
+      "`ombra-controls.tsx` no longer exports `navigateTo`, `stepFrom` and `viewerShortcut`, nor `use-zoom.ts` its tap constants and `loadZoomEngine`, nor `use-pull.ts` `loadPullEngine`. They were never documented, and only matter if your own code imports them.",
+    ],
+    items: [
+      {
+        item: "ombra",
+        files: ["ombra-video.tsx"],
+        change:
+          "On touch, swipe sideways on a playing video to change slide, and pull it up or down to close. The seek bar only seeks, and a mouse drag stays with the controls. The pull needs `@useombra/core` 0.1.1, which adding the item brings.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-root.tsx", "ombra-trigger.tsx"],
+        change:
+          "One root can hold a gallery per message or post: a trigger takes a `payload`, `itemIds` can be a function of it, and `useOmbraPayload()` reads it. The root also takes `payload`, `defaultPayload` and `onPayloadChange`. Triggers no longer render each time the viewer changes.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-root.tsx", "ombra-viewer.tsx"],
+        change:
+          "`revealItem` brings back the trigger of a virtualized list, so the close lands on its thumbnail instead of fading.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-slides.tsx"],
+        change:
+          "Items added or removed while the viewer is open never move the photo on screen, even mid-swipe.",
+      },
+      {
+        item: "ombra",
+        files: ["ombra-controls.tsx", "ombra-history.tsx", "use-pull.ts"],
+        change: "Import the core from npm. They work as before.",
+      },
+      {
+        item: "ombra-zoom",
+        files: ["use-zoom.ts"],
+        change: "Imports the core from npm. It works as before.",
+      },
+      {
+        item: "ombra-gallery",
+        files: ["ombra-gallery.tsx"],
+        change:
+          "Imports the core from npm, and leaves the root's payload props out of its own, since it holds one gallery.",
+      },
+      {
+        item: "ombra-album",
+        files: ["ombra-album.tsx"],
+        change: "Leaves the root's payload props out of its own, since it holds one gallery.",
+      },
+      {
+        item: "ombra-core",
+        files: "every file",
+        change:
+          "New: the core's source, for projects that copy it instead of installing the package. It brings `ombra-morph`, which the other items no longer install.",
+      },
+      {
+        item: "svelte/ombra",
+        files: ["ombra-video.svelte"],
+        change: "The same swipe and pull on a playing video as in React.",
+      },
+      {
+        item: "vue/ombra",
+        files: ["ombra-video.vue"],
+        change: "The same swipe and pull on a playing video as in React.",
+      },
+    ],
+  },
   {
     version: "0.1.0",
     date: "2026-12-16",
@@ -47,18 +121,7 @@ const BEHAVIOUR_TSX = new Set([
   "ombra-video.tsx",
 ]);
 
-function fileName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-/** The items that hold the core's own files, which a project has only if it copies the core. */
-const COPIED_CORE = new Set(["ombra-core", "ombra-morph"]);
-
 /** The React layer's files, split into those you style and compose, and the wiring under them. */
-const libraryFiles = registryItems()
-  .filter((item) => !COPIED_CORE.has(item.name))
-  .flatMap((item) => item.files.map((file) => fileName(file.path)));
-
 const editable = libraryFiles.filter((file) => file.endsWith(".tsx") && !BEHAVIOUR_TSX.has(file));
 const behaviourFiles = libraryFiles.filter((file) => !editable.includes(file));
 
@@ -76,13 +139,24 @@ export const upgrading: Guide = {
     "Update the behaviour core from npm, find out which Ombra release your copied files came from, and take a newer one into files you have edited.",
   sections: [
     {
-      id: "core",
-      title: "Update the behaviour core",
+      id: "with-your-agent",
+      title: "With your agent",
       blocks: [
         {
           kind: "text",
-          text: "This page is for the React files. For the others, see Upgrading in the [Svelte](/docs/svelte#upgrading) or the [Vue](/docs/vue#upgrading) guide.",
+          text: "This page is for the React files. For the others, see Upgrading in the [Svelte](/docs/svelte#upgrading), the [Vue](/docs/vue#upgrading), the [Solid](/docs/solid#upgrading) or the [HTML and Astro](/docs/web-components#upgrading) guide.",
         },
+        {
+          kind: "text",
+          text: "Commit your work, then copy this prompt into your coding agent. It takes the newest release, keeps the edits you made to Ombra's files, and asks before it deletes anything. The sections below are the same steps by hand.",
+        },
+        { kind: "prompt", prompt: upgradePrompt },
+      ],
+    },
+    {
+      id: "core",
+      title: "Update the behaviour core",
+      blocks: [
         {
           kind: "text",
           text: "The gestures, the morphs, zoom and the gallery's state are the npm package `@useombra/core`, with a version of its own. Update it like any other package:",

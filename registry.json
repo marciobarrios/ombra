@@ -10,7 +10,7 @@
       "description": "Composable lightbox parts: root, trigger, dialog shell, slides, media, video, zoom, controls, captions and deep links. Compose them in JSX, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
       "docs": "Compose a lightbox from the parts: OmbraRoot with itemIds, an OmbraTrigger per photo, then OmbraPortal with OmbraBackdrop and OmbraContent holding OmbraClose and OmbraSlides, one OmbraSlide per item with OmbraMedia inside. Wrap OmbraMedia in OmbraZoom to zoom, and add OmbraPrevious, OmbraNext, OmbraCounter, OmbraThumbnails or OmbraCaption for controls. For a ready grid gallery install @ombra/ombra-gallery; for one cover that opens an album, @ombra/ombra-album. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, @useombra/core, and cn. Do not add an animation library.",
       "categories": ["lightbox", "gallery", "media"],
-      "dependencies": ["@base-ui/react", "@useombra/core@^0.1.0", "cn"],
+      "dependencies": ["@base-ui/react", "@useombra/core@^0.1.1", "cn"],
       "registryDependencies": ["utils", "https://www.useombra.dev/r/ombra-zoom.json"],
       "cssVars": {
         "theme": {
@@ -173,7 +173,7 @@
       "description": "The gallery recipe: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
       "docs": "Use OmbraGallery for a grid of photos and videos that opens into a full viewer with zoom, controls and a thumbnail strip, from one items array. Render OmbraBento or OmbraMosaic as its children for another layout. To change what the viewer shows, edit the recipe file or compose the parts from @ombra/ombra instead. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, @useombra/core, and cn. Do not add an animation library.",
       "categories": ["lightbox", "gallery", "media"],
-      "dependencies": ["@useombra/core@^0.1.0"],
+      "dependencies": ["@useombra/core@^0.1.1"],
       "registryDependencies": [
         "https://www.useombra.dev/r/ombra.json",
         "https://www.useombra.dev/r/ombra-zoom.json"
@@ -458,7 +458,7 @@
       "description": "Pinch, double-tap, and ctrl+wheel zoom up to the photo's natural size, with scroll-snap hand-off.",
       "docs": "Install on its own only to reuse useZoom, the pinch, double-tap and ctrl+wheel zoom, without the lightbox; @ombra/ombra already includes it. The trigger image needs a laid-out size and object-fit so the morph has a box. Do not clip or skew the trigger or its ancestors. A rotated trigger is fine. flip is the default engine, and reduced motion forces fade. Dependencies are React, @base-ui/react, @useombra/core, and cn. Do not add an animation library.",
       "categories": ["gesture", "lightbox"],
-      "dependencies": ["@useombra/core@^0.1.0"],
+      "dependencies": ["@useombra/core@^0.1.1"],
       "files": [
         {
           "path": "registry/ombra/use-zoom.ts",

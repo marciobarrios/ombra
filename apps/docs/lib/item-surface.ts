@@ -856,7 +856,7 @@ export const apiGroups: readonly ApiGroup[] = [
         item: "ombra",
         file: "ombra-video.tsx",
         summary:
-          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls, so a drag that starts on it neither swipes nor pulls. Leave it out of `OmbraZoom`. Its `preload` hint is `auto` on the active slide, `metadata` on a neighbour and `none` further away, or past the neighbours on a connection that saves data; how much it fetches is up to the browser.",
+          "A video in a slide, drawn over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies. The video stays transparent until it plays, plays only while its slide is open and active, and pauses on a swipe away or a close, which dissolves its frame into the poster. It shows the browser's controls: a finger swipes and pulls from anywhere on it but the seek bar, and a mouse drag stays with the controls. Leave it out of `OmbraZoom`. Its `preload` hint is `auto` on the active slide, `metadata` on a neighbour and `none` further away, or past the neighbours on a connection that saves data; how much it fetches is up to the browser.",
         renders:
           "A `<video controls playsinline>` over its media. Pass `<source>` elements as children. Throws outside an `OmbraSlide`.",
         slot: "ombra-video",

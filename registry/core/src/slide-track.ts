@@ -3,7 +3,7 @@ import { nearestSlide, restsOnSlide } from "./geometry";
 import type { Live } from "./live";
 import { afterUpdate } from "./morph";
 import { centredLeft, clampScrollLeft } from "./scroll-range";
-import { centredPosition, glideStart, slidesMoved } from "./slide-window";
+import { centredPosition, glideStart, inSlideWindow, slidesMoved } from "./slide-window";
 
 // A scroll with no `scrollend` (older WebKit) counts as rested after this quiet spell.
 const SCROLL_REST_MS = 140;
@@ -21,7 +21,7 @@ export type TrackState = { centredId: string | null; targetId: string | null };
 
 export type TrackAction =
   | { type: "track-scrolled"; itemId: string | null }
-  | { type: "navigation-started"; itemId: string }
+  | { type: "navigation-started"; itemId: string; centredId?: string | null }
   | { type: "track-settled" };
 
 export function trackReducer(state: TrackState, action: TrackAction): TrackState {
@@ -30,10 +30,15 @@ export function trackReducer(state: TrackState, action: TrackAction): TrackState
       if (action.itemId === null || action.itemId === state.centredId) return state;
 
       return { ...state, centredId: action.itemId };
-    case "navigation-started":
-      if (action.itemId === state.targetId) return state;
 
-      return { ...state, targetId: action.itemId };
+    case "navigation-started": {
+      const centredId = action.centredId ?? state.centredId;
+
+      if (action.itemId === state.targetId && centredId === state.centredId) return state;
+
+      return { centredId, targetId: action.itemId };
+    }
+
     case "track-settled":
       if (state.targetId === null) return state;
 
@@ -151,6 +156,11 @@ export function createSlideTrack(
 ): SlideTrackController {
   let settled = true;
   let target: string | null = null;
+  // How far a resumed navigation still had to go, and whether it has already jumped (see `resume`).
+  let closest = Number.POSITIVE_INFINITY;
+  let jumped = false;
+  // The centred slide the mounted window follows, or null when the next scroll event sets it.
+  let followed: string | null = null;
   // Gliding to the item the root already has active: a parent's choice, or back from a
   // slide it refused. The slides passed on the way are not choices, so none is asked for.
   let gliding = false;
@@ -174,6 +184,14 @@ export function createSlideTrack(
   let pending: string | null = null;
   // Counts the navigations and whatever ends them, so a render that lands late scrolls nowhere.
   let turn = 0;
+
+  const headFor = (itemId: string | null) => {
+    if (itemId === target) return;
+
+    target = itemId;
+    closest = Number.POSITIVE_INFINITY;
+    jumped = false;
+  };
 
   const dropPending = () => {
     turn += 1;
@@ -263,7 +281,10 @@ export function createSlideTrack(
       const lead = leadId === undefined ? null : leftOf(leadId);
 
       // Instant even under a page's `scroll-behavior: smooth`.
-      if (lead !== null && from >= 0) node.scrollTo({ left: lead, behavior: "instant" });
+      if (lead !== null && from >= 0) {
+        node.scrollTo({ left: lead, behavior: "instant" });
+        followed = null;
+      }
     }
 
     // The jump moved the track, so the destination is measured again.
@@ -300,9 +321,9 @@ export function createSlideTrack(
       // Back to the slide it has not left yet: no scroll follows to end the glide.
       if (activeId !== target && !scrollTo(activeId, to)) {
         gliding = false;
-        target = null;
+        headFor(null);
       } else {
-        target = activeId;
+        headFor(activeId);
       }
 
       return;
@@ -330,8 +351,29 @@ export function createSlideTrack(
     if (gallery.current.answerWait(here) > 0) return;
 
     gliding = to === "smooth";
-    target = gliding ? activeId : null;
+    headFor(gliding ? activeId : null);
     scrollTo(activeId, to);
+  };
+
+  /**
+   * Carries on to a navigation's destination. A browser can put the track back where the glide
+   * began, as Safari on macOS can when the snap points change under it. A smooth retry would then repeat
+   * for ever, so one that got no nearer jumps, and the navigation ends if that fails too.
+   */
+  const resume = (itemId: string) => {
+    const left = leftOf(itemId);
+
+    if (left === null || jumped) return false;
+
+    const distance = Math.abs(left - node.scrollLeft);
+
+    // Arrived, within the few pixels a browser rounds to.
+    if (distance <= 2) return false;
+
+    jumped = distance > closest - 1;
+    closest = distance;
+
+    return scrollTo(itemId, jumped ? "instant" : behavior());
   };
 
   const settle = () => {
@@ -344,14 +386,17 @@ export function createSlideTrack(
     }
 
     // A pause in a smooth navigation, from slow frames or an early scrollend, is not its
-    // end. Carry on to the destination rather than rest on a slide the track only passed.
-    if (target !== null && centred() !== target && scrollTo(target, behavior())) return;
+    // end. Carry on to the destination rather than rest on a slide the track only passed, or
+    // move the window while it still glides.
+    if (target !== null && resume(target)) return;
 
     if (touches === 0) resnap();
 
     settled = true;
-    target = null;
+    headFor(null);
     gliding = false;
+    followed = centred();
+    send({ type: "track-scrolled", itemId: followed });
     send({ type: "track-settled" });
     publish();
     // One announcement for the slide the track rested on, not each slide it passed.
@@ -415,8 +460,12 @@ export function createSlideTrack(
     node.scrollTo({ left: node.scrollLeft + moved * (laid + gap), behavior: "instant" });
     reported = node.scrollLeft;
 
-    // A smooth navigation's scroll stops at the jump. It carries on to its destination.
-    if (target !== null) scrollTo(target, behavior());
+    // A smooth navigation's scroll stops at the jump. It carries on to its destination, which
+    // the items added can have moved further away.
+    if (target !== null) {
+      closest = Number.POSITIVE_INFINITY;
+      scrollTo(target, behavior());
+    }
   };
 
   const resnap = () => {
@@ -430,6 +479,23 @@ export function createSlideTrack(
     touches = event.touches.length;
 
     if (touches === 0) resnap();
+  };
+
+  /**
+   * Whether a glide passes this slide, and its neighbours, inside the window it started with. The
+   * window then stays until the track rests: moving it swaps far slides for spacers, which changes
+   * the snap points, and a browser can answer that by snapping back to the slide the glide left.
+   */
+  const glidesInWindow = (itemId: string | null) => {
+    if (target === null || followed === null || itemId === null) return false;
+
+    const { positions, reach } = settings.current;
+    const at = (id: string) => positions.get(id) ?? -1;
+
+    return (
+      at(target) >= 0 &&
+      inSlideWindow(at(itemId), [at(followed), at(target)], Math.max(0, reach - 1))
+    );
   };
 
   const onScroll = () => {
@@ -449,7 +515,11 @@ export function createSlideTrack(
 
     anchor = near && { itemId: near.itemId, position: near.position, offset: near.offset };
 
-    void commit({ type: "track-scrolled", itemId });
+    if (!glidesInWindow(itemId)) {
+      followed = itemId;
+      void commit({ type: "track-scrolled", itemId });
+    }
+
     publish(itemId);
   };
 
@@ -463,7 +533,7 @@ export function createSlideTrack(
 
   const onTrackInput = () => {
     dropPending();
-    target = null;
+    headFor(null);
     gliding = false;
   };
 
@@ -503,16 +573,17 @@ export function createSlideTrack(
       const asked = turn;
 
       pending = itemId;
+      followed = centred();
 
       // The destination's window mounts before the scroll: a scroll lands on the nearest
       // snap point, and a far slide has none until its element exists.
       void afterUpdate(
-        () => commit({ type: "navigation-started", itemId }),
+        () => commit({ type: "navigation-started", itemId, centredId: followed }),
         () => {
           if (asked !== turn) return;
 
           pending = null;
-          target = to === "smooth" ? itemId : null;
+          headFor(to === "smooth" ? itemId : null);
           gliding = false;
 
           // Smooth scrolling publishes the centred slide as it moves. Selecting the
@@ -524,7 +595,7 @@ export function createSlideTrack(
 
           // Already resting on the active slide: no scroll follows to end the navigation.
           if (!scrollTo(itemId, to, true) && itemId === gallery.current.latestActiveId()) {
-            target = null;
+            headFor(null);
           }
         },
       );
@@ -559,4 +630,4 @@ export function createSlideTrack(
   };
 }
 
-// From Ombra 0.1.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading
+// From Ombra 0.2.0, item @ombra/ombra-core. Upgrade guide: https://www.useombra.dev/docs/upgrading

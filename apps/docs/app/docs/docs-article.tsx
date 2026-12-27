@@ -6,27 +6,30 @@ import type { TocEntry } from "./on-this-page";
 
 /**
  * A docs page: its title, its content, the previous and next pages under it, and its sections
- * beside it on wide screens. The title names the `main` landmark, so it stays distinct from a
- * framed demo page's own `main` (the modal routes example).
+ * beside it on wide screens. A page with no `toc` takes the whole width. The title names the
+ * `main` landmark, so it stays distinct from a framed demo page's own `main` (the modal routes
+ * example).
  */
 export function DocsArticle({
   path,
   title,
-  toc,
+  toc = [],
   children,
 }: {
   path: string;
   title: string;
-  toc: readonly TocEntry[];
+  toc?: readonly TocEntry[];
   children: ReactNode;
 }) {
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,48rem)_11rem] xl:justify-between xl:gap-12">
-      <main aria-labelledby="page-title" className="max-w-3xl min-w-0">
-        <p className="font-display text-sm tracking-[0.22em] text-brand">DOCS</p>
+    <div className="xl:flex xl:justify-between xl:gap-12">
+      <main
+        aria-labelledby="page-title"
+        className={`min-w-0 flex-1 ${toc.length > 0 ? "max-w-3xl" : ""}`}
+      >
         <h1
           id="page-title"
-          className="font-display mt-4 text-4xl leading-none break-words sm:text-5xl"
+          className="font-display text-4xl leading-[1.05] break-words sm:text-5xl"
         >
           {title}
         </h1>

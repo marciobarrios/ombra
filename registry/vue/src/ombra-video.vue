@@ -1,9 +1,10 @@
 <!--
 A video over the poster inside `OmbraMedia`. Put the poster `<img>` first: it is what the morph flies.
 The video stays transparent until it plays, plays only while its slide is open and active, and pauses
-on a swipe away or a close. It has the browser's own controls, so a drag that starts on it neither
-swipes the track nor pulls to dismiss. Leave it out of `OmbraZoom`: a video slide does not zoom. Its
-default slot takes the `<source>` elements.
+on a swipe away or a close. It has the browser's own controls: a finger swipes the track and pulls to
+dismiss from anywhere on the video but its seek bar, and a mouse drag stays with the controls. Leave
+it out of `OmbraZoom`: a video slide does not zoom. Its default slot takes the
+`<source>` elements.
 -->
 <script setup lang="ts">
 import { connectionHint, loadReach, videoPreload } from "@useombra/core/load-window";
@@ -82,6 +83,22 @@ function start(node: HTMLVideoElement, live: () => boolean) {
   });
 }
 
+// Does nothing, but a `touchstart` listener that is not passive makes Chrome settle the video's
+// `touch-action` before it scrolls. Without one it now and then cancels a vertical drag that starts
+// while the native controls show.
+const awaitTouch = () => undefined;
+
+effect(
+  () => [element.value],
+  () => {
+    const node = element.value;
+
+    node?.addEventListener("touchstart", awaitTouch, { passive: false });
+
+    return () => node?.removeEventListener("touchstart", awaitTouch);
+  },
+);
+
 effect(
   () => [element.value, playback.value, autoplay],
   () => {
@@ -112,8 +129,9 @@ effect(
 );
 </script>
 
-<!-- `touch-none`: a drag on the controls must not swipe the track. While it is transparent the video
-is out of the tab order, and on a slide the track has left it takes no focus or press. -->
+<!-- `touch-pan-x`: a sideways swipe scrolls the track, and a vertical drag reaches the pull. The
+browsers' seek bars keep their own drags. While it is transparent the video is out of the tab order,
+and on a slide the track has left it takes no focus or press. -->
 <template>
   <video
     controls
@@ -127,7 +145,7 @@ is out of the tab order, and on a slide the track has left it takes no focus or 
     :data-shown="video.shown ? 'true' : 'false'"
     :class="
       cn(
-        'absolute inset-0 h-full w-full touch-none rounded-[inherit] object-contain transition-opacity duration-150 ease-out motion-reduce:transition-none data-[shown=false]:pointer-events-none data-[shown=false]:opacity-0',
+        'absolute inset-0 h-full w-full touch-pan-x rounded-[inherit] object-contain transition-opacity duration-150 ease-out motion-reduce:transition-none data-[shown=false]:pointer-events-none data-[shown=false]:opacity-0',
         normalizeClass(attrs.class),
       )
     "

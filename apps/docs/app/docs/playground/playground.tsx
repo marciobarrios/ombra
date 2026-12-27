@@ -71,9 +71,7 @@ function Choice<Value extends string>({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-display text-xs tracking-[0.18em] text-foreground/70 uppercase">
-        {legend}
-      </legend>
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div className="flex flex-wrap gap-1">
         {options.map((option) => (
           <label key={option.value} className={optionClassName}>
@@ -121,9 +119,7 @@ export function Playground({ snippets }: { snippets: Readonly<Record<string, Rea
           onPick={(picked) => dispatch({ type: "morph-picked", morph: picked })}
         />
         <fieldset className="min-w-0">
-          <legend className="mb-2 font-display text-xs tracking-[0.18em] text-foreground/70 uppercase">
-            Motion
-          </legend>
+          <legend className="mb-2 text-sm font-medium">Motion</legend>
           <label className={`w-fit ${optionClassName}`}>
             <input
               type="checkbox"

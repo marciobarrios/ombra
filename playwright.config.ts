@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { nuxtPort, serverPort, svelteKitPort } from "./e2e/server-port";
+import { nuxtPort, serverPort, solidPort, svelteKitPort } from "./e2e/server-port";
 
 // Each worktree serves its build on a port of its own, so two checkouts can run the suite at the
 // same time without one testing the other's server. Set E2E_PORT to choose the port.
@@ -9,7 +9,7 @@ const port = serverPort(import.meta.dirname, process.env.E2E_PORT);
 // Specs that test plain functions and files. They need no browser, so they run once. The core's
 // sit in its own package.
 const unitSpecs =
-  /(e2e\/(gallery-layout|registry-items|server-port)|registry\/(core|vue|solid)\/test\/[\w-]+)\.spec\.ts$/;
+  /(e2e\/(gallery-layout|install-pool|registry-items|server-port)|registry\/(core|vue|solid)\/test\/[\w-]+)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -43,6 +43,13 @@ export default defineConfig({
       command: "pnpm --filter nuxt-app preview",
       url: `http://127.0.0.1:${nuxtPort(port)}`,
       env: { HOST: "127.0.0.1", PORT: String(nuxtPort(port)) },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: "pnpm --filter solid-app preview",
+      url: `http://127.0.0.1:${solidPort(port)}`,
+      env: { HOST: "127.0.0.1", PORT: String(solidPort(port)) },
       reuseExistingServer: false,
       timeout: 120_000,
     },

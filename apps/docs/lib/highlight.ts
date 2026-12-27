@@ -1,10 +1,11 @@
+import { cacheLife } from "next/cache";
 import { createHighlighterCore } from "shiki/core";
 import type { HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 import { readableOn } from "./contrast";
 
-export type CodeLanguage = "tsx" | "svelte" | "vue" | "bash" | "css" | "json";
+export type CodeLanguage = "tsx" | "svelte" | "vue" | "astro" | "html" | "bash" | "css" | "json";
 
 /** One coloured run of text. `light` and `dark` are the two theme colours. */
 export type CodeToken = { content: string; light: string; dark: string };
@@ -15,16 +16,16 @@ const themes = { light: "ayu-light", dark: "ayu-dark" } as const;
 
 /**
  * The background each token must read on, in each mode. Code sits on the `--card` panels and,
- * for inline types and values, straight on the page. Ayu Light's colours sit between 2:1 and
- * 3.4:1 on white, so each token is deepened to AA against the harder of the two: the page
- * `--background` in light mode (darker than the white card), the `--card` in dark mode
- * (lighter than the page).
+ * for inline types and values, straight on the page. The hardest place is a line a walkthrough
+ * marks, a little darker than the white page in light mode and a little lighter than the
+ * `--card` in dark mode. Ayu Light's colours sit between 2:1 and 3.4:1 on white, so each token
+ * is deepened to AA against that.
  */
-const panels = { light: "#f4f0e7", dark: "#171717" } as const;
+const panels = { light: "#f3f3f3", dark: "#262626" } as const;
 
 let highlighter: Promise<HighlighterCore> | undefined;
 
-// The JavaScript regex engine and six grammars keep Shiki out of WebAssembly and the full bundle.
+// The JavaScript regex engine and eight grammars keep Shiki out of WebAssembly and the full bundle.
 function loadHighlighter(): Promise<HighlighterCore> {
   highlighter ??= createHighlighterCore({
     themes: [import("shiki/themes/ayu-light.mjs"), import("shiki/themes/ayu-dark.mjs")],
@@ -32,6 +33,8 @@ function loadHighlighter(): Promise<HighlighterCore> {
       import("shiki/langs/tsx.mjs"),
       import("shiki/langs/svelte.mjs"),
       import("shiki/langs/vue.mjs"),
+      import("shiki/langs/astro.mjs"),
+      import("shiki/langs/html.mjs"),
       import("shiki/langs/bash.mjs"),
       import("shiki/langs/css.mjs"),
       import("shiki/langs/json.mjs"),
@@ -64,6 +67,9 @@ async function tokenize(code: string, lang: CodeLanguage): Promise<CodeLine[]> {
 /** Highlights a whole snippet, one entry per line. */
 export async function highlight(code: string, lang: CodeLanguage): Promise<CodeLine[]> {
   "use cache";
+  // The default profile re-renders every page that shows code after 15 minutes, which cost up to
+  // 1.3 s of Vercel CPU a page. The code only changes with a deploy.
+  cacheLife("max");
 
   return tokenize(code, lang);
 }
@@ -77,6 +83,7 @@ export async function highlightFragment(
   position: "type" | "value",
 ): Promise<CodeLine> {
   "use cache";
+  cacheLife("max");
 
   const prefix = position === "type" ? "type _ = " : "const _ = ";
   const [line = []] = await tokenize(`${prefix}${fragment}`, "tsx");

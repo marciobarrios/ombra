@@ -50,4 +50,4 @@ export function OmbraCaption({
   );
 }
 
-// From Ombra 0.1.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
+// From Ombra 0.2.0, item @ombra/ombra. Upgrade guide: https://www.useombra.dev/docs/upgrading
