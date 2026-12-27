@@ -1,4 +1,4 @@
-/** What the Svelte and the Vue projects of the install matrix share. */
+/** What the Solid, Svelte and Vue projects of the install matrix share. */
 
 /** A project that a layer's items install into. Paths are from the project's root. */
 export type LayerFixture = {

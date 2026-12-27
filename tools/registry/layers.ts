@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 import { layerVersionLine, ombraVersion, withVersionLine } from "./version-line.ts";
 import type { Layer } from "./version-line.ts";
 
-// Builds the Svelte and the Vue registry, `registry/<layer>/registry.json`, with shadcn-svelte's and
-// shadcn-vue's own CLI, from a copy of the files. The copy differs from the source in three ways:
+// Builds the Solid, Svelte and Vue registries, `registry/<layer>/registry.json`, from a copy of the
+// files. shadcn's own CLI builds the Solid one, and shadcn-svelte's and shadcn-vue's the others.
+// The copy differs from the source in three ways:
 //
 // - the global CSS comes from the React `ombra` item, so the layers cannot drift apart;
 // - `gallery-layout.ts`, which lives with the React files, is imported from the same folder;
@@ -23,7 +24,7 @@ const REACT_LAYER = "../../ombra/";
 export type LayerFile = {
   path: string;
   type: string;
-  /** Svelte only. shadcn-vue reads a target from the project's root, not its components folder. */
+  /** Not in Vue. shadcn-vue reads a target from the project's root, not its components folder. */
   target?: string;
 };
 
@@ -47,6 +48,10 @@ const builders: Record<
     staged: (file: string) => string;
   }
 > = {
+  solid: {
+    command: ["shadcn", "build", "registry.json", "--output"],
+    staged: (file) => file,
+  },
   svelte: {
     command: ["shadcn-svelte", "registry", "build", "registry.json", "--output"],
     staged: (file) => file,

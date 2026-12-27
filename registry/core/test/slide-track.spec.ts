@@ -16,6 +16,8 @@ function setUp(
   const frames: (() => void)[] = [];
   const listeners = new Map<string, () => void>();
   const asked: string[] = [];
+  const behaviors: (string | undefined)[] = [];
+  const sent: TrackAction[] = [];
   let left = 0;
 
   const box = (x: () => number) => () => ({ left: x(), width: 100 });
@@ -36,8 +38,9 @@ function setUp(
     getBoundingClientRect: box(() => 0),
     addEventListener: (type: string, listener: () => void) => void listeners.set(type, listener),
     removeEventListener: (type: string) => void listeners.delete(type),
-    scrollTo: (to: { left: number }) => {
-      left = to.left;
+    scrollTo: (to: ScrollToOptions) => {
+      left = to.left ?? left;
+      behaviors.push(to.behavior);
     },
   });
 
@@ -78,7 +81,7 @@ function setUp(
       },
     },
     hold: () => "free",
-    send: () => {},
+    send: (action) => void sent.push(action),
     commit,
     rested: () => {},
   });
@@ -94,7 +97,7 @@ function setUp(
     listeners.get("scrollend")?.();
   };
 
-  return { controller, listeners, asked, runFrames, swipeTo, left: () => left };
+  return { controller, listeners, asked, behaviors, sent, runFrames, swipeTo, left: () => left };
 }
 
 test.describe("slide track", () => {
@@ -194,6 +197,42 @@ test.describe("slide track", () => {
     refused.controller.destroy();
     refused.runFrames();
     expect(refused.left()).toBe(100);
+  });
+
+  // Safari on macOS snapped the track back mid-glide, and the retries never ended.
+  test("a navigation the browser keeps sending back jumps, then gives up", () => {
+    const { controller, behaviors, swipeTo, left } = setUp(() => {});
+
+    controller.navigate("c", "smooth");
+    behaviors.length = 0;
+
+    for (let time = 0; time < 5; time += 1) swipeTo(0);
+
+    expect(behaviors).toEqual(["smooth", "instant"]);
+    expect(left()).toBe(0);
+    expect(controller.navigationTarget()).toBeNull();
+  });
+
+  test("a short glide leaves the mounted window alone until the track rests", () => {
+    const committed: TrackAction[] = [];
+
+    const { controller, listeners, asked, sent, swipeTo } = setUp((action) => {
+      committed.push(action);
+    });
+
+    controller.navigate("c", "smooth");
+
+    for (let time = 0; time < 3; time += 1) listeners.get("scroll")?.();
+
+    expect(asked).toContain("c");
+    expect(committed).toEqual([{ type: "navigation-started", itemId: "c", centredId: "a" }]);
+
+    swipeTo(200);
+    expect(sent).toEqual([{ type: "track-scrolled", itemId: "c" }, { type: "track-settled" }]);
+
+    // A swipe has no destination, so the window follows it.
+    swipeTo(100);
+    expect(committed.at(-1)).toEqual({ type: "track-scrolled", itemId: "b" });
   });
 
   test("announces an item by its position, and nothing once it is gone", () => {

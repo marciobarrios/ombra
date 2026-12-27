@@ -1,0 +1,238 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "ombra-solid",
+  "homepage": "https://github.com/marciobarrios/ombra",
+  "items": [
+    {
+      "name": "ombra",
+      "type": "registry:component",
+      "title": "Ombra",
+      "description": "Composable lightbox parts for Solid 2: root, trigger, dialog shell, slides, media, video, zoom, controls and captions. Compose them in JSX, or install a recipe (ombra-gallery or ombra-album) that composes them for you.",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/solid@0.1.0-beta.26",
+        "@useombra/core@^0.1.1",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/solid/src/effects.ts",
+          "type": "registry:component",
+          "target": "@components/ombra/effects.ts"
+        },
+        {
+          "path": "registry/solid/src/ombra-action.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-action.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-backdrop.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-backdrop.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-caption.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-caption.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-chrome.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-chrome.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-close.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-close.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-content.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-content.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-context.ts",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-context.ts"
+        },
+        {
+          "path": "registry/solid/src/ombra-counter.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-counter.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-icon.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-icon.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-media.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-media.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-next.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-next.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-portal.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-portal.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-previous.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-previous.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-root.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-root.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-slide.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-slide.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-slides.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-slides.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-thumbnail.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-thumbnail.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-thumbnails.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-thumbnails.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-title.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-title.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-trigger.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-trigger.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-video.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-video.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-zoom-in.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-zoom-in.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-zoom-out.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-zoom-out.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-zoom-reset.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-zoom-reset.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-zoom.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-zoom.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ombra-gallery",
+      "type": "registry:block",
+      "title": "Ombra gallery",
+      "description": "The gallery recipe for Solid 2: a grid of photo and video tiles that opens a full lightbox with captions, zoom, controls and a thumbnail strip. Editable, composed from the ombra parts.",
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
+      "registryDependencies": ["https://www.useombra.dev/r/solid/ombra.json"],
+      "files": [
+        {
+          "path": "registry/solid/src/ombra-gallery-grid.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-gallery-grid.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-gallery-tile.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-gallery-tile.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-gallery-viewer.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-gallery-viewer.tsx"
+        },
+        {
+          "path": "registry/solid/src/ombra-gallery.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-gallery.tsx"
+        },
+        {
+          "path": "registry/ombra/gallery-layout.ts",
+          "type": "registry:component",
+          "target": "@components/ombra/gallery-layout.ts"
+        }
+      ]
+    },
+    {
+      "name": "ombra-album",
+      "type": "registry:block",
+      "title": "Ombra album",
+      "description": "The album recipe for Solid 2: one cover that opens the whole album, with the title and every control in the header. Editable, composed from the ombra parts.",
+      "dependencies": ["cn"],
+      "registryDependencies": ["https://www.useombra.dev/r/solid/ombra.json"],
+      "files": [
+        {
+          "path": "registry/solid/src/ombra-album.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-album.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ombra-bento",
+      "type": "registry:block",
+      "title": "Ombra bento",
+      "description": "A bento layout for the Solid gallery recipe, rendered inside OmbraGallery: one large photo and up to four around it, with a \"+N\" tile that opens the first photo without a tile.",
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/solid/ombra.json",
+        "https://www.useombra.dev/r/solid/ombra-gallery.json"
+      ],
+      "files": [
+        {
+          "path": "registry/solid/src/ombra-bento.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-bento.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ombra-mosaic",
+      "type": "registry:block",
+      "title": "Ombra mosaic",
+      "description": "A justified mosaic layout for the Solid gallery recipe, rendered inside OmbraGallery: rows of equal height that fill the width, each photo in its own frame, in reading order.",
+      "dependencies": ["@useombra/core@^0.1.1", "cn"],
+      "registryDependencies": [
+        "https://www.useombra.dev/r/solid/ombra.json",
+        "https://www.useombra.dev/r/solid/ombra-gallery.json"
+      ],
+      "files": [
+        {
+          "path": "registry/solid/src/ombra-mosaic.tsx",
+          "type": "registry:component",
+          "target": "@components/ombra/ombra-mosaic.tsx"
+        }
+      ]
+    }
+  ]
+}

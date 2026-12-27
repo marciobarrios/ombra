@@ -26,8 +26,8 @@ export function GalleryDemo({ item = "ombra-gallery" }: { item?: GalleryDemoItem
   const { intro, count } = demos[item];
 
   return (
-    <section aria-labelledby="gallery" className="mt-14">
-      <h2 id="gallery" className="font-display scroll-mt-8 text-2xl">
+    <section aria-labelledby="gallery" className="mt-16">
+      <h2 id="gallery" className="font-display text-2xl sm:text-[1.75rem]">
         Gallery
       </h2>
       <p className="mt-2 text-sm leading-6 text-foreground/70">{intro}</p>

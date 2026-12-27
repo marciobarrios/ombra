@@ -2,21 +2,32 @@ import type { ReactNode } from "react";
 
 import { demoSource, exampleSource, guideMarkdownPath, guidePath } from "../../lib/guides";
 import type { FileBlock, Guide, GuideBlock, GuideSection } from "../../lib/guides";
+import { apiAnchor } from "../../lib/search";
 import { ApiPartView } from "./api-part";
 import { CodeBlock, CodePre, HighlightedCode, panelClassName, panelHeaderClassName } from "./code";
 import { CodeTabs } from "./code-tabs";
 import { DemoFrame } from "./demo-frame";
 import { DocsArticle } from "./docs-article";
+import { FrameworkNav } from "./framework-nav";
 import { Inline } from "./inline";
 import { ItemInstall } from "./item-install";
 import { PageActions } from "./page-actions";
+import type { TocEntry } from "./on-this-page";
 import { PromptPanel } from "./prompt-panel";
 
 /** An example file's name and text. TSX highlighting covers plain TypeScript too. */
-function fileLanguage(file: string) {
-  if (file.endsWith(".svelte")) return "svelte";
+export function fileLanguage(file: string) {
+  const [, extension] = file.split(".");
 
-  return file.endsWith(".vue") ? "vue" : "tsx";
+  switch (extension) {
+    case "svelte":
+    case "vue":
+    case "astro":
+    case "html":
+      return extension;
+    default:
+      return "tsx";
+  }
 }
 
 function fileCode(block: FileBlock) {
@@ -30,7 +41,7 @@ function fileCode(block: FileBlock) {
 /** The demo's code view stays about as tall as a demo. */
 const demoCodeHeight = "max-h-[32rem] overflow-y-auto";
 
-function Block({ block }: { block: GuideBlock }) {
+export function Block({ block }: { block: GuideBlock }) {
   switch (block.kind) {
     case "text":
       return (
@@ -65,6 +76,18 @@ function Block({ block }: { block: GuideBlock }) {
           className={panelClassName}
           headerClassName={panelHeaderClassName}
         />
+      );
+    case "walk":
+      return (
+        <>
+          <CodeBlock code={exampleSource(block.file)} lang="tsx" title={block.title} />
+          <Block
+            block={{
+              kind: "list",
+              items: block.steps.map((step) => `**${step.title}**: ${step.text}`),
+            }}
+          />
+        </>
       );
     case "api":
       return <ApiPartView part={block.part} />;
@@ -105,10 +128,10 @@ function Demo({ blocks, demo }: { blocks: readonly FileBlock[]; demo: ReactNode 
   );
 }
 
-function Section({ section, className = "mt-14" }: { section: GuideSection; className?: string }) {
+function Section({ section }: { section: GuideSection }) {
   return (
-    <section aria-labelledby={section.id} className={className}>
-      <h2 id={section.id} className="font-display scroll-mt-8 text-2xl">
+    <section aria-labelledby={section.id} className="mt-16">
+      <h2 id={section.id} className="font-display text-2xl sm:text-[1.75rem]">
         {section.title}
       </h2>
       <div className="mt-5 flex flex-col gap-5">
@@ -120,35 +143,32 @@ function Section({ section, className = "mt-14" }: { section: GuideSection; clas
   );
 }
 
-/**
- * A guide: title, description, an optional live demo, then its sections. A `lead` section, such
- * as the Quick start's agent prompts, comes before the demo.
- */
-export function GuidePage({
-  guide,
-  demo,
-  lead,
-}: {
-  guide: Guide;
-  demo?: ReactNode;
-  /** The id of a section shown above the demo. */
-  lead?: string;
-}) {
+/** The page's sections, each with the API parts it documents. */
+function tocOf(sections: readonly GuideSection[]): TocEntry[] {
+  return sections.map((section) => ({
+    id: section.id,
+    title: section.title,
+    children: section.blocks.flatMap((block) =>
+      block.kind === "api" ? [{ id: apiAnchor(block.part.name), title: block.part.name }] : [],
+    ),
+  }));
+}
+
+/** A guide: title, description, an optional live demo, then its sections. */
+export function GuidePage({ guide, demo }: { guide: Guide; demo?: ReactNode }) {
   const source = demo ? demoSource(guide) : undefined;
 
   const sections = source
     ? guide.sections.filter((section) => section.id !== "source")
     : guide.sections;
 
-  const leading = sections.find((section) => section.id === lead);
-
   return (
-    <DocsArticle path={guidePath(guide)} title={guide.title} toc={sections}>
-      <p className="mt-6 text-lg leading-8 text-foreground/80">{guide.description}</p>
+    <DocsArticle path={guidePath(guide)} title={guide.title} toc={tocOf(sections)}>
+      <p className="mt-5 text-lg leading-8 text-pretty text-foreground/80">{guide.description}</p>
       <PageActions markdown={guideMarkdownPath(guide)} />
-      {leading ? <Section section={leading} className="mt-10" /> : null}
+      <FrameworkNav path={guidePath(guide)} />
       {demo ? (
-        <section aria-labelledby="demo" className={leading ? "mt-14" : "mt-10"}>
+        <section aria-labelledby="demo" className="mt-10">
           <h2 id="demo" className="sr-only">
             Demo
           </h2>
@@ -162,11 +182,9 @@ export function GuidePage({
           ) : null}
         </section>
       ) : null}
-      {sections
-        .filter((section) => section !== leading)
-        .map((section) => (
-          <Section key={section.id} section={section} />
-        ))}
+      {sections.map((section) => (
+        <Section key={section.id} section={section} />
+      ))}
     </DocsArticle>
   );
 }

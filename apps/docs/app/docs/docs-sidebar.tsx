@@ -1,109 +1,49 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import type { NavGroup } from "../../lib/navigation";
+import type { NavSection } from "../../lib/navigation";
+import { sectionAt } from "../../lib/section-at";
+import { NavLinks } from "./nav-links";
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
-
-function NavLinks({
-  groups,
-  current,
-  idPrefix,
-}: {
-  groups: readonly NavGroup[];
-  current: string;
-  idPrefix: string;
-}) {
-  return (
-    <div className="flex flex-col gap-7">
-      {groups.map((group) => {
-        const labelId = `${idPrefix}-${group.id}`;
-
-        return (
-          <div key={group.id}>
-            <p
-              id={labelId}
-              className="px-3 font-display text-xs tracking-[0.18em] text-foreground/70 uppercase"
-            >
-              {group.title}
-            </p>
-            <ul aria-labelledby={labelId} className="mt-2 flex flex-col">
-              {group.entries.map((entry) => {
-                const active = entry.path === current;
-
-                return (
-                  <li key={entry.path}>
-                    <Link
-                      href={entry.path}
-                      aria-current={active ? "page" : undefined}
-                      className={`block rounded-md px-3 py-2.5 text-sm leading-5 transition-colors lg:py-1.5 ${focusRing} ${
-                        active
-                          ? "bg-foreground/[0.06] font-medium text-foreground"
-                          : "text-foreground/70 hover:text-foreground"
-                      }`}
-                    >
-                      {entry.title}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+/** How much of the list stays visible above and below the current page. */
+const EDGE_PX = 96;
 
 /**
- * The docs pages, grouped. A sticky column on wide screens; on narrow ones a disclosure
- * above the page that shows where you are and closes once you pick a page.
+ * The pages of the section being read, beside the page on wide screens. It scrolls itself so
+ * the current page is always in view. The docs home has no section, and so no sidebar.
  */
-export function DocsSidebar({ groups }: { groups: readonly NavGroup[] }) {
+export function DocsSidebar({ sections }: { sections: readonly NavSection[] }) {
   const current = usePathname();
-  const menu = useRef<HTMLDetailsElement>(null);
-
-  const here = groups
-    .flatMap((group) => group.entries)
-    .find((entry) => entry.path === current)?.title;
+  const section = sectionAt(sections, current);
+  const nav = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (menu.current) menu.current.open = false;
+    const list = nav.current;
+    const link = list?.querySelector("[aria-current=page]");
+
+    if (!list || !link) return;
+
+    // Not `scrollIntoView`, which would scroll the page too.
+    const box = link.getBoundingClientRect();
+    const frame = list.getBoundingClientRect();
+    const above = box.top - frame.top - EDGE_PX;
+    const below = box.bottom - frame.bottom + EDGE_PX;
+
+    if (above < 0) list.scrollTop += above;
+    else if (below > 0) list.scrollTop += below;
   }, [current]);
 
+  if (!section) return null;
+
   return (
-    <>
-      <details
-        ref={menu}
-        className="group mb-10 rounded-xl border border-foreground/10 bg-foreground/[0.03] lg:hidden"
-      >
-        <summary
-          className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 text-sm [&::-webkit-details-marker]:hidden ${focusRing}`}
-        >
-          <span>
-            <span className="text-foreground/70">Docs</span>
-            {here ? <span className="ml-2 font-medium">{here}</span> : null}
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 text-foreground/70 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <nav aria-label="Docs" className="border-t border-foreground/10 px-1 py-4">
-          <NavLinks groups={groups} current={current} idPrefix="docs-menu" />
-        </nav>
-      </details>
-      <nav
-        aria-label="Docs"
-        className="sticky top-8 hidden max-h-[calc(100dvh-4rem)] self-start overflow-y-auto pb-8 lg:block"
-      >
-        <NavLinks groups={groups} current={current} idPrefix="docs-sidebar" />
-      </nav>
-    </>
+    <nav
+      ref={nav}
+      aria-label={`${section.title} pages`}
+      className="sticky top-16 -mt-12 -ml-3 hidden max-h-[calc(100dvh-4rem)] w-56 shrink-0 self-start overflow-y-auto overscroll-contain pt-12 pb-10 [scrollbar-width:thin] lg:block"
+    >
+      <NavLinks groups={section.groups} current={current} idPrefix="docs-sidebar" />
+    </nav>
   );
 }
