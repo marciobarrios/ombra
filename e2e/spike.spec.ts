@@ -333,7 +333,8 @@ describeGalleries("strict style CSP", (gallery) => {
       const viewer = page.locator("[data-slot=ombra-viewer]");
 
       await page.getByRole("button", { name: firstPhoto }).click();
-      await expect(viewer).toHaveAttribute("data-phase", "open");
+      // A busy WebKit runner can stop painting for several seconds during the morph.
+      await expect(viewer).toHaveAttribute("data-phase", "open", { timeout: 10_000 });
       await page.keyboard.press("ArrowRight");
       await expect(page.locator("[data-slot=ombra-slide][data-active=true]")).toHaveAttribute(
         "aria-label",
