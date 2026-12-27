@@ -13,6 +13,7 @@ import { PhotoWall } from "../photo-wall";
 import { CodeBlock, linkClassName } from "./code";
 import { ExampleCards } from "./example-cards";
 import { FrameworkPicker } from "./framework-picker";
+import { fileLanguage } from "./guide-page";
 import { ItemInstall } from "./item-install";
 
 export const metadata: Metadata = {
@@ -23,12 +24,6 @@ export const metadata: Metadata = {
 const wall = ["boats", "road", "night", "forest", "falls", "shore", "dock"];
 
 const headingClassName = "font-display text-3xl leading-[1.05] sm:text-5xl";
-
-function fileLanguage(file: string) {
-  if (file.endsWith(".svelte")) return "svelte";
-
-  return file.endsWith(".vue") ? "vue" : "tsx";
-}
 
 /** A group's pages. A group on its own in its section leaves its title to the section's. */
 function GroupLinks({ group, alone }: { group: NavGroup; alone: boolean }) {
@@ -98,8 +93,9 @@ export default function DocsIndexPage() {
             Pick your framework
           </h2>
           <p className="mt-5 max-w-md text-lg leading-8 text-pretty text-foreground/80">
-            One command copies the components into your project, written for your framework. The
-            behaviour under them is the same in all four.
+            One command copies the components into your project, written for your framework. On a
+            plain HTML page or in Astro, they are custom elements. The behaviour under them is the
+            same in every version.
           </p>
         </div>
         <div className="min-w-0">
@@ -108,7 +104,9 @@ export default function DocsIndexPage() {
               name: framework.name,
               content: (
                 <div className="flex flex-col gap-4">
-                  <ItemInstall item="ombra-gallery" layer={framework.layer} />
+                  {framework.noInstall ? null : (
+                    <ItemInstall item="ombra-gallery" layer={framework.layer} />
+                  )}
                   <CodeBlock
                     code={exampleSource(framework.file)}
                     lang={fileLanguage(framework.file)}

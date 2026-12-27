@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photos</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/ombra.css" />
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/cdn/ombra.js"
+    ></script>
+  </head>
+  <body>
+    <ombra-gallery></ombra-gallery>
+
+    <script type="module">
+      document.querySelector("ombra-gallery").items = [
+        {
+          id: "ridge",
+          alt: "Hiker standing on a ridge above a green mountain range",
+          caption: "One figure, and a whole weather system of hills.",
+          width: 1600,
+          height: 1063,
+          frame: "3 / 2",
+          src: "/photos/02-1600.webp",
+          thumbSrc: "/photos/02-960.webp",
+          srcSet: "/photos/02-960.webp 960w, /photos/02-1600.webp 1600w",
+        },
+        {
+          id: "forest",
+          alt: "Sunlit path through a dense green forest",
+          caption: "The path bends where the light gets in.",
+          width: 1600,
+          height: 1066,
+          frame: "3 / 2",
+          src: "/photos/03-1600.webp",
+          thumbSrc: "/photos/03-960.webp",
+          srcSet: "/photos/03-960.webp 960w, /photos/03-1600.webp 1600w",
+        },
+      ];
+    </script>
+  </body>
+</html>

@@ -19,6 +19,7 @@ import { solid } from "./solid";
 import { svelte } from "./svelte";
 import { changelog, upgrading } from "./upgrading";
 import { vue } from "./vue";
+import { webComponents } from "./web-components";
 
 /**
  * The docs pages in reading order, grouped as the sidebar, the docs index, `docs.md` and
@@ -67,7 +68,7 @@ const sections: readonly NavSection[] = [
       {
         id: "frameworks",
         title: "Other frameworks",
-        entries: [svelte, vue, solid].map(guideEntry),
+        entries: [svelte, vue, solid, webComponents].map(guideEntry),
       },
       { id: "composition", title: "Composition", entries: [anatomy, recipes].map(guideEntry) },
       {

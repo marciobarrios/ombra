@@ -1,6 +1,6 @@
 {
   "name": "@useombra/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Ombra's lightbox for photos and videos as custom elements, for plain HTML, Astro and any framework.",
   "keywords": [
     "custom-elements",

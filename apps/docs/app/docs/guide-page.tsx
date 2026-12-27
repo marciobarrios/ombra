@@ -16,10 +16,18 @@ import type { TocEntry } from "./on-this-page";
 import { PromptPanel } from "./prompt-panel";
 
 /** An example file's name and text. TSX highlighting covers plain TypeScript too. */
-function fileLanguage(file: string) {
-  if (file.endsWith(".svelte")) return "svelte";
+export function fileLanguage(file: string) {
+  const [, extension] = file.split(".");
 
-  return file.endsWith(".vue") ? "vue" : "tsx";
+  switch (extension) {
+    case "svelte":
+    case "vue":
+    case "astro":
+    case "html":
+      return extension;
+    default:
+      return "tsx";
+  }
 }
 
 function fileCode(block: FileBlock) {

@@ -109,6 +109,8 @@ export type { OmbraGalleryItem } from "@useombra/core/types";
 
 export type { GalleryTile, GalleryTileOptions } from "./gallery-tile";
 
+export type { OmbraLabels } from "./labels";
+
 export type { OmbraAlbumPhoto } from "./ombra-album";
 
 export type { CounterState } from "./ombra-counter";

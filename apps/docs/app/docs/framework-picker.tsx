@@ -13,13 +13,13 @@ export function FrameworkPicker({
     <Tabs.Root defaultValue={options[0]?.name}>
       <Tabs.List
         aria-label="Framework"
-        className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1 sm:grid-cols-4"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-foreground/[0.05] p-1 sm:grid-cols-5"
       >
         {options.map((option) => (
           <Tabs.Tab
             key={option.name}
             value={option.name}
-            className="min-h-12 rounded-lg text-[0.9375rem] text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand data-active:bg-foreground data-active:font-medium data-active:text-background"
+            className="min-h-12 rounded-lg text-[0.9375rem] text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand data-active:bg-foreground data-active:font-medium data-active:text-background data-active:hover:text-background"
           >
             {option.name}
           </Tabs.Tab>

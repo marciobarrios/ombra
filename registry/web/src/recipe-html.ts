@@ -37,9 +37,19 @@ export const CLOSE_ICON = icon("M5 5 L15 15 M15 5 L5 15");
  */
 export const PLAY_MARK = `<path d="M8 6 L18 12 L8 18 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />`;
 
-/** A control around its button. */
-export const control = (tag: string, label: string, content: string, className = "") =>
-  `<${tag}><button type="button" aria-label="${label}" class="${className}">${content}</button></${tag}>`;
+/** A control around its button, which `nameControls` names. */
+export const control = (tag: string, content: string, className = "") =>
+  `<${tag}><button type="button" class="${className}">${content}</button></${tag}>`;
 
-/** A failed photo keeps its box, and the viewer stays usable around it. */
-export const MEDIA_FALLBACK = `<span data-slot="ombra-media-fallback" class="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex">This photo could not load.</span>`;
+/** A failed photo keeps its box, and the viewer stays usable around it. `withFallback` adds its text. */
+const MEDIA_FALLBACK = `<span data-slot="ombra-media-fallback" class="absolute inset-0 hidden items-center justify-center p-4 text-center text-sm text-(--ombra-ink)/70 group-data-[status=error]/media:flex"></span>`;
+
+/** The one `<ombra-media>` that fixed markup holds, with the text for a photo that fails to load. */
+export function withFallback<Holder extends Element>(holder: Holder, failed: string): Holder {
+  const fallback = elementFrom(MEDIA_FALLBACK);
+
+  fallback.textContent = failed;
+  (holder.matches("ombra-media") ? holder : holder.querySelector("ombra-media"))?.append(fallback);
+
+  return holder;
+}

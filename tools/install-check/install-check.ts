@@ -38,6 +38,9 @@
  * `svelte.ts`, the Vue items, with shadcn-vue, into the Vite and Nuxt projects of `vue.ts`, and the
  * Solid items, with shadcn, into the Vite project of `solid.ts`.
  *
+ * The custom elements are an npm package, not items: `html` and `astro` check this checkout's
+ * `@useombra/web`, from its CDN build and from npm's tarball (`web-check.ts`).
+ *
  * Usage: `pnpm test:install [items | <fixture>...] [--item <name>] [--core released | checkout]
  * [--update-snapshots] [--concurrency <n>] [--shard <n>/<total>]`. With no target it runs the items
  * check and every fixture. `--item` limits the items check to one item. The items check runs up to
@@ -71,6 +74,7 @@ import { checkLayerFixture, isLayerFixtureName, layerFixtureNames } from "./laye
 import { parseShard, runPool, shardOf } from "./pool.ts";
 import { changedFiles, run, snapshot } from "./project.ts";
 import { smokeGalleryLabel, smokeTest } from "./smoke.ts";
+import { checkWebFixture, isWebFixtureName, webFixtureNames } from "./web-check.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const shadcn = path.join(root, "node_modules/.bin/shadcn");
@@ -487,10 +491,14 @@ const { values: options, positionals } = parseArgs({
   },
 });
 
-const fixtureNames = [...Object.keys(fixtures).filter(isFixtureName), ...layerFixtureNames];
+const fixtureNames = [
+  ...Object.keys(fixtures).filter(isFixtureName),
+  ...layerFixtureNames,
+  ...webFixtureNames,
+];
 
 for (const target of positionals) {
-  if (target !== "items" && !isFixtureName(target) && !isLayerFixtureName(target)) {
+  if (!["items", ...fixtureNames].includes(target)) {
     throw new Error(`Unknown target ${target}. Use items or one of: ${fixtureNames.join(", ")}`);
   }
 }
@@ -578,6 +586,11 @@ try {
 
     if (isLayerFixtureName(target)) {
       await checkLayerFixture(target, `${origin}/r`);
+      continue;
+    }
+
+    if (isWebFixtureName(target)) {
+      await checkWebFixture(target);
       continue;
     }
 

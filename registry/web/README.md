@@ -56,9 +56,12 @@ Importing the package registers every element, and gives TypeScript their types 
 
 - `<ombra-gallery>` takes `items` and makes the thumbnails and the viewer. Put `<ombra-bento>` or `<ombra-mosaic>` inside it for another layout.
 - `<ombra-album>` takes `photos` and shows one cover that opens them all.
+- Both write their buttons' names in English. Set `labels` before `items` or `photos` to change them.
 - For markup of your own, compose the parts, from `<ombra-root>` and `<ombra-trigger>` to `<ombra-slides>`. The doc comment on each element's type lists its attributes, properties and events.
 
 There is no shadow root, so your CSS reaches every part. Each has a `data-slot`, such as `[data-slot="ombra-close"]`. `--color-background` and `--color-foreground` set the viewer's colours: white and black unless your page says otherwise.
+
+The [guide](https://www.useombra.dev/docs/web-components) has more: Astro, styling, labels and composing the parts.
 
 ## Versions
 
