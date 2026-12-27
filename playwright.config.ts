@@ -17,6 +17,10 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // The suite is expected to pass on the first attempt. A retry would hide a flake.
   retries: 0,
+  // Playwright's default is half the cores. That left Chromium's tests, which mostly wait for
+  // animations, with idle cores on GitHub's 4-core runners, and on a developer's machine it takes
+  // half the cores while other worktrees work. CI runs WebKit with two (`ci.yml`).
+  workers: 4,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${port}`,
