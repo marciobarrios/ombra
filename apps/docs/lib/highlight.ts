@@ -16,12 +16,12 @@ const themes = { light: "ayu-light", dark: "ayu-dark" } as const;
 
 /**
  * The background each token must read on, in each mode. Code sits on the `--card` panels and,
- * for inline types and values, straight on the page. Ayu Light's colours sit between 2:1 and
- * 3.4:1 on white, so each token is deepened to AA against the harder of the two: the page
- * `--background` in light mode (darker than the white card), the `--card` in dark mode
- * (lighter than the page).
+ * for inline types and values, straight on the page. The hardest place is a line a walkthrough
+ * marks, a little darker than the white page in light mode and a little lighter than the
+ * `--card` in dark mode. Ayu Light's colours sit between 2:1 and 3.4:1 on white, so each token
+ * is deepened to AA against that.
  */
-const panels = { light: "#f4f0e7", dark: "#171717" } as const;
+const panels = { light: "#f3f3f3", dark: "#262626" } as const;
 
 let highlighter: Promise<HighlighterCore> | undefined;
 

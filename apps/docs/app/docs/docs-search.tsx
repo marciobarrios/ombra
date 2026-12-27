@@ -90,7 +90,10 @@ export function DocsSearch({ groups }: { groups: readonly SearchGroup[] }) {
         <Search aria-hidden="true" className="size-4" />
         <span className="hidden sm:inline">Search</span>
         {shortcut ? (
-          <kbd className="hidden rounded border border-foreground/15 px-1.5 font-sans text-xs sm:inline">
+          <kbd
+            aria-hidden="true"
+            className="hidden rounded border border-foreground/15 px-1.5 font-sans text-xs sm:inline"
+          >
             {shortcut}
           </kbd>
         ) : null}
@@ -134,7 +137,7 @@ export function DocsSearch({ groups }: { groups: readonly SearchGroup[] }) {
                 <Autocomplete.List className="py-2">
                   {(group: SearchGroup & { items: readonly SearchEntry[] }) => (
                     <Autocomplete.Group key={group.title} items={[...group.items]}>
-                      <Autocomplete.GroupLabel className="px-4 pt-3 pb-1 font-display text-xs tracking-[0.18em] text-foreground/70 uppercase">
+                      <Autocomplete.GroupLabel className="px-4 pt-3 pb-1 text-xs font-medium text-foreground/70">
                         {group.title}
                       </Autocomplete.GroupLabel>
                       <Autocomplete.Collection>
