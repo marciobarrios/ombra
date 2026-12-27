@@ -42,6 +42,7 @@
  * controls' focus rule there, for a page with no framework (MAR-728), added 109, and returning focus for
  * a dialog that leaves it alone 6. Swiping and pulling from a video with controls added 27.
  * Flying the image inside a wrapped thumbnail, such as a video's poster, saved 11.
+ * Keeping the window still during a glide, and ending one the browser sends back, added 193.
  */
 export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
 
@@ -49,13 +50,13 @@ export const CORE_GZIP_LIMIT_BYTES = 34 * 1024;
  * Current gzip size of the up-front chunks. Update it, and the reports that quote it, with the
  * core.
  */
-export const CORE_GZIP_MEASURED_BYTES = 34_587;
+export const CORE_GZIP_MEASURED_BYTES = 34_780;
 
 /** Current gzip size of every chunk, the zoom and pull gestures loaded on first use included. */
-export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_216;
+export const CORE_GZIP_TOTAL_MEASURED_BYTES = 41_404;
 
 /** Current gzip size of the framework-free core alone, with no tree shaking. */
-export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_233;
+export const CORE_ALONE_GZIP_MEASURED_BYTES = 31_477;
 
 /**
  * Current gzip size of the React layer alone. The core and the layer each compress on their own
@@ -83,7 +84,7 @@ export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_493;
  * UI SDK and `cn` in one file, and the stylesheet for a page without Tailwind. The version in the
  * script's first line does not count.
  */
-export const WEB_CDN_GZIP_MEASURED_BYTES = 106_246;
+export const WEB_CDN_GZIP_MEASURED_BYTES = 106_412;
 
 export const WEB_STYLESHEET_GZIP_MEASURED_BYTES = 8_982;
 
