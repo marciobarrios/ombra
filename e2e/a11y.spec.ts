@@ -22,7 +22,8 @@ async function navigationPages(page: Page): Promise<string[]> {
   await page.goto("/docs");
 
   const paths = await page
-    .locator("main h3 a")
+    .getByRole("region", { name: "Every page" })
+    .locator('a[href^="/docs/"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
 
   expect(paths.length, "the docs index lists the navigation").toBeGreaterThan(20);

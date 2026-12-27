@@ -20,7 +20,7 @@ export const panelHeaderClassName =
   "flex min-h-11 items-center justify-between gap-3 border-b border-foreground/10 bg-foreground/[0.025] px-3";
 
 /** Coloured spans for one line. The colours come from `.code-tokens` in globals.css. */
-function LineTokens({ line }: { line: CodeLine }) {
+export function LineTokens({ line }: { line: CodeLine }) {
   return line.map((token, index) => {
     const style: TokenStyle = { "--shiki-light": token.light, "--shiki-dark": token.dark };
 
