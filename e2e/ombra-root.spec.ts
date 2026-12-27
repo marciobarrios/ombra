@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import type { HarnessAction } from "../apps/docs/app/spike/root/harness-actions";
 import { photos } from "../apps/docs/app/spike/photos";
-import { nuxtPort, svelteKitPort } from "./server-port";
+import { nuxtPort, solidPort, svelteKitPort } from "./server-port";
 
 const items = photos.slice(0, 5);
 
@@ -109,11 +109,14 @@ async function asks(page: Page, readout: string, kind: "open" | "active") {
   return JSON.parse(value ?? "[]") as unknown[];
 }
 
-// The same parents and test IDs around the React, Svelte (MAR-743) and Vue (MAR-773) roots.
+// The same parents and test IDs around the React, Svelte (MAR-743), Vue (MAR-773) and Solid
+// (MAR-358) roots, and around the custom elements (MAR-359).
 const benches = [
   { name: "React", url: "/spike/root" },
   { name: "Svelte", url: "/spike/svelte?bench=root" },
   { name: "Vue", url: "/spike/vue?bench=root" },
+  { name: "Web Components", url: "/spike/web?bench=root" },
+  { name: "Solid", url: "/spike/solid?bench=root" },
 ] as const;
 
 for (const { name, url } of benches) {
@@ -155,7 +158,7 @@ for (const { name, url } of benches) {
       await expect(viewer(page)).toHaveCount(0);
     });
 
-    test("photos added before and after the one on screen never move it, at rest or mid-glide", async ({
+    test("photos added around the one on screen, or rebuilt, never move or replace it", async ({
       page,
     }) => {
       await openFrom(page, "free", third.alt);
@@ -196,6 +199,15 @@ for (const { name, url } of benches) {
       expect(midGlide.back).toBeLessThan(0.05);
       expect(midGlide.travel).toBeLessThan(1.05);
       await expectActive(page, fourth.alt, "8 / 11");
+
+      // The same photos in new objects keep their elements, so nothing on screen loads again.
+      const image = await viewer(page)
+        .locator("[data-slot=ombra-slide][data-active=true] img")
+        .elementHandle();
+
+      await harness(page, { type: "items-rebuilt", section: "free" });
+      await expectActive(page, fourth.alt, "8 / 11");
+      expect(await image?.evaluate((element) => element.isConnected)).toBe(true);
     });
 
     test("controlled: a refused open leaves the viewer closed", async ({ page }) => {
@@ -331,7 +343,7 @@ for (const { name, url } of benches) {
     test("a trigger's payload picks its gallery, and the feed never renders again", async ({
       page,
     }) => {
-      // Only React components render again. The Svelte and Vue benches count nothing.
+      // Only React components render again. The other benches count nothing.
       const counts = name === "React";
       const renders = () => page.evaluate(() => ({ ...window.ombraRenders }));
       const others = [first.id, second.id, fifth.id];
@@ -387,17 +399,16 @@ for (const { name, url } of benches) {
   });
 }
 
-const servers = [
-  {
-    name: "SvelteKit",
-    port: svelteKitPort,
-    // The portal moves to the body as the gallery hydrates.
-    hydrated: async (page: Page) => {
-      const portal = page.locator("body > [data-slot=ombra-portal]").first();
+// Svelte and Solid put the portal in the body as the gallery hydrates.
+const portalInBody = async (page: Page) => {
+  const portal = page.locator("body > [data-slot=ombra-portal]").first();
 
-      await portal.waitFor({ state: "attached" });
-    },
-  },
+  await portal.waitFor({ state: "attached" });
+};
+
+const servers = [
+  { name: "SvelteKit", port: svelteKitPort, hydrated: portalInBody },
+  { name: "Solid", port: solidPort, hydrated: portalInBody },
   {
     name: "Nuxt",
     port: nuxtPort,
@@ -407,8 +418,8 @@ const servers = [
   },
 ];
 
-// `apps/sveltekit` and `apps/nuxt` are development builds, so the warnings of Svelte, Vue and
-// UI SDK reach the console.
+// `apps/sveltekit`, `apps/nuxt` and `apps/solid` are development builds, so the warnings of Svelte,
+// Vue, Solid and UI SDK reach the console.
 for (const { name, port, hydrated } of servers) {
   test(`${name} renders the galleries on the server and hydrates them quietly`, async ({
     page,

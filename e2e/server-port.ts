@@ -33,3 +33,8 @@ export function svelteKitPort(docsPort: number): number {
 export function nuxtPort(docsPort: number): number {
   return docsPort + 4000;
 }
+
+/** The port of the Solid app (`apps/solid`). */
+export function solidPort(docsPort: number): number {
+  return docsPort + 6000;
+}

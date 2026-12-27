@@ -1,48 +1,67 @@
 import Link from "next/link";
 
-import { OmbraGallery } from "../../../registry/ombra/ombra-gallery";
-import { OmbraMosaic } from "../../../registry/ombra/ombra-mosaic";
+import { setupPrompt } from "../lib/agent-prompts";
+import {
+  linkClassName as docsLinkClassName,
+  panelClassName,
+  panelHeaderClassName,
+} from "./docs/code";
+import { PromptPanel } from "./docs/prompt-panel";
 import { PhotoCredit } from "./photo-credit";
+import { PhotoWall } from "./photo-wall";
 import { ThemeControl } from "./theme-control";
-import { photos } from "./spike/photos";
 
-const demo = photos.slice(0, 6);
+const wall = [
+  "glacial-lake",
+  "granite-pines",
+  "nebula",
+  "forest-bridge",
+  "sunlit-leaves",
+  "cloud-peaks",
+  "ocean-swell",
+];
 
 const linkClassName =
   "inline-flex min-h-11 items-center text-sm underline decoration-foreground/30 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export default function Home() {
   return (
-    <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 pt-24 pb-16">
-      <ThemeControl className="absolute top-6 right-6" />
-      <div className="max-w-3xl">
-        <p className="font-display text-sm tracking-[0.22em] text-brand">OMBRA</p>
-        <h1 className="font-display mt-4 text-5xl leading-none sm:text-6xl">A lightbox you own.</h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-foreground/80">
-          Ombra is a small, modern React lightbox built for performance and expressive motion.
-          Native browser animations, fluid gestures, and zero animation-library dependencies. Copy
-          the source, make it yours, and give your images room to shine.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link
-            href="/docs"
-            className="inline-flex min-h-11 items-center rounded-full bg-foreground px-5 text-sm text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            Read the docs
-          </Link>
-          <Link href="/docs/quick-start" className={linkClassName}>
-            Quick start
-          </Link>
-          <Link href="/spike" className={linkClassName}>
-            Open the morph spike
-          </Link>
-          <Link href="/performance" className={linkClassName}>
-            Performance budget
-          </Link>
+    <main className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 pt-6 pb-20 sm:px-8">
+      <div className="flex items-center justify-between">
+        <p className="text-xl font-medium tracking-[-0.04em]">Ombra</p>
+        <ThemeControl />
+      </div>
+      <div className="mt-14 grid gap-x-12 gap-y-7 lg:mt-20 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+        <h1 className="font-display max-w-[11ch] text-6xl leading-[0.95] tracking-[-0.055em] sm:text-7xl xl:text-8xl">
+          A lightbox you own.
+        </h1>
+        <div>
+          <p className="max-w-xl text-lg leading-8 text-pretty text-foreground/80">
+            Ombra is a small, modern React lightbox built for performance and expressive motion.
+            Native browser animations, fluid gestures, and zero animation-library dependencies. Copy
+            the source, make it yours, and give your images room to shine.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link
+              href="/docs"
+              className="inline-flex min-h-12 items-center rounded-full bg-foreground px-6 font-medium text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Read the docs
+            </Link>
+            <Link href="/docs/quick-start" className={linkClassName}>
+              Quick start
+            </Link>
+            <Link href="/spike" className={linkClassName}>
+              Open the morph spike
+            </Link>
+            <Link href="/performance" className={linkClassName}>
+              Performance budget
+            </Link>
+          </div>
         </div>
       </div>
-      <section aria-labelledby="demo" className="mt-20">
-        <h2 id="demo" className="font-display text-2xl">
+      <section aria-labelledby="demo" className="mt-14">
+        <h2 id="demo" className="font-display text-3xl sm:text-4xl">
           Try it
         </h2>
         <p className="mt-2 text-sm leading-6 text-foreground/70">
@@ -50,11 +69,29 @@ export default function Home() {
           down to close.
         </p>
         <div className="mt-6">
-          <OmbraGallery items={demo}>
-            <OmbraMosaic />
-          </OmbraGallery>
+          <PhotoWall ids={wall} />
         </div>
         <PhotoCredit />
+      </section>
+      <section aria-labelledby="with-your-agent" className="mt-28 max-w-4xl">
+        <h2 id="with-your-agent" className="font-display text-3xl sm:text-4xl">
+          Set it up with your agent
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-foreground/70">
+          Copy this prompt into your coding agent. It checks your project, installs Ombra and tells
+          you what it changed. The{" "}
+          <Link href="/docs/installation" className={docsLinkClassName}>
+            installation guide
+          </Link>{" "}
+          has the same steps by hand.
+        </p>
+        <div className="mt-6">
+          <PromptPanel
+            prompt={setupPrompt}
+            className={panelClassName}
+            headerClassName={panelHeaderClassName}
+          />
+        </div>
       </section>
     </main>
   );

@@ -30,7 +30,7 @@ export const introduction: Guide = {
   slug: "introduction",
   title: "Introduction",
   description:
-    "Ombra is a lightbox for React, Svelte and Vue you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
+    "Ombra is a lightbox for React, Svelte, Vue and Solid you copy into your project. A pressed photo morphs into a full-screen viewer, and the viewer closes back onto it.",
   sections: [
     {
       id: "what-it-is",
@@ -42,7 +42,7 @@ export const introduction: Guide = {
         },
         {
           kind: "text",
-          text: "This page and most of the docs show the React version. In a Svelte 5 project, start with [Svelte and SvelteKit](/docs/svelte), and in a Vue 3 project with [Vue and Nuxt](/docs/vue): each installs with a different command and has its own dependencies.",
+          text: "This page and most of the docs show the React version. In a Svelte 5 project, start with [Svelte and SvelteKit](/docs/svelte), in a Vue 3 project with [Vue and Nuxt](/docs/vue), and in a Solid 2 project with [Solid](/docs/solid): each installs with a different command and has its own dependencies. For plain HTML, Astro or another framework, Ombra is a package of custom elements: see [HTML and Astro](/docs/web-components).",
         },
         {
           kind: "text",
@@ -103,6 +103,8 @@ export const introduction: Guide = {
             "[Installation](/docs/installation): the command for each registry item and the files it adds.",
             "[Svelte and SvelteKit](/docs/svelte): the same lightbox in Svelte 5 components.",
             "[Vue and Nuxt](/docs/vue): the same lightbox in Vue 3 components.",
+            "[Solid](/docs/solid): the same lightbox in Solid 2 components.",
+            "[HTML and Astro](/docs/web-components): the same lightbox as custom elements.",
             "[Quick start](/docs/quick-start): a prompt that sets Ombra up through your coding agent, and the smallest working lightbox, built from the parts.",
           ],
         },
@@ -200,12 +202,23 @@ export const installation: Guide = {
     "Add Ombra with the shadcn CLI. Each registry item has one command, which copies its React files into your project and installs the behaviour under them from npm.",
   sections: [
     {
+      id: "with-your-agent",
+      title: "With your agent",
+      blocks: [
+        {
+          kind: "text",
+          text: "Pick your framework, then copy this prompt into your coding agent. It checks the requirements and installs Ombra. To do it by hand, follow the rest of this page.",
+        },
+        { kind: "prompt", prompt: setupPrompt },
+      ],
+    },
+    {
       id: "requirements",
       title: "Requirements",
       blocks: [
         {
           kind: "text",
-          text: "This page is for React. For Svelte 5, see [Svelte and SvelteKit](/docs/svelte), and for Vue 3, [Vue and Nuxt](/docs/vue).",
+          text: "This page is for React. For Svelte 5, see [Svelte and SvelteKit](/docs/svelte), for Vue 3, [Vue and Nuxt](/docs/vue), for Solid 2, [Solid](/docs/solid), and for anything else, [HTML and Astro](/docs/web-components).",
         },
         {
           kind: "list",
@@ -300,7 +313,7 @@ export const quickStart: Guide = {
         { kind: "prompt", prompt: examplePrompt },
         {
           kind: "text",
-          text: "The steps below are what the agent writes in a React project, if you would rather do it by hand. For Svelte or Vue, follow [Svelte and SvelteKit](/docs/svelte) or [Vue and Nuxt](/docs/vue) instead.",
+          text: "The steps below are what the agent writes in a React project, if you would rather do it by hand. For Svelte, Vue, Solid or plain HTML, follow [Svelte and SvelteKit](/docs/svelte), [Vue and Nuxt](/docs/vue), [Solid](/docs/solid) or [HTML and Astro](/docs/web-components) instead.",
         },
       ],
     },
@@ -332,15 +345,41 @@ export const quickStart: Guide = {
       blocks: [
         {
           kind: "text",
-          text: "`OmbraRoot` holds the state. Each `OmbraTrigger` opens its photo, and `OmbraPortal` renders the viewer: a backdrop, and the dialog with a close button and one slide per photo.",
+          text: "One component holds the grid and the viewer. Build it from the parts, from the outside in.",
         },
-        { kind: "file", file: "minimal-lightbox.tsx", title: "app/minimal-lightbox.tsx" },
         {
-          kind: "list",
-          items: [
-            "The `itemId` on each trigger and slide matches an entry in `itemIds`. That is how the viewer knows which thumbnail to close back onto.",
-            "`aria-label` on `OmbraContent` names the dialog, and the close button needs a label too. Ombra ships no visible text, so the words are yours.",
-            "The thumbnail image needs a laid-out size and `object-fit`, so the morph has a box to start from.",
+          kind: "walk",
+          file: "minimal-lightbox.tsx",
+          title: "app/minimal-lightbox.tsx",
+          steps: [
+            {
+              id: "lightbox-root",
+              title: "Hold the state",
+              text: "`OmbraRoot` knows which photo is open. `itemIds` lists the photos in the order the viewer moves through them.",
+              from: "<OmbraRoot",
+              to: "<OmbraRoot",
+            },
+            {
+              id: "lightbox-triggers",
+              title: "Make each thumbnail a trigger",
+              text: "`OmbraTrigger` opens the photo its `itemId` names. The thumbnail needs a laid-out size and `object-fit`, so the morph has a box to start from.",
+              from: "<OmbraTrigger",
+              to: "</OmbraTrigger>",
+            },
+            {
+              id: "lightbox-viewer",
+              title: "Add the viewer",
+              text: "`OmbraPortal` renders the backdrop and the dialog. `aria-label` on `OmbraContent` names the dialog, and the close button needs a label too. Ombra ships no visible text, so the words are yours.",
+              from: "<OmbraPortal>",
+              to: "</header>",
+            },
+            {
+              id: "lightbox-slides",
+              title: "Give every photo a slide",
+              text: "Each slide's `itemId` matches a trigger's. That is how the viewer knows which thumbnail to close back onto.",
+              from: "<OmbraSlides>",
+              to: "</OmbraSlides>",
+            },
           ],
         },
       ],
@@ -356,7 +395,7 @@ export const quickStart: Guide = {
         { kind: "file", file: "quick-start-page.tsx", title: "app/page.tsx" },
         {
           kind: "text",
-          text: "Press a photo, swipe or use the arrow keys, then close with the button, Escape, or a pull up or down. The demo above is this code.",
+          text: "Press a photo, swipe or use the arrow keys, then close with the button, Escape, or a pull up or down. The demo at the top of the page is this code.",
         },
       ],
     },

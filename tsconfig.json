@@ -19,6 +19,8 @@
     "tools/budget/**/*.ts",
     "tools/api-types/**/*.ts",
     "tools/install-check/**/*.ts",
-    "tools/registry/**/*.ts"
+    "tools/core-package/**/*.ts",
+    "tools/registry/**/*.ts",
+    "tools/web-package/**/*.ts"
   ]
 }
