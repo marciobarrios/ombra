@@ -3,6 +3,7 @@
   "changelog": "@changesets/cli/changelog",
   "access": "public",
   "baseBranch": "main",
+  "format": false,
   "changedFilePatterns": ["src/**", "package.json"],
   "___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH": {
     "updateInternalDependents": "always"
