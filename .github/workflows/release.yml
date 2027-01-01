@@ -113,11 +113,20 @@ jobs:
           pr-title: Release the npm packages
           pr-draft: always
 
+  # The complete install matrix and the four Playwright projects. Pull requests and main skip
+  # some of those jobs; nothing is published until this run of the same commit has passed.
+  full:
+    needs: pack
+    if: github.event_name == 'push' && needs.pack.outputs.releases != '[]'
+    uses: ./.github/workflows/full.yml
+    permissions:
+      contents: read
+
   # Only this job can ask npm for a publish token, so it runs none of the repo's code or packages:
   # it publishes the tarball that `pack` checked.
   publish:
-    needs: pack
-    if: github.event_name == 'push' && needs.pack.outputs.releases != '[]'
+    needs: [pack, full]
+    if: github.event_name == 'push' && needs.pack.outputs.releases != '[]' && needs.full.result == 'success'
     # One at a time and in order, so elements never go out after a core that failed to.
     strategy:
       max-parallel: 1

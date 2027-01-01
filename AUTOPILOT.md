@@ -16,8 +16,10 @@ No local env files to copy. Run `pnpm install --frozen-lockfile`.
 
 ## Commands
 
-Run all of these before opening the PR. The PR's CI runs the whole Playwright projects and
-the install matrix; `AGENTS.md` (Stack) says when to run one of those locally too.
+Run all of these before opening the PR. The PR's CI runs unit specs, Chromium, mobile WebKit,
+the frame budget and the primary install targets; `AGENTS.md` (Stack) says when to run one of
+those locally too. The rest of the install matrix and the other browser projects run every
+night and before an npm release.
 
 ```bash
 pnpm lint
