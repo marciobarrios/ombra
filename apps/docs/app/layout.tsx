@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Ombra",
   description:
-    "Ombra is a small, modern React lightbox built for performance and expressive motion. Native browser animations, fluid gestures, and zero animation-library dependencies.",
+    "Ombra is a small, modern lightbox for React, Svelte, Vue, Solid, and Web Components (HTML and Astro), built for performance and expressive motion. Native browser animations, fluid gestures, and zero animation-library dependencies.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

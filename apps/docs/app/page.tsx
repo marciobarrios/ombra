@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import Link from "next/link";
 
 import { setupPrompt } from "../lib/agent-prompts";
+import { frameworks } from "../lib/frameworks";
 import {
   linkClassName as docsLinkClassName,
   panelClassName,
@@ -24,6 +26,11 @@ const wall = [
 const linkClassName =
   "inline-flex min-h-11 items-center text-sm underline decoration-foreground/30 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
+/** The home page names the HTML guide after the stacks it covers, not the picker label. */
+function frameworkLabel(name: string): string {
+  return name === "HTML" ? "Web Components (HTML and Astro)" : name;
+}
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 pt-6 pb-20 sm:px-8">
@@ -37,9 +44,23 @@ export default function Home() {
         </h1>
         <div>
           <p className="max-w-xl text-lg leading-8 text-pretty text-foreground/80">
-            Ombra is a small, modern React lightbox built for performance and expressive motion.
-            Native browser animations, fluid gestures, and zero animation-library dependencies. Copy
-            the source, make it yours, and give your images room to shine.
+            Ombra is a small, modern lightbox built for performance and expressive motion. It works
+            with{" "}
+            {frameworks.map((framework, index) => {
+              const last = index === frameworks.length - 1;
+
+              return (
+                <Fragment key={framework.path}>
+                  {index === 0 ? null : last ? ", and " : ", "}
+                  <Link href={framework.path} className={docsLinkClassName}>
+                    {frameworkLabel(framework.name)}
+                  </Link>
+                </Fragment>
+              );
+            })}
+            . Native browser animations, fluid gestures, and zero animation-library dependencies.
+            Copy the source or add the custom elements, make it yours, and give your images room to
+            shine.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link

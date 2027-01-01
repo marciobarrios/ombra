@@ -326,6 +326,29 @@ test.describe("agent docs", () => {
       "href",
       "/docs",
     );
+    await expect(page.getByRole("link", { name: "React", exact: true })).toHaveAttribute(
+      "href",
+      "/docs/quick-start",
+    );
+    await expect(page.getByRole("link", { name: "Svelte", exact: true })).toHaveAttribute(
+      "href",
+      "/docs/svelte",
+    );
+    await expect(page.getByRole("link", { name: "Vue", exact: true })).toHaveAttribute(
+      "href",
+      "/docs/vue",
+    );
+    await expect(page.getByRole("link", { name: "Solid", exact: true })).toHaveAttribute(
+      "href",
+      "/docs/solid",
+    );
+    await expect(
+      page.getByRole("link", { name: "Web Components (HTML and Astro)", exact: true }),
+    ).toHaveAttribute("href", "/docs/web-components");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /React, Svelte, Vue, Solid, and Web Components \(HTML and Astro\)/,
+    );
     await expect(
       page.getByRole("region", { name: "Try it" }).locator("[data-slot=ombra-trigger]").first(),
     ).toBeVisible();
