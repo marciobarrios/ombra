@@ -4,11 +4,18 @@ import { basename, dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { setupPrompt, upgradePrompt } from "../apps/docs/lib/agent-prompts.ts";
+import {
+  examplePrompt,
+  htmlExamplePrompt,
+  htmlSetupPrompt,
+  setupPrompt,
+  upgradePrompt,
+} from "../apps/docs/lib/agent-prompts.ts";
 import { installation, quickStart } from "../apps/docs/lib/getting-started.ts";
 import { exampleGuide, exampleNames, guideMarkdown } from "../apps/docs/lib/guides.ts";
 import { listApiParts } from "../apps/docs/lib/item-surface.ts";
 import { releases, upgrading, versionLineExample } from "../apps/docs/lib/upgrading.ts";
+import { webComponents } from "../apps/docs/lib/web-components.ts";
 import {
   MORPH_EASING,
   MORPHING_ATTRIBUTE,
@@ -451,7 +458,13 @@ test.describe("install docs", () => {
       return { name, guide };
     });
 
-    for (const guide of [quickStart, installation, upgrading, ...examples.map((e) => e.guide)]) {
+    for (const guide of [
+      quickStart,
+      installation,
+      upgrading,
+      webComponents,
+      ...examples.map((e) => e.guide),
+    ]) {
       // Only the prompts: the Markdown of an example's files reads them from the docs app's folder.
       const sections = guide.sections.map((section) => ({
         ...section,
@@ -472,6 +485,10 @@ test.describe("install docs", () => {
 
       if (guide === installation) expect(prompts).toEqual([setupPrompt]);
 
+      if (guide === webComponents) {
+        expect(prompts).toEqual([htmlSetupPrompt, htmlExamplePrompt]);
+      }
+
       const example = examples.find((entry) => entry.guide === guide);
       const item = registry.items.find((entry) => entry.name === `ombra-example-${example?.name}`);
 
@@ -482,6 +499,25 @@ test.describe("install docs", () => {
       );
       expect(markdown, guide.slug).toContain(`Constraints:\n${item?.docs}`);
     }
+  });
+
+  test("the HTML prompts cover npm, the CDN, both stylesheets and the Markdown guide", () => {
+    const setup = setupPrompt.variants.find((variant) => variant.framework === "HTML")?.text ?? "";
+
+    const example =
+      examplePrompt.variants.find((variant) => variant.framework === "HTML")?.text ?? "";
+
+    expect(setup).toBe(htmlSetupPrompt.variants[0]?.text);
+    expect(example).toBe(htmlExamplePrompt.variants[0]?.text);
+
+    for (const text of [setup, example]) {
+      expect(text).toContain("https://www.useombra.dev/docs/web-components.md");
+    }
+
+    expect(setup).toContain("npm install @useombra/web");
+    expect(setup).toContain("cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/cdn/ombra.js");
+    expect(setup).toContain("@useombra/web/tailwind.css");
+    expect(setup).toContain("@useombra/web/ombra.css");
   });
 
   // The prompt tells an agent that any other Ombra file is an old copy of the core to delete.

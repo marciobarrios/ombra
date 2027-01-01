@@ -1,3 +1,4 @@
+import { htmlExamplePrompt, htmlSetupPrompt } from "./agent-prompts";
 import type { Guide } from "./guides";
 
 /** The custom elements (MAR-359): `@useombra/web` on a plain page and in Astro. */
@@ -8,6 +9,19 @@ export const webComponents: Guide = {
   description:
     "The same lightbox as custom elements, for plain HTML, Astro and any framework without an Ombra version of its own. It comes from npm or a CDN, and works with or without Tailwind CSS.",
   sections: [
+    {
+      id: "with-your-agent",
+      title: "With your agent",
+      blocks: [
+        {
+          kind: "text",
+          text: "Copy this prompt into your coding agent. It installs Ombra from npm or a CDN and picks the stylesheet for a page with or without Tailwind. To do it by hand, follow the rest of this page.",
+        },
+        { kind: "prompt", prompt: htmlSetupPrompt },
+        { kind: "text", text: "Then ask your agent to build a lightbox:" },
+        { kind: "prompt", prompt: htmlExamplePrompt },
+      ],
+    },
     {
       id: "html",
       title: "A plain HTML page",
