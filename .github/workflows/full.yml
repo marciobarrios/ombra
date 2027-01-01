@@ -1,0 +1,223 @@
+name: Full
+
+# The complete install matrix and the Playwright suite on all four browser projects.
+# Pull requests and pushes to main run a smaller set (`.github/workflows/ci.yml`). This workflow
+# runs every night, on demand, and from the release workflow before anything is published to npm.
+
+on:
+  schedule:
+    # 04:17 UTC, after the day's merges and away from the top of the hour.
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: full-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm budget
+      - run: pnpm registry:validate
+
+  # Every install target, including the fixtures that pull requests and main skip, and the
+  # checkout core. `--core checkout` is what a release has to pass: npm does not have this
+  # commit's packages yet.
+  install:
+    name: install (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - items --shard 1/3
+          - items --shard 2/3
+          - items --shard 3/3
+          - next
+          - next-src
+          - vite
+          - custom-aliases
+          - radix
+          - react-router
+          - monorepo
+          - svelte-vite
+          - sveltekit
+          - vue-vite
+          - nuxt
+          - solid-vite
+          - html
+          - astro
+          - items --core checkout --shard 1/3
+          - items --core checkout --shard 2/3
+          - items --core checkout --shard 3/3
+          - next --core checkout
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - if: ${{ !startsWith(matrix.target, 'items') }}
+        uses: ./.github/actions/install-browsers
+        timeout-minutes: 10
+        with:
+          browsers: chromium webkit
+      - run: pnpm test:install ${{ matrix.target }}
+
+  unit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-build
+      - run: tar -xzf e2e-build.tgz
+      - run: pnpm test:e2e --project=unit
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the production build
+        run: |
+          tar -czf e2e-build.tgz \
+            --exclude=apps/docs/.next/cache \
+            apps/docs/.next \
+            apps/docs/public/r \
+            apps/sveltekit/.svelte-kit \
+            apps/nuxt/.nuxt \
+            apps/nuxt/.output \
+            apps/solid/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-build
+          path: e2e-build.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  e2e:
+    name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.name == 'webkit-mobile' && 4 || 2) || '' }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [chromium, chromium-mobile, webkit, webkit-mobile]
+        shard: [1, 2, 3, 4]
+        exclude:
+          - { name: chromium, shard: 3 }
+          - { name: chromium, shard: 4 }
+          - { name: chromium-mobile, shard: 3 }
+          - { name: chromium-mobile, shard: 4 }
+          - { name: webkit, shard: 3 }
+          - { name: webkit, shard: 4 }
+        include:
+          - name: frame-budget
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-build
+      - run: tar -xzf e2e-build.tgz
+      - uses: ./.github/actions/install-browsers
+        timeout-minutes: 10
+        with:
+          browsers: ${{ startsWith(matrix.name, 'webkit') && 'webkit' || 'chromium' }}
+      - name: pnpm test:e2e
+        env:
+          PROJECT: ${{ matrix.name }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          case "$PROJECT" in
+            frame-budget) args=(--project=frame-budget --no-deps) ;;
+            webkit-mobile) args=(--project="$PROJECT" --shard="$SHARD/4") ;;
+            *) args=(--project="$PROJECT" --shard="$SHARD/2") ;;
+          esac
+          # WebKit paints on the CPU, and with four tests at once some waits run out.
+          if [[ "$PROJECT" = webkit* ]]; then args+=(--workers=2); fi
+          pnpm test:e2e "${args[@]}"
+      - name: Upload Playwright failure output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-${{ matrix.name }}-${{ matrix.shard || 1 }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  check:
+    if: always()
+    needs: [static, install, unit, build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          test "${{ needs.static.result }}" = success
+          test "${{ needs.install.result }}" = success
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.e2e.result }}" = success

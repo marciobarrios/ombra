@@ -39,14 +39,16 @@ jobs:
       - run: pnpm budget
       - run: pnpm registry:validate
 
-  # Whether this change can affect what `shadcn add` installs: the registry, its build, or the
-  # install check itself. Pushes to main always run the install check.
-  install-changes:
+  # Whether this change can affect what `shadcn add` installs, or what the browser suite serves.
+  # Pushes to main always run both. A pull request that only changes documentation or tooling
+  # skips the install check and the browser tests; unit specs still run.
+  changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      run: ${{ steps.diff.outputs.run }}
+      install: ${{ steps.diff.outputs.install }}
       core: ${{ steps.diff.outputs.core }}
+      e2e: ${{ steps.diff.outputs.e2e }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,47 +57,68 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
-        # A failed diff fails the job, and `check` with it, rather than skipping the install.
+        # A failed diff fails the job, and `check` with it, rather than skipping a check.
         run: |
           if [ "$EVENT" != pull_request ]; then
-            printf '%s\n' run=true core=true >> "$GITHUB_OUTPUT"
+            printf '%s\n' install=true core=true e2e=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # No project gets a layer's or the core's tests.
           changed=$(git diff --name-only --no-renames "$BASE" HEAD -- registry registry.json \
             apps/docs/examples apps/docs/app/examples apps/docs/public/photos \
             apps/docs/public/videos tools/install-check tools/registry tools/core-package tools/web-package package.json \
-            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml ':!registry/*/test')
+            pnpm-lock.yaml pnpm-workspace.yaml mise.toml .github/workflows/ci.yml \
+            .github/workflows/full.yml .github/workflows/release.yml ':!registry/*/test')
           # What only an install of this commit's core can break.
           core=$(git diff --name-only --no-renames "$BASE" HEAD -- registry/core registry.json \
             tools/install-check tools/registry tools/core-package .github/workflows/ci.yml \
+            .github/workflows/full.yml .github/workflows/release.yml \
             ':!registry/core/test')
           if [ -n "$changed" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "install=true" >> "$GITHUB_OUTPUT"
           else
-            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "install=false" >> "$GITHUB_OUTPUT"
           fi
           if [ -n "$core" ]; then
             echo "core=true" >> "$GITHUB_OUTPUT"
           else
             echo "core=false" >> "$GITHUB_OUTPUT"
           fi
+          # Browser tests run unless every changed file is documentation or tooling.
+          e2e=false
+          files=$(git diff --name-only --no-renames "$BASE" HEAD)
+          if [ -z "$files" ]; then
+            e2e=true
+          else
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              case "$file" in
+                *.md | LICENSE | .changeset/* | tools/install-check/* | tools/budget/* | \
+                  tools/core-package/* | tools/web-package/* | tools/oxlint/* | \
+                  .oxfmtrc.json | oxlint.config.ts | .gitignore | .editorconfig | .nvmrc)
+                  ;;
+                *)
+                  e2e=true
+                  break
+                  ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
 
   # `items` runs every item's `shadcn add` snippet in a fresh consumer and typechecks it with
   # TypeScript 5, 6 and 7, on shadcn's Base UI base and, for the library items, its UI SDK base.
   # Three jobs share the items, and each runs four installs at a time.
-  # Each other target adds every item to one project setup from tools/install-check/fixtures.ts
-  # and runs its typecheck, build and lint; `svelte-vite` and `sveltekit` do so with the Svelte
-  # items, `vue-vite` and `nuxt` with the Vue ones, and `solid-vite` with the Solid ones. `html` and
-  # `astro` open pages on this commit's `@useombra/web` instead. It needs the network (npm and
-  # shadcn's registry).
+  # Pull requests and pushes to main keep the primary consumer of each layer: Next.js, Vite,
+  # SvelteKit, Nuxt, Solid's Vite app, and a plain HTML page. The rest of the matrix runs every
+  # night and before an npm release (`.github/workflows/full.yml`).
   # They install the `@useombra/core` that npm has, as a user does. `--core checkout` installs a
   # tarball of this commit's core instead, to check it before a release. A pull request that leaves
   # the core and the registry's tools alone skips those four; pushes to main always run them.
   install:
     name: install (${{ matrix.target }})
-    needs: install-changes
-    if: needs.install-changes.outputs.run == 'true'
+    needs: changes
+    if: needs.changes.outputs.install == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -106,29 +129,21 @@ jobs:
           - items --shard 2/3
           - items --shard 3/3
           - next
-          - next-src
           - vite
-          - custom-aliases
-          - radix
-          - react-router
-          - monorepo
-          - svelte-vite
           - sveltekit
-          - vue-vite
           - nuxt
           - solid-vite
           - html
-          - astro
           - items --core checkout --shard 1/3
           - items --core checkout --shard 2/3
           - items --core checkout --shard 3/3
           - next --core checkout
         # Each entry must repeat a target above exactly, or it excludes nothing.
         exclude:
-          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 1/3' || 'none' }}
-          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 2/3' || 'none' }}
-          - target: ${{ needs.install-changes.outputs.core == 'false' && 'items --core checkout --shard 3/3' || 'none' }}
-          - target: ${{ needs.install-changes.outputs.core == 'false' && 'next --core checkout' || 'none' }}
+          - target: ${{ needs.changes.outputs.core == 'false' && 'items --core checkout --shard 1/3' || 'none' }}
+          - target: ${{ needs.changes.outputs.core == 'false' && 'items --core checkout --shard 2/3' || 'none' }}
+          - target: ${{ needs.changes.outputs.core == 'false' && 'items --core checkout --shard 3/3' || 'none' }}
+          - target: ${{ needs.changes.outputs.core == 'false' && 'next --core checkout' || 'none' }}
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v5
@@ -149,11 +164,74 @@ jobs:
           browsers: chromium webkit
       - run: pnpm test:install ${{ matrix.target }}
 
+  # One production build for the unit job and every browser job. Playwright starts the
+  # production servers even for the unit project. Hidden directories such as `.next` have to be
+  # named, and the tarball keeps those paths when the other jobs unpack it.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the production build
+        run: |
+          tar -czf e2e-build.tgz \
+            --exclude=apps/docs/.next/cache \
+            apps/docs/.next \
+            apps/docs/public/r \
+            apps/sveltekit/.svelte-kit \
+            apps/nuxt/.nuxt \
+            apps/nuxt/.output \
+            apps/solid/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-build
+          path: e2e-build.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  # Specs that need no browser. They run on every pull request, including documentation-only ones.
+  unit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-build
+      - run: tar -xzf e2e-build.tgz
+      - run: pnpm test:e2e --project=unit
+
   # Each Playwright project runs as shards, side by side, and each job installs one browser. The
   # slowest, webkit-mobile, gets four and the others two, so no job waits long for the last one.
   # The frame budget samples on a runner of its own, so no other test competes with it for the CPU.
+  # Pull requests run Chromium, mobile WebKit and the frame budget. Desktop WebKit and mobile
+  # Chromium run on pushes to main, every night, and before an npm release.
   e2e:
     name: e2e (${{ matrix.name }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.name == 'webkit-mobile' && 4 || 2) || '' }})
+    needs: [changes, build]
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -161,9 +239,8 @@ jobs:
       matrix:
         name: [chromium, chromium-mobile, webkit, webkit-mobile]
         shard: [1, 2, 3, 4]
-        # Desktop WebKit runs on pushes to main only. Pull requests keep webkit-mobile, which
-        # shares most of its engine behaviour, so most WebKit regressions still block the merge.
         exclude:
+          - name: ${{ github.event_name == 'pull_request' && 'chromium-mobile' || 'none' }}
           - name: ${{ github.event_name == 'pull_request' && 'webkit' || 'none' }}
           - { name: chromium, shard: 3 }
           - { name: chromium, shard: 4 }
@@ -185,7 +262,10 @@ jobs:
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-build
+      - run: tar -xzf e2e-build.tgz
       - uses: ./.github/actions/install-browsers
         timeout-minutes: 10
         with:
@@ -196,16 +276,13 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           case "$PROJECT" in
-            frame-budget) args="--project=frame-budget --no-deps" ;;
-            webkit-mobile) args="--project=$PROJECT --shard=$SHARD/4" ;;
-            *) args="--project=$PROJECT --shard=$SHARD/2" ;;
+            frame-budget) args=(--project=frame-budget --no-deps) ;;
+            webkit-mobile) args=(--project="$PROJECT" --shard="$SHARD/4") ;;
+            *) args=(--project="$PROJECT" --shard="$SHARD/2") ;;
           esac
           # WebKit paints on the CPU, and with four tests at once some waits run out.
-          if [[ "$PROJECT" = webkit* ]]; then args="$args --workers=2"; fi
-          # The unit specs need no browser and take seconds. Sharded with the browser tests, they
-          # would fill a shard and leave the slow tests to the other shard.
-          if [ "$PROJECT" = chromium ] && [ "$SHARD" = 1 ]; then pnpm test:e2e --project=unit; fi
-          pnpm test:e2e $args
+          if [[ "$PROJECT" = webkit* ]]; then args+=(--workers=2); fi
+          pnpm test:e2e "${args[@]}"
       - name: Upload Playwright failure output
         if: failure()
         uses: actions/upload-artifact@v4
@@ -220,16 +297,22 @@ jobs:
   # Branch protection requires a check named "check". It passes only when every job above passed.
   check:
     if: always()
-    needs: [static, install-changes, install, e2e]
+    needs: [static, changes, install, unit, build, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # The install check is skipped when a pull request cannot change what it installs.
+      # Browser jobs are skipped when a pull request only changes documentation or tooling.
       - run: |
           test "${{ needs.static.result }}" = success
-          test "${{ needs.install-changes.result }}" = success
+          test "${{ needs.changes.result }}" = success
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.build.result }}" = success
           if [ "${{ needs.install.result }}" != success ]; then
             test "${{ needs.install.result }}" = skipped
-            test "${{ needs.install-changes.outputs.run }}" = false
+            test "${{ needs.changes.outputs.install }}" = false
           fi
-          test "${{ needs.e2e.result }}" = success
+          if [ "${{ needs.e2e.result }}" != success ]; then
+            test "${{ needs.e2e.result }}" = skipped
+            test "${{ needs.changes.outputs.e2e }}" = false
+          fi
