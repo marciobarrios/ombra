@@ -119,6 +119,37 @@ Do not build a lightbox yet. Tell me what you installed and changed.`;
 
 const solidExample = `Add an Ombra lightbox to this page's images: pressing a thumbnail morphs it into the full image, swipe or the arrow keys move between photos, and a pull up or down closes it. Use our existing styles. Follow ${DOCS_ORIGIN}/docs/solid.md.`;
 
+const htmlSetup = `Set up Ombra in this project. Ombra is a lightbox of custom elements for a plain HTML page, Astro, and any framework without an Ombra version of its own. Nothing is copied into the project: there is no components.json, no shadcn CLI and no files to edit. Its guide is ${DOCS_ORIGIN}/docs/web-components.md.
+
+Run every command with the project's package manager (pnpm, npm, yarn or bun). If a package manager policy, such as a minimum release age, blocks an install, stop and ask me rather than working around it.
+
+1. Check what this project is. If it is React, Svelte, Vue or Solid, stop and tell me: those have their own Ombra versions. If it is a plain HTML page with no bundler, use the CDN files in step 3. Otherwise, including Astro, use the npm package in step 2.
+2. Install @useombra/web with the project's package manager:
+
+   npm: npm install @useombra/web
+   pnpm: pnpm add @useombra/web
+   yarn: yarn add @useombra/web
+   bun: bun add @useombra/web
+
+   Import it once, in code that runs in the browser: \`import "@useombra/web";\`. If the project has Tailwind CSS 4, leave ombra.css out and add \`@import "@useombra/web/tailwind.css";\` to the stylesheet that already imports Tailwind. If it has no Tailwind, import \`@useombra/web/ombra.css\` instead. In Astro, import the stylesheet from a component's frontmatter or from a layout that has a \`<head>\`.
+3. On a plain HTML page, link the stylesheet and the script from a CDN, and put the stylesheet before your own:
+
+   https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/ombra.css
+   https://cdn.jsdelivr.net/npm/@useombra/web@0.1/dist/cdn/ombra.js
+
+   @0.1 in both addresses takes fixes by itself. For a site in production, put the same exact version in both. A plain page has no Tailwind, so use ombra.css. If the page does load Tailwind CSS 4, leave ombra.css out and follow the Tailwind section of the guide.
+4. Add this note to AGENTS.md, creating the file if there is none:
+
+   ## Ombra
+   Ombra is the lightbox from the npm package @useombra/web, or from its CDN files on a plain HTML page. Nothing is copied into the project. Before changing or using it, read ${DOCS_ORIGIN}/docs/web-components.md.
+
+Do not build a lightbox yet. Tell me what you installed and changed.`;
+
+const htmlExample = `Add an Ombra lightbox to this page's images: pressing a thumbnail morphs it into the full image, swipe or the arrow keys move between photos, and a pull up or down closes it. Use our existing styles. Follow ${DOCS_ORIGIN}/docs/web-components.md.`;
+
+const htmlSetupVariant: PromptVariant = { framework: "HTML", text: htmlSetup };
+const htmlExampleVariant: PromptVariant = { framework: "HTML", text: htmlExample };
+
 export const setupPrompt: AgentPrompt = {
   title: "Setup prompt",
   variants: [
@@ -126,6 +157,7 @@ export const setupPrompt: AgentPrompt = {
     { framework: "Svelte", text: svelteSetup },
     { framework: "Vue", text: vueSetup },
     { framework: "Solid", text: solidSetup },
+    htmlSetupVariant,
   ],
 };
 
@@ -136,7 +168,19 @@ export const examplePrompt: AgentPrompt = {
     { framework: "Svelte", text: svelteExample },
     { framework: "Vue", text: vueExample },
     { framework: "Solid", text: solidExample },
+    htmlExampleVariant,
   ],
+};
+
+/** The HTML variant alone, for the HTML and Astro guide, where a framework picker would be noise. */
+export const htmlSetupPrompt: AgentPrompt = {
+  title: "Setup prompt",
+  variants: [htmlSetupVariant],
+};
+
+export const htmlExamplePrompt: AgentPrompt = {
+  title: "Example prompt",
+  variants: [htmlExampleVariant],
 };
 
 const reactUpgrade = `Upgrade Ombra in this project to its newest release. Ombra is a React lightbox that the shadcn CLI copied into an ombra folder in the components directory (components/ombra, src/components/ombra in a src layout, or app/components/ombra in React Router). I may have edited those files, and my edits must survive.
