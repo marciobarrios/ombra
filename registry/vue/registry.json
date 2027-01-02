@@ -123,6 +123,10 @@
         {
           "path": "registry/vue/src/style-var.ts",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/ombra/register-pull-property.ts",
+          "type": "registry:component"
         }
       ]
     },

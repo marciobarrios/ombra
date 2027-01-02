@@ -276,8 +276,9 @@ test.describe("registry items", () => {
 
     expect([...packages].sort()).toEqual(["@ui-sdk/core/dialog", "@ui-sdk/core/renderer"]);
     // A React layer file can use React through JSX alone, with no import to catch, so allow only this one.
-    expect([...seen].filter((path) => path.startsWith("registry/ombra/"))).toEqual([
+    expect([...seen].filter((path) => path.startsWith("registry/ombra/")).sort()).toEqual([
       "registry/ombra/gallery-layout.ts",
+      "registry/ombra/register-pull-property.ts",
     ]);
     expect(seen.has("registry/core/src/viewer.ts")).toBe(true);
   });
@@ -702,7 +703,13 @@ for (const { layer, dependency, built: builtDependency, target, framework } of l
         (name) => `registry/${layer}/src/${name}`,
       );
 
-      expect([...paths].sort()).toEqual([...sources, "registry/ombra/gallery-layout.ts"].sort());
+      expect([...paths].sort()).toEqual(
+        [
+          ...sources,
+          "registry/ombra/gallery-layout.ts",
+          "registry/ombra/register-pull-property.ts",
+        ].sort(),
+      );
 
       for (const file of items.flatMap((item) => item.files)) {
         expect(file.target).toBe(target(basename(file.path)));

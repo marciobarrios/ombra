@@ -19,7 +19,10 @@ Renders no element of its own.
   import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
+  import { registerPullProperty } from "../../ombra/register-pull-property";
   import { setOmbraRoot } from "./ombra-context";
+
+  registerPullProperty();
 
   type Props = {
     /**

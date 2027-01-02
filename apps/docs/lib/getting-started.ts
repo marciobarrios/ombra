@@ -10,7 +10,7 @@ export const browserSupport: GuideSection = {
   blocks: [
     {
       kind: "text",
-      text: "Ombra supports current browsers on desktop and mobile: Chrome, Edge, Safari on macOS and iOS, and Firefox. Its styles are Tailwind CSS 4, and it uses `@property` and dynamic viewport units, so the oldest versions that run it are Chrome and Edge 111, Safari 16.4 and Firefox 128.",
+      text: "Ombra supports current browsers on desktop and mobile: Chrome, Edge, Safari on macOS and iOS, and Firefox. Its styles are Tailwind CSS 4, and it registers `--ombra-pull-live` and uses dynamic viewport units, so the oldest versions that run it are Chrome and Edge 111, Safari 16.4 and Firefox 128.",
     },
     {
       kind: "list",

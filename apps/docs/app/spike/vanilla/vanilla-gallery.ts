@@ -27,6 +27,7 @@ import {
   frameRatio,
   masonryClasses,
 } from "../../../../../registry/ombra/gallery-layout";
+import { registerPullProperty } from "../../../../../registry/ombra/register-pull-property";
 import { createGalleryDialog } from "../../../../../registry/web/src/dialog";
 import { create } from "./dom";
 import { onChange } from "../../../../../registry/web/src/on-change";
@@ -34,6 +35,8 @@ import { openViewer } from "./open-viewer";
 import type { OpenViewer, Snapshot } from "./open-viewer";
 import type { GalleryRecipe } from "./recipe";
 import { createTile } from "./viewer-elements";
+
+registerPullProperty();
 
 export type GalleryMorph = { engine: MorphEngine; slow: boolean; fallback: OmbraMorphFallback };
 
