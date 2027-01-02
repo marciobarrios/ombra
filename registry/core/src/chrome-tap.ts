@@ -1,5 +1,3 @@
-"use client";
-
 import { DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS, TAP_SLOP } from "./tap";
 
 export type ChromeVisibility = "shown" | "hidden";
