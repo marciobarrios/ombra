@@ -4,6 +4,8 @@ The `/spike/root` bench's galleries on the Svelte root, with the same parent sta
 -->
 <script lang="ts">
   import OmbraGallery from "@ombra/svelte/ombra-gallery.svelte";
+  import OmbraGalleryGrid from "@ombra/svelte/ombra-gallery-grid.svelte";
+  import OmbraHistory from "@ombra/svelte/ombra-history.svelte";
   import { onMount } from "svelte";
 
   import type { HarnessAction } from "../root/harness-actions";
@@ -88,6 +90,15 @@ The `/spike/root` bench's galleries on the Svelte root, with the same parent sta
         }, 200);
       }}
     />
+  </section>
+
+  <section data-testid="history" class="grid gap-4">
+    <h2 class="text-lg text-foreground">History entry and deep link</h2>
+    <!-- Back closes the viewer, and `?photo=<id>` opens it on that photo. -->
+    <OmbraGallery items={initialItems}>
+      <OmbraGalleryGrid />
+      <OmbraHistory param="photo" />
+    </OmbraGallery>
   </section>
 
   <section data-testid="payload">

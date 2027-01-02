@@ -188,7 +188,7 @@ export default defineConfig({
             "`OmbraSlides` takes a `children` snippet with an index and an item ID, and calls it only for the slides near view.",
             "State comes from `useOmbraRoot()` in `ombra-context.ts`: read `gallery.phase` and `gallery.activeId` in a component inside `OmbraRoot`. A layout of your own reads the photos with `useOmbraGalleryItems()`.",
             "There are no `ombra-zoom` and `ombra-morph` items. `OmbraZoom` comes with `ombra`, and the helpers under both are in `@useombra/core`.",
-            "Deep links (`OmbraHistory`) are React only for now. Control `activeId` and `open` on `OmbraRoot` to keep the photo in the URL yourself.",
+            'Deep links use `OmbraHistory`. Render `<OmbraHistory param="photo" />` inside `OmbraRoot` or `OmbraGallery`. In SvelteKit, pass `goto` from `$app/navigation` so the entry is a shallow navigation: `<OmbraHistory param="photo" {goto} />`.',
           ],
         },
       ],

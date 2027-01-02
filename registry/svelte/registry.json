@@ -57,6 +57,11 @@
           "target": "ombra/ombra-counter.svelte"
         },
         {
+          "path": "registry/svelte/src/ombra-history.svelte",
+          "type": "registry:component",
+          "target": "ombra/ombra-history.svelte"
+        },
+        {
           "path": "registry/svelte/src/ombra-media.svelte",
           "type": "registry:component",
           "target": "ombra/ombra-media.svelte"

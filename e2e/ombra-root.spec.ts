@@ -286,7 +286,7 @@ for (const { name, url } of benches) {
     test("history: Back closes the viewer, and a linked photo opens on itself", async ({
       page,
     }) => {
-      test.skip(name !== "React", "OmbraHistory is a React part");
+      test.skip(name !== "React" && name !== "Svelte", "OmbraHistory is a React and Svelte part");
 
       await openFrom(page, "history", second.alt);
       await expect(page).toHaveURL(new RegExp(`[?&]photo=${second.id}$`));
@@ -301,13 +301,13 @@ for (const { name, url } of benches) {
 
       await page.goBack();
       await expect(viewer(page)).toHaveCount(0);
-      await expect(page).toHaveURL(/\/spike\/root$/);
+      await expect(page).toHaveURL(url);
       await expect(
         page.getByTestId("history").getByRole("button", { name: third.alt, exact: true }),
       ).toBeFocused();
 
       // A shared link opens on its photo in place, and a close removes the photo from the URL.
-      await page.goto(`/spike/root?photo=${fourth.id}`);
+      await page.goto(`${url}${url.includes("?") ? "&" : "?"}photo=${fourth.id}`);
       await expect(viewer(page)).toHaveAttribute("data-phase", "open");
       await expectActive(page, fourth.alt, "4 / 5");
 
@@ -321,7 +321,7 @@ for (const { name, url } of benches) {
 
       await page.keyboard.press("Escape");
       await expect(viewer(page)).toHaveCount(0);
-      await expect(page).toHaveURL(/\/spike\/root$/);
+      await expect(page).toHaveURL(url);
       expect(await page.evaluate(() => window.history.length)).toBe(linked);
     });
 
@@ -455,6 +455,19 @@ for (const { name, port, hydrated } of servers) {
       await expect(viewer(page)).toHaveAttribute("data-phase", "open");
       await expect(viewer(page).getByRole("heading")).toHaveText(third.alt);
     });
+
+    if (name === "SvelteKit") {
+      await test.step("a linked photo opens on itself, and Back leaves the page", async () => {
+        await page.goto(`${origin}?photo=${fourth.id}`);
+        await hydrated(page);
+        await expect(viewer(page)).toHaveAttribute("data-phase", "open");
+        await expect(viewer(page).getByRole("heading")).toHaveText(fourth.alt);
+
+        await page.keyboard.press("Escape");
+        await expect(viewer(page)).toHaveCount(0);
+        await expect(page).toHaveURL(String(origin));
+      });
+    }
 
     expect(logged).toEqual([]);
   });
