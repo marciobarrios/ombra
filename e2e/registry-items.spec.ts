@@ -190,11 +190,14 @@ test.describe("registry items", () => {
 
     for (const name of readdirSync(join(root, "registry/core/src"))) {
       const path = `registry/core/src/${name}`;
+      const source = readFileSync(join(root, path), "utf8");
 
       expect(name).toMatch(/\.ts$/);
       expect(shipped.has(path), path).toBe(true);
+      // Vite warns when a bundled module starts with a framework directive (MAR-783).
+      expect(source, path).not.toMatch(/^\s*["']use (?:client|server)["']/);
 
-      for (const specifier of importedSpecifiers(readFileSync(join(root, path), "utf8"))) {
+      for (const specifier of importedSpecifiers(source)) {
         expect(specifier, path).toMatch(/^\.\/[\w-]+$/);
       }
     }
