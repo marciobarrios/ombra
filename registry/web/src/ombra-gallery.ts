@@ -87,7 +87,11 @@ const VIDEO_MARKER = `
 
 /** One item's slide. It starts on the thumbnail. */
 function slideFor(item: OmbraGalleryItem, labels: OmbraLabels): HTMLElement {
-  const slide = create("ombra-slide", { "item-id": item.id });
+  const slide = create("ombra-slide", {
+    "item-id": item.id,
+    "aria-roledescription": labels.slide,
+  });
+
   const media = withFallback(elementFrom(MEDIA), labels.failed);
   const size = { width: item.width ?? null, height: item.height ?? null };
 
@@ -320,7 +324,10 @@ export class OmbraGalleryElement extends OmbraRootElement {
     if (strip) setAttributes(strip, { "aria-label": this.#labels.thumbnails });
 
     if (track) {
-      setAttributes(track, { "aria-label": this.#labels.slides });
+      setAttributes(track, {
+        "aria-label": this.#labels.slides,
+        "aria-roledescription": this.#labels.carousel,
+      });
       track.announce = (itemId, position, count) => {
         const item = this.#items[this.#positions.get(itemId) ?? -1];
         const slide = this.#labels.announcement(position, count, Boolean(item?.video));
