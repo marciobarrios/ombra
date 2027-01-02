@@ -176,7 +176,12 @@ near view and keys each slide itself, so it never maps the whole collection:
   (`role="region"`, `aria-roledescription="carousel"`) in the tab order, named by
   `aria-label` or `aria-labelledby`, or "Photos" when neither is set. A polite
   live region (`role="status"`, `data-slot="ombra-live"`) announces the rested
-  slide once, as `Image N of M` unless `announce` formats it.
+  slide once, as `Image N of M` unless `announce` formats it. React, Svelte, Vue
+  and Solid keep those English role descriptions in the copied slides files; a
+  page translates them by editing those files. The custom elements take the
+  words from `labels.carousel` and `labels.slide` on the gallery and the album
+  (English by default). A page that composes the parts can set
+  `aria-roledescription` on `<ombra-slides>` and `<ombra-slide>`.
 - **Slide.** `OmbraSlide` takes an `itemId` and is the snap box: its size never
   changes during a pull or a zoom. It is a size container, sets `role="group"`,
   `aria-roledescription="slide"` and `data-active`; consumers supply `aria-label`.

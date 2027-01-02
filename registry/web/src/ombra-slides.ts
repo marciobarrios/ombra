@@ -72,7 +72,7 @@ export class OmbraSlidesElement extends OmbraElement {
     );
     setAttributes(this, {
       role: "region",
-      "aria-roledescription": "carousel",
+      "aria-roledescription": this.getAttribute("aria-roledescription") ?? "carousel",
       "aria-label": this.getAttribute("aria-label") ?? "Photos",
       // It scrolls, so it has to be in the tab order. The dialog handles the arrow keys.
       tabindex: 0,

@@ -169,7 +169,7 @@ ombra-gallery [data-slot="ombra-trigger"] {
       blocks: [
         {
           kind: "text",
-          text: "The gallery and the album name their buttons and slides in English. Set `labels` before `items` or `photos` to change that text. Whatever you leave out stays in English:",
+          text: "The gallery and the album name their buttons and slides in English, and a screen reader calls the track a carousel and each photo a slide. Set `labels` before `items` or `photos` to change that text. `carousel` and `slide` are those two descriptions. Whatever you leave out stays in English:",
         },
         { kind: "file", file: "web/labels.ts", title: "labels.ts" },
         {
@@ -195,7 +195,7 @@ if (gallery) {
       blocks: [
         {
           kind: "text",
-          text: "The recipes are written from the same parts you can use yourself. Triggers and controls go around your own `<button>`, and the viewer waits in a `<template>`:",
+          text: "The recipes are written from the same parts you can use yourself. Triggers and controls go around your own `<button>`, and the viewer waits in a `<template>`. A composed `<ombra-slides>` or `<ombra-slide>` keeps an `aria-roledescription` you set, and otherwise uses the English words:",
         },
         { kind: "file", file: "web/lightbox.html", title: "lightbox.html" },
         {

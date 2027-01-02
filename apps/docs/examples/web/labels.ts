@@ -8,6 +8,8 @@ export const spanish: Partial<OmbraLabels> = {
   zoomOut: "Alejar",
   zoomReset: "Restablecer el zoom",
   slides: "Fotografías",
+  carousel: "carrusel",
+  slide: "diapositiva",
   thumbnails: "Miniaturas",
   untitled: "Foto",
   failed: "No se pudo cargar esta foto.",

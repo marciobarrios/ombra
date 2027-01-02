@@ -15,7 +15,7 @@ export class OmbraSlideElement extends OmbraElement {
     setAttributes(this, {
       "data-slot": "ombra-slide",
       role: "group",
-      "aria-roledescription": "slide",
+      "aria-roledescription": this.getAttribute("aria-roledescription") ?? "slide",
     });
 
     return {

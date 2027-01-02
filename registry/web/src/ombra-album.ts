@@ -108,7 +108,11 @@ function slideFor(photo: OmbraAlbumPhoto, labels: OmbraLabels): HTMLElement {
   const media = slide.querySelector("ombra-media");
   const caption = slide.querySelector("ombra-caption");
 
-  setAttributes(slide, { "item-id": photo.id, "aria-label": photo.alt });
+  setAttributes(slide, {
+    "item-id": photo.id,
+    "aria-label": photo.alt,
+    "aria-roledescription": labels.slide,
+  });
 
   if (media) {
     setAttributes(media, { width: photo.width, height: photo.height });
@@ -264,6 +268,7 @@ export class OmbraAlbumElement extends OmbraRootElement {
     if (counter) counter.format = ({ position, count }) => this.#labels.position(position, count);
 
     if (track) {
+      setAttributes(track, { "aria-roledescription": this.#labels.carousel });
       track.announce = (_itemId, position, count) =>
         this.#labels.announcement(position, count, false);
     }

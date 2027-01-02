@@ -429,3 +429,60 @@ describeGalleries("accessibility", (gallery) => {
     expect(ring.color).not.toBe("rgba(0, 0, 0, 0)");
   });
 });
+
+test("gallery and album labels translate the carousel and slide descriptions", async ({ page }) => {
+  await page.goto("/spike/web");
+
+  await page.evaluate(
+    ({ photo }) => {
+      const gallery = document.createElement("ombra-gallery");
+
+      Object.assign(gallery, {
+        labels: { carousel: "carrusel", slide: "diapositiva" },
+        items: [photo],
+      });
+      document.body.append(gallery);
+
+      const album = document.createElement("ombra-album");
+
+      album.setAttribute("name", "Álbum");
+      Object.assign(album, {
+        labels: { carousel: "carrusel", slide: "diapositiva" },
+        photos: [
+          {
+            id: photo.id,
+            alt: photo.alt,
+            caption: photo.caption,
+            width: photo.width,
+            height: photo.height,
+            src: photo.src,
+          },
+        ],
+      });
+      document.body.append(album);
+    },
+    { photo: first },
+  );
+
+  await page.locator("ombra-gallery").last().getByRole("button", { name: first.alt }).click();
+  await expect(page.locator("[data-slot=ombra-track]")).toHaveAttribute(
+    "aria-roledescription",
+    "carrusel",
+  );
+  await expect(page.locator("[data-slot=ombra-slide][data-active=true]")).toHaveAttribute(
+    "aria-roledescription",
+    "diapositiva",
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.locator("ombra-album").getByRole("button").click();
+  await expect(page.locator("[data-slot=ombra-album] [data-slot=ombra-track]")).toHaveAttribute(
+    "aria-roledescription",
+    "carrusel",
+  );
+  await expect(
+    page.locator("[data-slot=ombra-album] [data-slot=ombra-slide][data-active=true]"),
+  ).toHaveAttribute("aria-roledescription", "diapositiva");
+});

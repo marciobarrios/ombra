@@ -10,6 +10,10 @@ export type OmbraLabels = {
   zoomReset: string;
   /** Names the gallery's track of slides. The album's takes its `name`. */
   slides: string;
+  /** What a screen reader calls the track. */
+  carousel: string;
+  /** What a screen reader calls each photo's slide. */
+  slide: string;
   thumbnails: string;
   /** Names the viewer while the photo has no `alt` and no caption. */
   untitled: string;
@@ -35,6 +39,8 @@ export const ENGLISH: OmbraLabels = {
   zoomOut: "Zoom out",
   zoomReset: "Reset zoom",
   slides: "Photographs",
+  carousel: "carousel",
+  slide: "slide",
   thumbnails: "Thumbnails",
   untitled: "Photo",
   failed: "This photo could not load.",
