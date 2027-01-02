@@ -20,8 +20,11 @@ import {
   untrack,
 } from "solid-js";
 
+import { registerPullProperty } from "../../ombra/register-pull-property";
 import { DEPTH, createPartEffects } from "./effects";
 import { RootContext } from "./ombra-context";
+
+registerPullProperty();
 
 export type OmbraRootProps = {
   /**

@@ -18,12 +18,8 @@
         }
       },
       "css": {
-        "@property --ombra-pull-live": {
-          "syntax": "\"<number>\"",
-          "inherits": "true",
-          "initial-value": "0"
-        },
         ":root": {
+          "--ombra-pull-live": "0",
           "--ombra-pull-amount": "max(var(--ombra-pull-live), -1 * var(--ombra-pull-live))"
         },
         "[data-slot=\"ombra-sheet\"]": {
@@ -163,6 +159,11 @@
           "path": "registry/ombra/use-pull.ts",
           "type": "registry:hook",
           "target": "@components/ombra/use-pull.ts"
+        },
+        {
+          "path": "registry/ombra/register-pull-property.ts",
+          "type": "registry:lib",
+          "target": "@components/ombra/register-pull-property.ts"
         }
       ]
     },

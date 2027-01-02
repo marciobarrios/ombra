@@ -145,6 +145,11 @@
           "path": "registry/solid/src/ombra-zoom.tsx",
           "type": "registry:component",
           "target": "@components/ombra/ombra-zoom.tsx"
+        },
+        {
+          "path": "registry/ombra/register-pull-property.ts",
+          "type": "registry:component",
+          "target": "@components/ombra/register-pull-property.ts"
         }
       ]
     },

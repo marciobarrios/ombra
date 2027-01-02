@@ -169,7 +169,7 @@ export const styling: Guide = {
         {
           kind: "list",
           items: [
-            "`@property --ombra-pull-live` registers the pull as a number, so it can be interpolated and read in `calc()`.",
+            "The copied root registers `--ombra-pull-live` as a number, so a pull can interpolate it and `calc()` can read it. `:root` sets it to `0` until then.",
             "The sheet's transform and radius, and the backdrop's opacity, follow the pull. With reduced motion the sheet stays still and only the backdrop fades.",
             "`OmbraChrome` fades out while `data-chrome` is `hidden`, and comes back while focus is inside it.",
             "In forced colours, the buttons get a border, focus a `Highlight` outline, and the active thumbnail a `Highlight` border.",

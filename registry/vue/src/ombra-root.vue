@@ -16,8 +16,11 @@ import type { Viewer } from "@useombra/core/viewer";
 import { Dialog } from "@ui-sdk/vue/dialog";
 import { computed, onMounted, onUnmounted, provide, shallowRef, watch } from "vue";
 
+import { registerPullProperty } from "../../ombra/register-pull-property";
 import { provideEffects } from "./effects";
 import { RootKey } from "./ombra-context";
+
+registerPullProperty();
 
 const props = withDefaults(
   defineProps<{

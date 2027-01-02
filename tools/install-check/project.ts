@@ -37,31 +37,8 @@ export function snapshot(dir: string, source = "src"): Map<string, string> {
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
 
   return new Map(
-    [...files, "package.json"].map((file) => {
-      const contents = readFileSync(path.join(dir, file), "utf8");
-
-      return [file, file.endsWith(".css") ? withoutRepeatedProperties(contents) : contents];
-    }),
+    [...files, "package.json"].map((file) => [file, readFileSync(path.join(dir, file), "utf8")]),
   );
-}
-
-/**
- * The CSS with each `@property` rule kept once. shadcn 4.23, shadcn-svelte 1.8 and shadcn-vue 2.9 do
- * not recognise an `@property` rule they wrote, so every add appends `ombra`'s again, identical (MAR-595). Any other repeat
- * still counts as a change.
- */
-function withoutRepeatedProperties(css: string): string {
-  const seen = new Set<string>();
-
-  return css.replace(/\n[ \t]*@property [^{]+\{[^}]*\}/g, (rule) => {
-    const key = rule.replace(/\s+/g, " ");
-
-    if (seen.has(key)) return "";
-
-    seen.add(key);
-
-    return rule;
-  });
 }
 
 /** The files a second `add` of the same item created, removed or changed. */

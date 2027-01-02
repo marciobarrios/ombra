@@ -213,7 +213,6 @@ export default defineConfig({
           items: [
             "Fixes to the gestures, morphs and zoom arrive with `npm update @useombra/core`.",
             "Each copied file ends with a line naming the Ombra release and the item it came from. To take a newer one, commit your work, run the add command again with `--overwrite`, and put your own edits back from the diff. shadcn-svelte has no `--diff`.",
-            "Each time you add `ombra`, shadcn-svelte 1.8 appends its `@property --ombra-pull-live` rule to your global CSS again. The copies are identical and harmless; delete the extra ones.",
           ],
         },
       ],

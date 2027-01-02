@@ -30,7 +30,7 @@ export default function PerformancePage() {
         <tbody>
           <tr className="border-b border-foreground/10">
             <td className="py-3 pr-4">Core JavaScript, gzip</td>
-            <td className="py-3 pr-4">34 KB</td>
+            <td className="py-3 pr-4">35 KB</td>
             <td className="py-3">
               <code className="font-mono">pnpm budget</code>
             </td>
@@ -72,10 +72,10 @@ export default function PerformancePage() {
 
       <h2 className="font-display mt-14 text-3xl">Size</h2>
       <p className="mt-4 leading-7 text-foreground/80">
-        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,780 bytes up front, so
-        the enforced ceiling is 34 KB (34 × 1024 bytes). 36 bytes of headroom remain. With the zoom
+        The pre-spike proposal was 12 KB gzipped. The shipped recipes load 34,863 bytes up front, so
+        the enforced ceiling is 35 KB (35 × 1024 bytes). 977 bytes of headroom remain. With the zoom
         and pull gestures, which load once the page is idle or as the viewer first opens, they total
-        41,404 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
+        41,486 bytes. Deep links (<code className="font-mono">OmbraHistory</code>) ship as a part of
         their own outside the recipes, so they cost the recipes nothing. Each change to the core
         still records its growth here. The first ceiling was 27 KB, set when the core measured
         26,252 bytes; it moved to 32 KB once captions left 78 bytes, to 33 KB when the morph from
@@ -132,16 +132,19 @@ export default function PerformancePage() {
         212, and moving the root's parts registry and requests into the core&apos;s{" "}
         <code className="font-mono">createGalleryRoot</code> 76. Moving the thumbnail strip, photo
         loading and the controls&apos; focus rule there, so a page with no framework can use them,
-        added 109, and returning focus for a dialog that leaves it alone 6.
+        added 109, and returning focus for a dialog that leaves it alone 6. Registering{" "}
+        <code className="font-mono">--ombra-pull-live</code> from the copied root, so a second add
+        does not duplicate the <code className="font-mono">@property</code> rule, added 83 up front,
+        past the 34 KB ceiling, which moved to 35 KB.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
         The budget also measures the two halves on their own. The framework-free core alone is
         31,477 bytes gzipped, with every export of every module the recipes load. The React layer
-        alone is 12,699 bytes, with the core left external. Measured the same way, the Svelte layer
-        alone is 15,200 bytes, the Vue layer alone 15,960, the Solid layer alone 13,846, and the
-        custom elements, bento and mosaic included, 16,493. A page without a bundler loads the
-        custom elements from a CDN in one file of 106,412 bytes, with the core and UI SDK inside,
-        and a stylesheet of 8,982. Each part compresses separately there, so a layer and the core
+        alone is 12,795 bytes, with the core left external. Measured the same way, the Svelte layer
+        alone is 15,300 bytes, the Vue layer alone 16,044, the Solid layer alone 13,929, and the
+        custom elements, bento and mosaic included, 16,582. A page without a bundler loads the
+        custom elements from a CDN in one file of 106,476 bytes, with the core and UI SDK inside,
+        and a stylesheet of 8,986. Each part compresses separately there, so a layer and the core
         add up to more than their total.
       </p>
       <p className="mt-4 leading-7 text-foreground/80">
@@ -158,7 +161,7 @@ export default function PerformancePage() {
         for Motion, GSAP, anime.js, Popmotion, and React Spring, and exits non-zero if it finds one,
         if <code className="font-mono">zoom-engine.ts</code> or{" "}
         <code className="font-mono">pull-engine.ts</code> lands in the up-front chunks, or if the
-        gzipped up-front size is over 34 KB. The unit test feeds the same check a size one byte over
+        gzipped up-front size is over 35 KB. The unit test feeds the same check a size one byte over
         the limit and expects that failure.
       </p>
 

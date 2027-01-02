@@ -140,6 +140,11 @@
           "path": "registry/svelte/src/portal.ts",
           "type": "registry:component",
           "target": "ombra/portal.ts"
+        },
+        {
+          "path": "registry/ombra/register-pull-property.ts",
+          "type": "registry:component",
+          "target": "ombra/register-pull-property.ts"
         }
       ]
     },

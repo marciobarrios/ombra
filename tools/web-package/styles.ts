@@ -36,7 +36,16 @@ function ombraItem(): { css: CssBlock; cssVars: { theme: CssBlock } } {
 
 const { css, cssVars } = ombraItem();
 
-const GLOBAL = cssText(css);
+// The registry item registers `--ombra-pull-live` from its copied root, because shadcn appends an
+// `@property` rule again on every add (MAR-595). A plain page has no such add, so the stylesheet
+// still declares the rule: a script that never loads still leaves the pull interpolable.
+const GLOBAL = `@property --ombra-pull-live {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+${cssText(css)}`;
 
 /**
  * Where Tailwind finds the classes, and the theme they use. The code builds the digit classes of

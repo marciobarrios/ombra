@@ -42,7 +42,10 @@ import type { RevealResult } from "@useombra/core/reveal-wait";
 import type { SlidesHandle, TrackHold } from "@useombra/core/slide-track";
 import type { MorphEngine } from "@useombra/core/types";
 
+import { registerPullProperty } from "./register-pull-property";
 import { useReducerWithBailout } from "./use-reducer-with-bailout";
+
+registerPullProperty();
 
 /** Why an opening starts. A reversal carries the finger's upward speed into the morph. */
 export type OmbraOpenIntent = OpenIntent;

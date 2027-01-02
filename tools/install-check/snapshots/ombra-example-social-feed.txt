@@ -1,7 +1,7 @@
 $ shadcn add --dry-run (before the install)
 ┌ shadcn add https://www.useombra.dev/r/ombra-example-social-feed.json (dry run)
 │
-├ Files (21) +21 new
+├ Files (22) +22 new
 │ + src/lib/utils.ts                                  create
 │ + src/components/ombra/use-zoom.ts                  create
 │ + src/components/ombra/use-reducer-with-bailout.ts  create
@@ -19,6 +19,7 @@ $ shadcn add --dry-run (before the install)
 │ + src/components/ombra/ombra-video.tsx              create
 │ + src/components/ombra/use-reduced-motion.ts        create
 │ + src/components/ombra/use-pull.ts                  create
+│ + src/components/ombra/register-pull-property.ts    create
 │ + src/components/ombra/ombra-gallery.tsx            create
 │ + src/components/ombra/gallery-layout.ts            create
 │ + src/components/ombra/ombra-bento.tsx              create
@@ -32,7 +33,7 @@ $ shadcn add --dry-run (before the install)
 ├ CSS
 │ + 1 CSS variables added to src/index.css
 │
-│ 21 files, 3 deps, 1 CSS vars
+│ 22 files, 3 deps, 1 CSS vars
 │
 │ Run with --diff to view changes.
 │ Run with --view to view file contents.
@@ -57,5 +58,5 @@ $ shadcn add --diff (after the install)
 │ No changes.
 │
 │
-  Showing 5 of 21 files. Use --diff <path> to view a specific file.
+  Showing 5 of 22 files. Use --diff <path> to view a specific file.
 └ Run without --dry-run to apply.

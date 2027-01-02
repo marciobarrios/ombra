@@ -139,7 +139,7 @@ Still not allowed in the core or a layer: animation, gesture, carousel or state 
 | Solid layer alone            | the gallery and album recipes, with the core left external                  | exact size                                |
 | Web Components layer alone   | every element, bento and mosaic included, with the core left external       | exact size                                |
 | Web Components CDN build     | `cdn/ombra.js`, with everything it needs, and `ombra.css`                   | exact size of each                        |
-| Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (34 KB today) |
+| Core + React layer, up front | the recipes and everything they import statically                           | exact size, and the ceiling (35 KB today) |
 | Core + React layer, total    | the same, plus the zoom and pull code behind `import()`                     | exact size                                |
 
 The split changes none of this. The ceiling stays on core + React up front, because that is what a visitor downloads, whichever way the core was installed. The framework, the dialog library and `cn` stay outside every number. Each new framework layer adds its own "layer alone" line and leaves the core's line unchanged. Current sizes are in [PERFORMANCE.md](PERFORMANCE.md#size).
