@@ -1,3 +1,5 @@
+import { registerPullProperty } from "../../ombra/register-pull-property";
+
 import { OmbraAlbumElement } from "./ombra-album";
 import { OmbraBackdropElement } from "./ombra-backdrop";
 import { OmbraBentoElement } from "./ombra-bento";
@@ -97,6 +99,11 @@ const elements = [
   ["ombra-zoom-out", OmbraZoomOutElement],
   ["ombra-zoom-reset", OmbraZoomResetElement],
 ] as const;
+
+// The docs web bench uses the docs stylesheet, which no longer declares `@property`.
+// Consumer pages still get that rule from the package stylesheet; registering here
+// covers both, and a leftover `@property` is ignored.
+registerPullProperty();
 
 // A server has no registry, and a page can load this module twice.
 if (typeof customElements !== "undefined") {

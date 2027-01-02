@@ -45,6 +45,8 @@
  * Keeping the window still during a glide, and ending one the browser sends back, added 193.
  * Registering `--ombra-pull-live` from the copied root, so a second add does not duplicate the
  * `@property` rule (MAR-595), added 83 up front, past the 34 KB ceiling, which moved to 35 KB.
+ * Registering it from `@useombra/web` as well, so the docs web bench interpolates the pull
+ * without that rule, added 89 to the custom elements and 64 to the CDN file.
  */
 export const CORE_GZIP_LIMIT_BYTES = 35 * 1024;
 
@@ -79,14 +81,14 @@ export const SOLID_LAYER_GZIP_MEASURED_BYTES = 13_929;
  * Current gzip size of the custom elements alone, as a browser loads them (MAR-359). It covers every
  * element, the bento and the mosaic included: `@useombra/web` registers them all.
  */
-export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_493;
+export const WEB_LAYER_GZIP_MEASURED_BYTES = 16_582;
 
 /**
  * Current gzip size of what a page without a bundler loads from the CDN: the elements with the core,
  * UI SDK and `cn` in one file, and the stylesheet for a page without Tailwind. The version in the
  * script's first line does not count.
  */
-export const WEB_CDN_GZIP_MEASURED_BYTES = 106_412;
+export const WEB_CDN_GZIP_MEASURED_BYTES = 106_476;
 
 export const WEB_STYLESHEET_GZIP_MEASURED_BYTES = 8_986;
 

@@ -142,8 +142,8 @@ export default function PerformancePage() {
         31,477 bytes gzipped, with every export of every module the recipes load. The React layer
         alone is 12,795 bytes, with the core left external. Measured the same way, the Svelte layer
         alone is 15,300 bytes, the Vue layer alone 16,044, the Solid layer alone 13,929, and the
-        custom elements, bento and mosaic included, 16,493. A page without a bundler loads the
-        custom elements from a CDN in one file of 106,412 bytes, with the core and UI SDK inside,
+        custom elements, bento and mosaic included, 16,582. A page without a bundler loads the
+        custom elements from a CDN in one file of 106,476 bytes, with the core and UI SDK inside,
         and a stylesheet of 8,986. Each part compresses separately there, so a layer and the core
         add up to more than their total.
       </p>

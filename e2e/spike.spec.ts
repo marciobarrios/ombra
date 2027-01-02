@@ -18,6 +18,34 @@ declare global {
 const firstPhoto = "Desert road through red rock toward a distant peak";
 
 describeGalleries("spike viewer", (gallery) => {
+  test("interpolates --ombra-pull-live as a registered number", async ({ page }) => {
+    await page.goto(gallery.url());
+    await page.getByRole("button", { name: firstPhoto }).waitFor();
+
+    const mid = await page.evaluate(async () => {
+      const root = document.documentElement;
+
+      const animation = root.animate([{ "--ombra-pull-live": "0" }, { "--ombra-pull-live": "1" }], {
+        duration: 1000,
+        fill: "forwards",
+      });
+
+      await animation.ready;
+
+      animation.pause();
+      animation.currentTime = 500;
+
+      const value = Number(getComputedStyle(root).getPropertyValue("--ombra-pull-live"));
+
+      animation.cancel();
+
+      return value;
+    });
+
+    expect(mid).toBeGreaterThan(0.4);
+    expect(mid).toBeLessThan(0.6);
+  });
+
   test("keeps the track still while zoomed", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(gallery.url("engine=flip"));
